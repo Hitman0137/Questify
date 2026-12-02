@@ -1,0 +1,116 @@
+# Questify — AI & ML Features Plan
+
+## Architecture & Build Principles
+
+1. **Service Boundary:**
+   - **Python FastAPI (`ai-service/`):** Handles AI and ML logic **only** (LLM prompt orchestration, adaptive difficulty calculation, and recommendation scoring). It does **not** manage user authentication, JWTs, XP, or primary database writes.
+   - **Node.js / Express (`server/`):** Owns authentication, REST APIs, MongoDB Atlas persistence (`User`, `Mission`, `Question`, `QuizAttempt`, `UserProgress`), XP/level rewards, and Socket.IO. Express calls `ai-service` over internal HTTP and returns sanitized results to `client/`.
+2. **Baseline-First Rule:**
+   - Build a clean, deterministic, working baseline of every core AI/ML feature first (reliable endpoints, clear contracts, graceful fallbacks), then iteratively improve intelligence and model sophistication.
+
+---
+
+## Feature 1: AI Learning Assistant (LLM API)
+
+### Purpose
+Provide an interactive **AI Guide** that helps learners understand JavaScript concepts, get unstuck during exercises or quizzes without immediately giving away answers, and understand why an answer was wrong.
+
+### Capabilities
+1. **Concept Explanation:** Explains JavaScript topics in beginner-friendly language with concise, runnable examples.
+2. **Progressive Hints:** Gives step-by-step nudges based on the current mission/question without spoiling the final solution on the first request.
+3. **Mistake Analysis:** Compares the user's incorrect answer with the expected concept/answer and explains the misconception.
+
+### Contract
+- **Client → Express:** `POST /api/ai/assist`
+- **Express → FastAPI:** `POST /ai/assist`
+- **Inputs:**
+  - `mode`: `"explain" | "hint" | "analyze_mistake"`
+  - `prompt`: string (user question, e.g., `"Explain JavaScript closures with an example."`)
+  - `context` (optional): `{ missionId, missionTitle, topicTag, questionText, userAnswer, correctAnswer, attemptNumber }`
+- **Outputs:**
+  - `reply`: markdown-formatted explanation, hint, or mistake breakdown
+  - `codeExample`: optional isolated JS snippet
+  - `followUpSuggestion`: optional short next question or practice tip
+  - `source`: `"llm" | "fallback"`
+- **Data Used:** User prompt, active mission/topic metadata, and (in `analyze_mistake` mode) the specific question and submitted wrong answer.
+
+### Demo Scenario
+- **User Prompt:** `"Explain JavaScript closures with an example."`
+- **Flow:**
+  1. Learner opens the **AI Guide** page (or clicks *Ask AI Guide* from Mission 5).
+  2. React sends the prompt to Express `POST /api/ai/assist` with JWT header.
+  3. Express validates the user, attaches optional mission context, and forwards the payload to FastAPI `POST /ai/assist`.
+  4. FastAPI builds a structured JavaScript-tutor system prompt, calls the LLM API, and returns a clear explanation of lexical scope + a short counter/multiplier closure example.
+  5. If the LLM API is unavailable or rate-limited, FastAPI returns a clean fallback response (`source: "fallback"`) with HTTP 200/503 handling so the UI never crashes.
+
+---
+
+## Feature 2: Adaptive Learning (Difficulty Adjustment)
+
+### Purpose
+Keep Boss Battles (quizzes) engaging and appropriately pitched by automatically adjusting question difficulty (`easy`, `medium`, `hard`) based on the learner's recent performance.
+
+### Contract
+- **Express → FastAPI:** `POST /ai/adaptive/next-difficulty`
+- **Inputs:**
+  - `userId`: string
+  - `missionId`: string
+  - `recentAttempts`: array of recent `QuizAttempt` summaries (`{ questionId, topicTag, difficulty, isCorrect, timeTakenSec, createdAt }`)
+  - `currentDifficulty`: `"easy" | "medium" | "hard"` (optional)
+- **Outputs:**
+  - `recommendedDifficulty`: `"easy" | "medium" | "hard"`
+  - `confidence`: float (`0.0` – `1.0`)
+  - `topicWeights`: map of `{ topicTag: priorityScore }` prioritizing topics where accuracy is lower
+  - `reason`: short human-readable explanation (e.g., `"2 consecutive correct medium answers — stepping up to hard"`)
+- **Data Used:** `QuizAttempts` history stored in MongoDB (specifically `topicTag`, `difficulty`, `isCorrect`, and recency).
+
+### Baseline vs. Iterative Improvement
+- **Working Baseline (Phase 1):** Rule-based sliding window over the last 3–5 `QuizAttempts`:
+  - Accuracy ≥ 80% or 2 consecutive `medium` correct → step up (`easy → medium → hard`).
+  - Accuracy ≤ 40% or 2 consecutive wrong → step down (`hard → medium → easy`).
+  - Otherwise maintain current difficulty.
+- **Improved Intelligence (Phase 2):** Exponential decay weighting by recency and per-topic mastery estimation (simple logistic/IRT or scikit-learn classifier trained on synthetic/accumulated attempt features in `ai-service/ml/`).
+
+### Demo Scenario
+- **Flow:**
+  1. Learner misses two `medium` questions tagged `closures` in Mission 5.
+  2. Before serving the next adaptive question (or practice round), Express queries `QuizAttempts` from MongoDB and calls FastAPI `POST /ai/adaptive/next-difficulty`.
+  3. FastAPI returns `recommendedDifficulty: "easy"` with higher priority weight on `closures`.
+  4. Express selects an `easy` `closures` question so the learner builds confidence before stepping back up to `medium`.
+
+---
+
+## Feature 3: Personalized Recommendations
+
+### Purpose
+Guide learners on what to do next in **Hero HQ** and the **World Map** by surfacing weak JavaScript topics and recommending the highest-impact next mission or review drill.
+
+### Contract
+- **Client → Express:** `GET /api/recommendations`
+- **Express → FastAPI:** `POST /ai/recommendations`
+- **Inputs:**
+  - `userId`: string
+  - `completedMissions`: list of completed `missionId` / `order` values from `UserProgress`
+  - `unlockedMissions`: list of currently unlocked missions
+  - `topicStats`: aggregated accuracy & attempt counts per `topicTag` derived from `QuizAttempts`
+- **Outputs:**
+  - `recommendations`: ordered list (top 3) of `{ type: "review_topic" | "retry_mission" | "next_mission", title, targetMissionId, topicTag, reason, priority }`
+  - `weakTopics`: list of `{ topicTag, accuracy, attempts }` below mastery threshold (e.g., `< 70%`)
+- **Data Used:** `UserProgress` (completed & unlocked missions) and aggregated `QuizAttempts` performance grouped by `topicTag`.
+
+### Baseline vs. Iterative Improvement
+- **Working Baseline (Phase 1):** Deterministic scoring:
+  - Identify topics with accuracy `< 70%` and ≥ 2 attempts as `weakTopics`.
+  - Recommend `"review_topic"` for the weakest topic, `"next_mission"` for the highest unlocked uncompleted mission, and `"retry_mission"` if a completed mission had a low score.
+- **Improved Intelligence (Phase 2):** Weighted mastery decay + collaborative/prerequisite graph scoring in `ai-service/ml/` (e.g., flagging weak `functions` before recommending `closures`).
+
+### Demo Scenario
+- **Flow:**
+  1. Learner has completed Missions 1–3 (`variables`, `operators-conditionals`, `functions`), unlocked Mission 4 (`arrays-loops`), and scored `40%` on questions tagged `loop-control` during practice.
+  2. Learner visits **Hero HQ** (Dashboard).
+  3. Express fetches `UserProgress` and topic stats from MongoDB and calls FastAPI `POST /ai/recommendations`.
+  4. FastAPI flags `loop-control` (`40%`) as a weak topic and returns:
+     1) **Review Topic:** *Practice `loop-control` drills in Arrays & Loops*
+     2) **Next Mission:** *Continue Quest 4: Arrays & Loops*
+     3) **Ask AI Guide:** *Get a quick refresher on `for` vs `while` loops*
+  5. Hero HQ displays these cards with one-click navigation into the Quest Arena or AI Guide.
