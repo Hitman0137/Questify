@@ -27,7 +27,7 @@
 
 | Day | Focus | Planned Deliverables | Status |
 | --- | --- | --- | --- |
-| 1 | Foundation & Planning | Folder structure, root docs, requirements, AI plan, draft missions, wireframes, design direction, Stitch tokens, GitHub sync | In Progress |
+| 1 | Foundation & Planning | Folder structure, root docs, requirements, AI plan, draft missions, wireframes, design direction, Stitch tokens, GitHub sync | Complete (Push pending Step 7) |
 | 2 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Pending |
 | 3 | Auth Backend | User model, register/login controllers, bcrypt hashing, JWT middleware | Pending |
 | 4 | Frontend Setup & Design Tokens | Vite + React scaffold, Tailwind/CSS tokens from `DESIGN.md`, Navbar & layout shell | Pending |
@@ -57,3 +57,15 @@
 | 28 | Deployment Prep | Production env configs, CORS, build scripts, Docker/hosting setup | Pending |
 | 29 | Production Deployment | Deploy frontend, Node backend, MongoDB Atlas, and FastAPI AI service | Pending |
 | 30 | Final Docs & Demo Polish | Final README, API docs, demo walkthrough, `PROGRESS.md` sign-off | Pending |
+
+---
+
+## Day 1 Completion Checklist
+
+- [x] Environment inspection (`node`, `npm`, `git`, `python`, `gcloud`; `gh` optional/not installed)
+- [x] Git & GitHub remote check (`main`, `origin -> https://github.com/Hitman0137/Questify.git`, empty remote verified)
+- [x] Project folder structure & root docs (`.gitignore`, `README.md`, `AGENTS.md`, `PROGRESS.md`)
+- [x] Functional/non-functional requirements & AI feature plan (`docs/REQUIREMENTS.md`, `docs/AI_FEATURES.md`)
+- [x] Draft missions, wireframes & design direction (`docs/MISSIONS.md`, `docs/WIREFRAMES.md`, `docs/DESIGN_DIRECTION.md`)
+- [x] Stitch design tokens & direction check (`docs/DESIGN.md`)
+- [ ] Initial push to `origin/main` (pending explicit approval in Step 7)
