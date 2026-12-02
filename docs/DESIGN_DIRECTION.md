@@ -1,0 +1,73 @@
+# Questify — Design Direction (DRAFT — Pending Approval)
+
+> **Status:** `DRAFT` — Subject to user review and approval.
+
+---
+
+## 1. Core Identity: Entertainment Game First
+
+Questify must feel like a **neon arcade / cyber-RPG game**, not a standard SaaS dashboard or textbook website. Every screen should evoke the energy of stepping into an arcade quest hub while keeping JavaScript lessons, code snippets, and quiz prompts crisp and effortless to read.
+
+---
+
+## 2. Visual Style Direction
+
+- **Theme:** Neon Arcade / Cyber-RPG
+- **Surface Palette:** Deep obsidian/midnight-navy dark UI backgrounds with subtle layered card elevation (`bg-base`, `bg-surface`, `bg-elevated`) and subtle grid/scanline ambience (never distracting behind text).
+- **Accents:** High-contrast electric cyan, neon magenta/purple, arcade emerald (success/XP), amber gold (trophies/streaks), and crimson pulse (HP damage / errors / Boss Battle timer pressure).
+- **Buttons & Controls:** Chunky tactile arcade buttons with bold borders, subtle outer neon glow on hover/active, and crisp press states (`translateY(1-2px)`).
+- **Typography:**
+  - **Headings / HUD / Badges:** Game-style geometric/display font (sharp arcade energy for Quest titles, Level badges, and Boss Battle banners).
+  - **Body & Lessons:** Clean, highly legible sans-serif font with generous line height.
+  - **JavaScript Code:** High-contrast monospace font in styled terminal/holo-deck code panels.
+
+---
+
+## 3. UI Wording Mapping (UI Layer Only)
+
+> **Important:** These game-themed names apply **only to the React UI labels, headings, and copy**. Database models (`User`, `Mission`, `Question`, `QuizAttempt`, `UserProgress`) and API routes (`/api/missions`, `/api/quizzes`, `/api/progress`, `/api/ai`, `/api/leaderboard`) remain clean and domain-standard.
+
+| Standard Concept | Questify UI Game Term |
+| --- | --- |
+| Learning Path | **World Map** |
+| Mission | **Quest** |
+| Mission Detail | **Quest Arena** |
+| Quiz | **Boss Battle** |
+| Dashboard | **Hero HQ** |
+| Achievements | **Trophies** |
+| Leaderboard | **Arena Rankings** |
+| AI Assistant | **AI Guide** (cyber-mentor character) |
+
+---
+
+## 4. Game-Feel Mechanics & Rules
+
+1. **Persistent Player HUD:** Navbar displays Hero Level badge, live XP bar, and active daily streak flame so progression is always visible.
+2. **XP Bars & Level-Up Moments:** Completing a Quest or Boss Battle animates XP filling the bar and triggers a celebratory Level-Up / Trophy-Unlocked banner when thresholds are crossed.
+3. **Streaks:** Consecutive days of activity increment the streak counter with a glowing badge in Hero HQ and Navbar.
+4. **Boss Battle Tension:** Quizzes feature:
+   - **Boss HP Bar** (decreases as the player answers correctly)
+   - **Hero Shield / Hearts or Streak Combo** (reflects consecutive correct answers)
+   - **Battle Timer** (adds arcade urgency without hiding the question)
+5. **Celebratory Feedback:** Correct quiz answers trigger instant arcade hit feedback (`+XP`, combo badge, glow flash); wrong answers trigger constructive feedback + an optional *"Ask AI Guide why"* button.
+6. **Clarity Protection Rule:** The game layer **never hides or obscures learning content**. Code blocks, lesson explanations, and quiz choices must always maintain high contrast, clean padding, and zero visual clutter over text.
+
+---
+
+## 5. Implementation Scope: Baseline vs. Later Polish
+
+To ship all 18 features on schedule, build core functionality first using clean CSS before adding heavy animation polish.
+
+### Baseline Effects (CSS Only — Build with Core Features)
+- Dark background layers and 1px neon-tinted card borders (`box-shadow` subtle glow)
+- CSS hover/focus transitions on chunky game buttons (`transform`, `box-shadow`)
+- CSS width transitions on XP bars, Quest progress bars, and Boss HP bars
+- Static SVG / icon badges for Trophies, Locks, and AI Guide avatar
+- CSS pulse or color shift for Boss Battle timer low-time warning and active Quest node
+
+### Later Polish (Add After Core 18 Features Work — Days 25+)
+- Level-up celebratory modal / particle burst / confetti effect
+- Animated World Map SVG path connectors between Quest nodes
+- Floating `+XP` pop-up numbers and Boss hit shake micro-animations
+- Animated cyber-grid / ambient glow background shaders
+- Sound effect toggles (optional arcade chimes for correct answers / level-ups)
