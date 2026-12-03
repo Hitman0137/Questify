@@ -83,3 +83,4 @@
 - [x] Updated `README.md` (how to run client) and `PROGRESS.md` (no 18 features ticked)
 - [x] Push Day 2 commits to `origin/main` (`57c34ae`)
 - [x] Style update: black theme (`#000000`) with subtle grid, floating text nav, fixed floating elements, and config-driven `FloatingObjects` layer (`docs/DESIGN_DIRECTION.md` updated)
+- [x] Background objects roaming update: full-screen `"bounce"` & `"thrown"` motion via single `requestAnimationFrame` loop (`floatingObjects.config.js`, `FloatingObjects.jsx`, `docs/DESIGN_DIRECTION.md`)

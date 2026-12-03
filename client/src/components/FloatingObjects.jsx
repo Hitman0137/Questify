@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { FLOATING_OBJECTS } from './floatingObjects.config'
 
 const VARIANT_GLOW = {
@@ -6,6 +7,96 @@ const VARIANT_GLOW = {
   magenta: 'drop-shadow(0 0 10px rgba(244, 114, 182, 0.55))',
   emerald: 'drop-shadow(0 0 10px rgba(78, 222, 163, 0.55))',
   crimson: 'drop-shadow(0 0 10px rgba(239, 68, 68, 0.55))',
+}
+
+function randomBetween(min, max) {
+  return min + Math.random() * (max - min)
+}
+
+function createBounceState(obj, vw, vh) {
+  const maxX = Math.max(0, vw - obj.size)
+  const maxY = Math.max(0, vh - obj.size)
+  const speed = randomBetween(obj.minSpeed, obj.maxSpeed)
+  // Avoid near-cardinal angles so objects roam diagonally across the screen
+  const angle = randomBetween(0.35, Math.PI * 2 - 0.35)
+  const spinDir = Math.random() < 0.5 ? -1 : 1
+
+  return {
+    mode: 'bounce',
+    x: randomBetween(0, maxX),
+    y: randomBetween(0, maxY),
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    angle: randomBetween(0, 360),
+    spinSpeed: obj.spin * spinDir,
+    arcY: 0,
+    waitTimer: 0,
+    lastEdge: -1,
+    active: true,
+  }
+}
+
+function createThrownState(obj, vw, vh, previousEdge = -1, initialDelay = 0) {
+  const margin = obj.size + 24
+  let edge = Math.floor(Math.random() * 4)
+  if (edge === previousEdge) {
+    edge = (edge + 1 + Math.floor(Math.random() * 3)) % 4
+  }
+
+  const speed = randomBetween(obj.minSpeed, obj.maxSpeed)
+  const spinDir = Math.random() < 0.5 ? -1 : 1
+
+  let x
+  let y
+  let targetX
+  let targetY
+
+  if (edge === 0) {
+    // Left edge -> thrown rightwards
+    x = -margin
+    y = randomBetween(vh * 0.1, vh * 0.9)
+    targetX = vw + margin
+    targetY = randomBetween(vh * 0.1, vh * 0.9)
+  } else if (edge === 1) {
+    // Right edge -> thrown leftwards
+    x = vw + margin
+    y = randomBetween(vh * 0.1, vh * 0.9)
+    targetX = -margin
+    targetY = randomBetween(vh * 0.1, vh * 0.9)
+  } else if (edge === 2) {
+    // Top edge -> thrown downwards
+    x = randomBetween(vw * 0.1, vw * 0.9)
+    y = -margin
+    targetX = randomBetween(vw * 0.1, vw * 0.9)
+    targetY = vh + margin
+  } else {
+    // Bottom edge -> thrown upwards
+    x = randomBetween(vw * 0.1, vw * 0.9)
+    y = vh + margin
+    targetX = randomBetween(vw * 0.1, vw * 0.9)
+    targetY = -margin
+  }
+
+  const dx = targetX - x
+  const dy = targetY - y
+  const dist = Math.hypot(dx, dy) || 1
+  const vx = (dx / dist) * speed
+  const vy = (dy / dist) * speed
+
+  return {
+    mode: 'thrown',
+    x,
+    y,
+    vx,
+    vy,
+    angle: randomBetween(0, 360),
+    spinSpeed: obj.spin * spinDir,
+    // Gentle arc curve during flight
+    arcY: randomBetween(10, 26),
+    waitTimer: initialDelay,
+    lastEdge: edge,
+    active: initialDelay <= 0,
+  }
 }
 
 function SpriteGraphic({ type, size }) {
@@ -98,22 +189,207 @@ function SpriteGraphic({ type, size }) {
 }
 
 export default function FloatingObjects() {
+  const elRefs = useRef([])
+  const statesRef = useRef([])
+
+  useEffect(() => {
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let vw = window.innerWidth
+    let vh = window.innerHeight
+    let rafId = null
+    let lastTime = performance.now()
+    let isReduced = motionQuery.matches
+
+    const applyTransform = (index, state, opacity) => {
+      const el = elRefs.current[index]
+      if (!el) return
+      el.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0) rotate(${state.angle.toFixed(1)}deg)`
+      el.style.opacity = state.active ? String(opacity) : '0'
+    }
+
+    const placeStaticForReducedMotion = () => {
+      const cols = 3
+      FLOATING_OBJECTS.forEach((obj, i) => {
+        const col = i % cols
+        const row = Math.floor(i / cols)
+        const x = ((col + 0.5) / cols) * Math.max(0, vw - obj.size)
+        const y = ((row + 0.5) / Math.ceil(FLOATING_OBJECTS.length / cols)) * Math.max(0, vh - obj.size)
+        const staticState = { x, y, angle: 0, active: true }
+        statesRef.current[i] = staticState
+        applyTransform(i, staticState, obj.opacity)
+      })
+    }
+
+    const initStates = () => {
+      statesRef.current = FLOATING_OBJECTS.map((obj, i) => {
+        if (obj.mode === 'thrown') {
+          return createThrownState(obj, vw, vh, -1, i * 0.45)
+        }
+        return createBounceState(obj, vw, vh)
+      })
+      statesRef.current.forEach((state, i) => {
+        applyTransform(i, state, FLOATING_OBJECTS[i].opacity)
+      })
+    }
+
+    const step = (now) => {
+      if (isReduced || document.hidden) {
+        rafId = null
+        return
+      }
+
+      const rawDt = (now - lastTime) / 1000
+      lastTime = now
+      // Clamp delta time so background tabs or frame hitches never cause jumps
+      const dt = Math.min(Math.max(rawDt, 0), 0.05)
+
+      FLOATING_OBJECTS.forEach((obj, i) => {
+        const s = statesRef.current[i]
+        if (!s) return
+
+        if (s.mode === 'bounce') {
+          s.x += s.vx * dt
+          s.y += s.vy * dt
+          s.angle = (s.angle + s.spinSpeed * dt) % 360
+
+          const maxX = Math.max(0, vw - obj.size)
+          const maxY = Math.max(0, vh - obj.size)
+
+          if (s.x <= 0) {
+            s.x = 0
+            s.vx = Math.abs(s.vx)
+          } else if (s.x >= maxX) {
+            s.x = maxX
+            s.vx = -Math.abs(s.vx)
+          }
+
+          if (s.y <= 0) {
+            s.y = 0
+            s.vy = Math.abs(s.vy)
+          } else if (s.y >= maxY) {
+            s.y = maxY
+            s.vy = -Math.abs(s.vy)
+          }
+        } else {
+          // Thrown mode: wait between throws, then cross screen with slight curved arc
+          if (!s.active) {
+            s.waitTimer -= dt
+            if (s.waitTimer <= 0) {
+              const next = createThrownState(obj, vw, vh, s.lastEdge, 0)
+              statesRef.current[i] = next
+              applyTransform(i, next, obj.opacity)
+              return
+            }
+          } else {
+            s.vy += s.arcY * dt
+            s.x += s.vx * dt
+            s.y += s.vy * dt
+            s.angle = (s.angle + s.spinSpeed * dt) % 360
+
+            const exitMargin = obj.size + 48
+            if (
+              s.x < -exitMargin ||
+              s.x > vw + exitMargin ||
+              s.y < -exitMargin ||
+              s.y > vh + exitMargin
+            ) {
+              s.active = false
+              s.waitTimer = randomBetween(0.8, 2.4)
+            }
+          }
+        }
+
+        applyTransform(i, s, obj.opacity)
+      })
+
+      rafId = window.requestAnimationFrame(step)
+    }
+
+    const startLoop = () => {
+      if (isReduced || document.hidden || rafId !== null) return
+      lastTime = performance.now()
+      rafId = window.requestAnimationFrame(step)
+    }
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId)
+        rafId = null
+      }
+    }
+
+    const handleResize = () => {
+      vw = window.innerWidth
+      vh = window.innerHeight
+      if (isReduced) {
+        placeStaticForReducedMotion()
+        return
+      }
+      FLOATING_OBJECTS.forEach((obj, i) => {
+        const s = statesRef.current[i]
+        if (!s || s.mode !== 'bounce') return
+        s.x = Math.min(Math.max(0, s.x), Math.max(0, vw - obj.size))
+        s.y = Math.min(Math.max(0, s.y), Math.max(0, vh - obj.size))
+        applyTransform(i, s, obj.opacity)
+      })
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop()
+      } else {
+        startLoop()
+      }
+    }
+
+    const handleMotionChange = (e) => {
+      isReduced = e.matches
+      stopLoop()
+      if (isReduced) {
+        placeStaticForReducedMotion()
+      } else {
+        initStates()
+        startLoop()
+      }
+    }
+
+    if (isReduced) {
+      placeStaticForReducedMotion()
+    } else {
+      initStates()
+      startLoop()
+    }
+
+    window.addEventListener('resize', handleResize)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    motionQuery.addEventListener('change', handleMotionChange)
+
+    return () => {
+      stopLoop()
+      window.removeEventListener('resize', handleResize)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      motionQuery.removeEventListener('change', handleMotionChange)
+    }
+  }, [])
+
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 overflow-hidden z-10"
     >
-      {FLOATING_OBJECTS.map((obj) => (
+      {FLOATING_OBJECTS.map((obj, index) => (
         <div
           key={obj.id}
+          ref={(el) => {
+            elRefs.current[index] = el
+          }}
           data-object-id={obj.id}
           data-action={obj.action ?? ''}
-          className={`floating-sprite floating-${obj.driftPattern} absolute ${
+          className={`absolute top-0 left-0 will-change-transform ${
             obj.hideOnMobile ? 'hidden md:block' : ''
           }`}
           style={{
-            ...obj.startPosition,
-            animationDuration: obj.speed,
+            opacity: obj.opacity,
             pointerEvents: obj.interactive ? 'auto' : 'none',
             filter: VARIANT_GLOW[obj.variant] ?? VARIANT_GLOW.cyan,
           }}
