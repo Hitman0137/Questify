@@ -1,15 +1,15 @@
 // TEMPORARY Day 2 theme verification page — to be removed in a later phase.
 export default function ThemePreview() {
   return (
-    <section className="flex flex-col gap-gutter-xl">
-      <div>
-        <span className="inline-block px-gutter-sm py-gutter-xs rounded-full bg-tertiary-container text-neon-gold font-label text-xs mb-gutter-sm">
+    <div className="flex flex-col gap-gutter-xl">
+      <div className="flex flex-col items-start gap-gutter-sm">
+        <span className="inline-block px-gutter-sm py-gutter-xs rounded-full bg-tertiary-container text-neon-gold font-label text-xs shadow-[0_0_12px_rgba(255,185,95,0.35)]">
           TEMPORARY THEME PREVIEW
         </span>
-        <h1 className="font-headline text-4xl font-bold text-text-primary">
+        <h1 className="font-headline text-4xl font-bold text-text-primary drop-shadow-[0_0_14px_rgba(34,211,238,0.28)]">
           Questify Neon Arcade Theme
         </h1>
-        <p className="font-body text-base text-text-secondary mt-gutter-sm max-w-2xl">
+        <p className="font-body text-base text-text-secondary max-w-2xl">
           Body copy uses clean Inter for effortless reading during JavaScript lessons, while
           headings use Pixelify Sans and HUD badges use Silkscreen.
         </p>
@@ -20,13 +20,14 @@ export default function ThemePreview() {
           <h2 className="font-headline text-2xl font-bold text-text-primary">
             Quest 1: Memory Vaults
           </h2>
-          <span className="px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-surface-lowest font-label text-xs">
+          <span className="px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-surface-lowest font-label text-xs shadow-[0_0_12px_rgba(78,222,163,0.4)]">
             +100 XP
           </span>
         </div>
 
         <p className="font-body text-sm text-text-secondary">
-          Sample Quest card using dark tonal surfaces, cyan neon border glow, and crisp code blocks:
+          Sample Quest card floating directly on the black grid canvas with its own neon glow and
+          crisp code block:
         </p>
 
         <pre className="p-gutter-md rounded-md bg-surface-lowest border border-outline-variant font-code text-xs text-neon-emerald overflow-x-auto">
@@ -52,7 +53,7 @@ export default function ThemePreview() {
           </button>
           <button
             type="button"
-            className="px-gutter-lg py-gutter-sm rounded-md bg-surface-high text-text-primary border border-outline-variant font-label text-xs hover:border-neon-cyan cursor-pointer"
+            className="px-gutter-lg py-gutter-sm rounded-md bg-surface-high text-text-primary border border-outline-variant font-label text-xs hover:border-neon-cyan hover:shadow-[0_0_14px_rgba(34,211,238,0.35)] transition-all duration-150 cursor-pointer"
           >
             ASK AI GUIDE
           </button>
@@ -65,6 +66,6 @@ export default function ThemePreview() {
           </button>
         </div>
       </article>
-    </section>
+    </div>
   )
 }

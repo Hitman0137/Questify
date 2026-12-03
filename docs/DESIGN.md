@@ -46,18 +46,18 @@ Per [DESIGN_DIRECTION.md](./DESIGN_DIRECTION.md), these game-themed names apply 
 
 ### 3.1 Color Palette (Dark Default + Light Mode)
 
-#### Dark Mode (Default — `html.dark`)
+#### Dark Mode (Default — `html.dark` — Black Arcade Theme)
 | Token | Hex | Usage |
 | --- | --- | --- |
-| `dark-background` / `dark-surface` | `#031427` | Base app canvas (with `.arcade-grid` `32px` grid overlay) |
-| `dark-surface-container-lowest` | `#000F21` | Code block backgrounds, avatar containers |
-| `dark-surface-container-low` | `#0B1C30` | Sticky navbar, input fields, locked cards |
-| `dark-surface-container` | `#102034` | Standard cards and panels |
-| `dark-surface-container-high` | `#1B2B3F` | Elevated/hero cards, active nav pills, hover states |
-| `dark-surface-container-highest` | `#26364A` | Progress bar tracks, disabled controls |
-| `dark-surface-bright` | `#2A3A4F` | Bright elevated surface |
-| `dark-on-background` / `dark-on-surface` | `#D3E4FE` | Primary text |
-| `dark-on-surface-variant` | `#C3C6D7` | Secondary/supporting text |
+| `dark-background` / `dark-surface` | `#000000` | Pure black app canvas (with subtle `32px` neutral/dim-cyan `.arcade-grid` overlay) |
+| `dark-surface-container-lowest` | `#05070A` | Code block backgrounds, avatar containers |
+| `dark-surface-container-low` | `#0A0E17` | Input fields, subtle floating chips, locked cards |
+| `dark-surface-container` | `#0F1521` | Floating cards and panels |
+| `dark-surface-container-high` | `#161F30` | Elevated/hero floating cards, hover states |
+| `dark-surface-container-highest` | `#1E293B` | Progress bar tracks, disabled controls |
+| `dark-surface-bright` | `#263349` | Bright elevated surface |
+| `dark-on-background` / `dark-on-surface` | `#E8F0FE` | Primary text (high contrast on `#000000`) |
+| `dark-on-surface-variant` | `#CBD5E1` | Secondary/supporting text |
 | `dark-outline` | `#8D90A0` | Muted labels, placeholders, comments |
 | `dark-outline-variant` | `#434655` | Card & navbar hairline/2px borders |
 | `dark-primary` | `#B4C5FF` | Active link text, button bottom border accent |

@@ -1,7 +1,7 @@
 export default function AIGuide() {
   return (
-    <section className="py-gutter-lg">
-      <h1 className="font-headline text-3xl text-text-primary">AI Guide</h1>
-    </section>
+    <h1 className="font-headline text-3xl text-text-primary drop-shadow-[0_0_14px_rgba(34,211,238,0.28)]">
+      AI Guide
+    </h1>
   )
 }
