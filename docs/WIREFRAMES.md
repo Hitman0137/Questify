@@ -117,15 +117,15 @@
 +------------------------------------------------------------------------------------+
 | HERO HQ — WELCOME BACK, CYBERNOVA                                                  |
 | +--------------------------------------+  +--------------------------------------+ |
-| | LEVEL 4  |  320 / 500 XP             |  | STREAK: 🔥 5 DAYS   | QUESTS: 2 / 5  | |
-| | [==============>-----------] 64%     |  | Accuracy: 78%       | Rank: #12      | |
+| | LEVEL 4  |  320 / 500 XP             |  | STREAK: 🔥 5 DAYS  | QUESTS: 2 / 27 | |
+| | [==============>-----------] 64%     |  | Accuracy: 78%      | World 1: 2/6   | |
 | +--------------------------------------+  +--------------------------------------+ |
 |                                                                                    |
 | +--------------------------------------+  +--------------------------------------+ |
 | | AI GUIDE RECOMMENDATIONS             |  | WEAK TOPICS RADAR                    | |
-| | 1. [REVIEW] Loop Control (40% acc.)  |  | • loop-control       [====---] 40%   | |
-| |    -> Practice Arrays & Loops        |  | • strict-equality    [======-] 68%   | |
-| | 2. [NEXT QUEST] Quest 3: Functions   |  | • var-let-const      [=======] 92%   | |
+| | 1. [REVIEW] Strict Equality (50%)    |  | • strict-equality    [=====--] 50%   | |
+| |    -> Practice Quest 2: Operators    |  | • logical-operators  [======-] 68%   | |
+| | 2. [NEXT QUEST] Quest 3: Conditionals|  | • var-let-const      [=======] 92%   | |
 | |    [ ENTER QUEST ARENA ]             |  |                                      | |
 | +--------------------------------------+  +--------------------------------------+ |
 |                                                                                    |
@@ -152,45 +152,49 @@
 ## 4. Learning Path Listing (`World Map`)
 
 - **Route:** `/learning-path` (Protected)
-- **Purpose:** Display the 5-Quest JavaScript progression path as an interactive World Map showing locked, unlocked, and completed Quests.
+- **Purpose:** Display the full JavaScript curriculum organized by **Worlds** (World 1–World 5), sequential Quests (`locked`, `unlocked`, `completed`), each World's **World Boss** gatekeeper, and a locked **Final Boss Project** at the very end.
 - **ASCII Wireframe:**
 ```text
 +------------------------------------------------------------------------------------+
 | [Shared Game HUD Navbar]                                                           |
 +------------------------------------------------------------------------------------+
-| WORLD MAP — JAVASCRIPT REALM                         Overall Quest Progress: 2 / 5 |
-| [=============>---------------------] 40%                                          |
+| WORLD MAP — FULL JAVASCRIPT REALM                   Overall Progress: 2 / 27 Quests|
+| [===>-----------------------------------------] 7%     World Bosses Cleared: 0 / 5 |
 |                                                                                    |
-|  (1) [COMPLETED ✓]                   (2) [COMPLETED ✓]                             |
-|  +-----------------------------+     +-----------------------------+               |
-|  | QUEST 1: Variables & Types  |====>| QUEST 2: Operators & Logic  |====+          |
-|  | Reward: 100 XP | Score: 83% |     | Reward: 150 XP | Score: 100%|    |          |
-|  | [ REPLAY QUEST ]            |     | [ REPLAY QUEST ]            |    |          |
-|  +-----------------------------+     +-----------------------------+    |          |
-|                                                                         v          |
-|  (4) [LOCKED 🔒]                     (3) [UNLOCKED ⚡ ACTIVE]                      |
-|  +-----------------------------+     +-----------------------------+               |
-|  | QUEST 4: Arrays & Loops     |<====| QUEST 3: Functions          |<===+          |
-|  | Unlock: Clear Quest 3 (60%) |     | Reward: 200 XP | 4 Topics   |               |
-|  | Reward: 250 XP              |     | [ ENTER QUEST ARENA -> ]    |               |
-|  +-----------------------------+     +-----------------------------+               |
-|        |                                                                           |
-|        v                                                                           |
-|  (5) [LOCKED 🔒]                                                                   |
-|  +-----------------------------+                                                   |
-|  | QUEST 5: Objects & Closures |                                                   |
-|  | Final Boss | Reward: 300 XP |                                                   |
-|  +-----------------------------+                                                   |
+| == WORLD 1: FOUNDATIONS [ACTIVE — 2/6 Quests] ==================================== |
+|  (1) [COMPLETED ✓]         (2) [COMPLETED ✓]         (3) [UNLOCKED ⚡ ACTIVE]      |
+|  +-------------------+     +-------------------+     +-------------------+         |
+|  | Q1: Variables     |====>| Q2: Operators     |====>| Q3: Conditionals  |====+    |
+|  | 100 XP | 83%      |     | 120 XP | 100%     |     | 140 XP | 4 Topics |    |    |
+|  | [ REPLAY QUEST ]  |     | [ REPLAY QUEST ]  |     | [ ENTER ARENA -> ]|    |    |
+|  +-------------------+     +-------------------+     +-------------------+    |    |
+|                                                                               v    |
+|  (W1 BOSS) [LOCKED 🔒]     (6) [LOCKED 🔒]           (5) [LOCKED 🔒]     (4) [🔒]  |
+|  +-------------------+     +-------------------+     +---------------+   +------+  |
+|  | ☠️ SYNTAX SENTINEL|<====| Q6: Type & Math   |<====| Q5: Strings   |<==|Q4:   |  |
+|  | Clear Q1–Q6       |     | Clear Q5 (60%)    |     | Clear Q4      |   |Loops |  |
+|  +-------------------+     +-------------------+     +---------------+   +------+  |
+|                                                                                    |
+| == WORLD 2: FUNCTIONS & DATA [LOCKED 🔒 — Defeat World 1 Boss] =================== |
+|  [Q7: Functions 🔒] -> [Q8: Scope 🔒] -> ... -> [Q12: Destructuring 🔒] -> [☠️ W2] |
+|                                                                                    |
+| == WORLD 3: MODERN JS [LOCKED 🔒]  |  WORLD 4: ASYNC JS [LOCKED 🔒]  |  WORLD 5 🔒 |
+|                                                                                    |
+| == FINAL BOSS PROJECT [LOCKED 🔒 — Clear ALL 27 Quests & ALL 5 World Bosses] ===== |
+|  +-------------------------------------------------------------------------------+ |
+|  | 👑 THE ARCHITECT'S CRUCIBLE — CAPSTONE BUILD (+1,000 XP + Grandmaster Trophy) | |
+|  | Choose: To-Do App | Quiz Game | Expense Tracker  (Unlocks after World 5 Boss) | |
+|  +-------------------------------------------------------------------------------+ |
 +------------------------------------------------------------------------------------+
 ```
-- **Layout Sections:** World Map Header & Realm Progress Bar, Connected 5-Quest Node Grid/Trail (vertical stack on mobile, connected trail on desktop).
-- **Components:** `RealmProgressHeader`, `QuestNodeCard` (status variants: `completed`, `unlocked`, `locked`), `PathConnector`, `ArcadeButton`.
-- **Data Shown:** Quest order (`1–5`), title, short objective, topic count, XP reward, best quiz score (if attempted), lock requirement text.
-- **User Actions:** Click unlocked or completed Quest to open `/missions/:id` (Quest Arena); inspect locked Quest requirement tooltip.
-- **API Call:** `GET /api/missions` (merged with authenticated user's `UserProgress`).
+- **Layout Sections:** World Map Header & Overall Realm Progress Bar, Collapsible/Stacked **World Sections** (World 1–5) containing sequential Quest nodes + a **World Boss** node at the end of each World, and the **Final Boss Project** capstone banner at the end of the map.
+- **Components:** `RealmProgressHeader`, `WorldSectionCard`, `QuestNodeCard` (status variants: `completed`, `unlocked`, `locked`), `WorldBossNodeCard`, `FinalBossCard`, `PathConnector`, `ArcadeButton`.
+- **Data Shown:** World number & title, per-world progress, Quest global order (`1–27`), title & game name, XP reward, best quiz score, World Boss lock requirement, Final Boss Project unlock status (`0/5 bosses`).
+- **User Actions:** Click an unlocked or completed Quest to open `/missions/:id` (Quest Arena); click an unlocked World Boss to launch the cumulative Boss Battle; expand/inspect locked Worlds and locked Final Boss Project prerequisites.
+- **API Call:** `GET /api/missions` (returns Worlds, ordered Quests, World Bosses, Final Project, and server-computed `status: "locked" | "unlocked" | "completed"` from `UserProgress`).
 - **States:**
-  - *Loading:* 5 glowing placeholder Quest nodes.
-  - *Empty:* Fallback notice if no missions are seeded yet (`"No Quests found in this realm."`).
+  - *Loading:* Glowing skeleton cards for World 1 and collapsed World headers.
+  - *Empty:* Fallback notice if no missions are seeded yet (`"No Worlds or Quests found in this realm."`).
   - *Error:* Error card with `"Retry Map Load"` button.
 
 ---
@@ -204,23 +208,30 @@
 +------------------------------------------------------------------------------------+
 | [Shared Game HUD Navbar]                                                           |
 +------------------------------------------------------------------------------------+
-| <- Back to World Map   |  QUEST 3: FUNCTIONS  |  Reward: +200 XP  |  [Ask AI Guide]|
+| <- Back to World Map   |  QUEST 3: CONDITIONALS  |  +140 XP  |  [Ask AI Guide]      |
 +------------------------------------------------------------------------------------+
 | [Tab 1: Briefing & Lessons]   [Tab 2: Practice Exercise]   [Tab 3: BOSS BATTLE ⚔]  |
 +------------------------------------------------------------------------------------+
 | (When Tab 1 Active)                        | (When Tab 3: BOSS BATTLE Active)      |
 | +---------------------------------------+  | +-----------------------------------+ |
-| | Topic 2/4: Arrow Functions            |  | | BOSS HP: [========------] 60%     | |
+| | Topic 3/4: Ternary Operator           |  | | BOSS HP: [========------] 60%     | |
 | | Clear, readable JS explanation text   |  | | TIMER: 00:24 | DIFFICULTY: MEDIUM | |
 | | +-----------------------------------+ |  | |                                   | |
-| | | const double = (n) => n * 2;      | |  | | Q3: Given greet(name = "Player")..| |
-| | +-----------------------------------+ |  | | ( ) A. "Hi undefined"             | |
-| | [Prev Topic]           [Next Topic ->]|  | | (*) B. "Hi Player"                | |
-| +---------------------------------------+  | | ( ) C. "Hi null"                  | |
-|                                            | | ( ) D. TypeError                  | |
-| (AI Guide Side Drawer - toggleable)        | |                                   | |
-| | 🤖 AI Guide: Need a hint on scope?    |  | | [ Need Hint (AI) ] [ ATTACK! -> ] | |
+| | | const rank = hp > 0 ? "OK" : "KO";| |  | | Q3: In a switch block, what does  | |
+| | +-----------------------------------+ |  | |     `break` do?                   | |
+| | [Prev Topic]           [Next Topic ->]|  | | ( ) A. Restarts switch            | |
+| +---------------------------------------+  | | (*) B. Exits switch block         | |
+|                                            | | ( ) C. Throws an error            | |
+| (AI Guide Side Drawer - toggleable)        | | ( ) D. Casts to boolean           | |
+| | 🤖 AI Guide: Need a hint on switch?   |  | | [ Need Hint (AI) ] [ ATTACK! -> ] | |
 | +---------------------------------------+  | +-----------------------------------+ |
++------------------------------------------------------------------------------------+
+| (When Quest is LOCKED — Server 403 Response)                                       |
+| +--------------------------------------------------------------------------------+ |
+| |  🔒 QUEST LOCKED — FORKS IN THE NEON ROAD                                      | |
+| |  Complete Quest 2: Operators (Logic Gates) with >= 60% to unlock Quest 3.      | |
+| |  [ RETURN TO WORLD MAP ]                                                       | |
+| +--------------------------------------------------------------------------------+ |
 +------------------------------------------------------------------------------------+
 ```
 - **Layout Sections:** Quest Arena Top Bar, Mode Tabs (`Lessons`, `Practical Exercise`, `Boss Battle`), Main Content Stage, Optional Slide-Over `AI Guide` Hint Drawer.
@@ -234,7 +245,8 @@
   - `POST /api/ai/assist` (hints & mistake analysis)
 - **States:**
   - *Loading:* Arena loading state while fetching mission or starting Boss Battle.
-  - *Locked / Empty:* If user navigates directly to a locked mission URL, show a locked gate card redirecting back to World Map.
+  - *Locked Quest State (Server-Enforced):* When a player visits `/missions/:id` for a Quest or World Boss they have not unlocked yet, `GET /api/missions/:id` returns `403 Forbidden` with prerequisite info (and `POST /api/quizzes/:missionId/start` / `/submit` also enforce this server-side). The UI renders a **Locked Quest Gate** card (`"QUEST LOCKED 🔒 — Complete Quest 2: Operators (score >= 60%) to enter this Quest Arena"`) with no lesson/quiz leakage and a primary `[ RETURN TO WORLD MAP ]` button.
+  - *Empty:* Fallback notice if the Quest has outline-only status (`"Content coming soon in a future World expansion"`).
   - *Error:* Inline error banner preserving current lesson progress if quiz submission or AI hint fails.
 
 ---

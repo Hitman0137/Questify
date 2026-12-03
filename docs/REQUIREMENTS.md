@@ -14,10 +14,10 @@
 | --- | --- | --- |
 | **FR-01** | User Registration & Login | Users must be able to register a new account (username/display name, email, password) and log in with email and password, receiving clear validation errors for invalid or duplicate inputs. |
 | **FR-02** | JWT Auth & Protected Dashboard | Authentication must issue signed JSON Web Tokens (JWT). Protected routes (such as the dashboard, missions, quizzes, and AI assistant) must reject unauthenticated requests and redirect unauthenticated UI visitors to Login. |
-| **FR-03** | JavaScript Learning Path | The platform must display an ordered JavaScript learning path (*World Map*) showing all available missions, their unlock status (`locked`, `unlocked`, `completed`), XP rewards, and overall completion progress. |
-| **FR-04** | Five Core Missions | The initial curriculum must provide exactly five structured JavaScript missions (*Quests*) covering core fundamentals in progressive unlock order, each containing an objective, 3–5 lesson topics, a practical exercise, and a quiz. |
-| **FR-05** | Interactive Lessons & Quizzes | Each mission must provide readable lesson sections, an interactive practical exercise check, and a timed/gamified quiz (*Boss Battle*) supporting multiple-choice and code-output questions tagged by topic and difficulty (`easy`, `medium`, `hard`). |
-| **FR-06** | Mission Completion & Unlocking | Mission 1 starts unlocked for all new users. Completing a mission (meeting the passing quiz threshold) marks it complete, awards XP, and automatically unlocks the next mission in sequence. |
+| **FR-03** | JavaScript Learning Path (Worlds) | The platform must display an ordered JavaScript learning path (*World Map*) organized by **Worlds** (5 Worlds covering beginner to advanced JS), showing all Quests, World Boss nodes, the Final Boss Project, unlock status (`locked`, `unlocked`, `completed`), XP rewards, and overall completion progress. |
+| **FR-04** | Full JavaScript Curriculum (World 1 Baseline) | The curriculum must cover the full JavaScript language across 5 Worlds and 27 sequential Quests stored as data-driven JSON seed records. **World 1 (6 Quests)** is the fully playable MVP baseline (complete lessons, practical exercises, and 6-question tagged quizzes); Worlds 2–5 (Quests 7–27) are seeded as structured outlines ready for incremental content expansion with zero code changes. |
+| **FR-05** | Interactive Lessons & Quizzes | Each playable Quest must provide readable lesson sections, an interactive practical exercise check, and a timed/gamified quiz (*Boss Battle*) supporting multiple-choice and code-output questions tagged by `topicTag` and `difficulty` (`easy`, `medium`, `hard`). |
+| **FR-06** | Sequential Completion & Server-Side Unlocking | Only Quest 1 starts unlocked for new users. Progression across Quests, World Bosses, Worlds, and the Final Boss Project must be **strictly sequential with no skipping**, enforced **server-side** by Express (`UserProgress` validation returning `403` for locked access). The React UI only displays locked/unlocked states. |
 | **FR-07** | XP, Levels & Achievements | Users earn XP for completing lessons, exercises, quizzes, and peer challenges. Accumulating XP increases the user's level according to a deterministic level curve, tracks daily streaks, and unlocks rule-based achievements (*Trophies*). |
 | **FR-08** | AI Learning Assistant | Users must have access to an interactive AI assistant (*AI Guide*) accessible both as a dedicated page and contextually from missions/quizzes to ask JavaScript questions. |
 | **FR-09** | AI Explanations & Hints | The AI assistant (backed by FastAPI + LLM API) must provide clear concept explanations with JS code examples, progressive hints during exercises/quizzes without immediately spoiling answers, and targeted mistake analysis for incorrect quiz answers. |
@@ -30,6 +30,8 @@
 | **FR-16** | Responsive Interface | The React UI must implement the neon arcade / cyber-RPG visual style cleanly across desktop (`1280px+`), tablet (`768px`), and mobile (`375px`) viewports without horizontal overflow or unreadable text. |
 | **FR-17** | Deployment | The frontend (`client`), backend (`server`), MongoDB Atlas database, and Python AI service (`ai-service`) must be deployable to production cloud hosting using environment variables and documented build/start commands. |
 | **FR-18** | README & Documentation | The repository must maintain accurate setup instructions, architecture overview, environment variable templates (`.env.example`), API/AI specs, and progress tracking documentation (`README.md`, `PROGRESS.md`, `docs/`). |
+| **FR-19** | World Boss Battles | Each World must conclude with a cumulative **World Boss Battle** unlocked after completing all Quests in that World, dynamically built from the `hard` questions of that World's Quests. Defeating the World Boss unlocks the next World and awards bonus XP and a World Trophy. |
+| **FR-20** | Final Boss Project | After completing all Quests and all 5 World Bosses, the **Final Boss Project** unlocks, offering guided JavaScript capstone project options (baseline: interactive requirements & acceptance checklist) that award capstone XP and a Grandmaster Trophy upon completion. |
 
 ---
 
@@ -39,7 +41,7 @@
 - **Password Hashing:** Passwords must be hashed with `bcrypt` (minimum 10 salt rounds) before persistence; plaintext passwords are never stored or returned in API responses.
 - **JWT Authentication:** Stateless JWTs signed with a strong secret stored in `.env`, with explicit expiration and `Authorization: Bearer <token>` verification middleware.
 - **Input Validation & Sanitization:** All incoming request bodies, params, and query inputs must be validated (e.g., schema validation on Express and Pydantic on FastAPI) to prevent malformed payloads and NoSQL injection.
-- **Authorization:** Role checks must restrict admin mission management endpoints to `admin` users; regular users can only modify their own progress and attempts.
+- **Authorization:** Role checks must restrict admin mission management endpoints to `admin` users; regular users can only modify their own progress and attempts, and sequential Quest/World/Boss unlock rules must be enforced server-side.
 - **Secrets Management:** All API keys (MongoDB URI, JWT secret, LLM API key, internal service token) must reside strictly in gitignored `.env` files, never in source code or committed docs.
 
 ### 3.2 Responsiveness & Usability

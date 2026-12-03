@@ -5,7 +5,7 @@
 - [ ] 1. User registration & login
 - [ ] 2. JWT authentication & protected dashboard
 - [ ] 3. JavaScript learning path (World Map)
-- [ ] 4. Five core JavaScript missions (Quests)
+- [ ] 4. Full JavaScript curriculum (5 Worlds, 27 Quests, World Bosses & Final Project; World 1 baseline)
 - [ ] 5. Interactive lessons & quizzes (Boss Battles)
 - [ ] 6. Mission completion & sequential unlocking
 - [ ] 7. XP, levels, streaks & achievements (Trophies)
@@ -32,7 +32,7 @@
 | 3 | Auth Backend | User model, register/login controllers, bcrypt hashing, JWT middleware | Pending |
 | 4 | Frontend Setup & Design Tokens | Vite + React scaffold, Tailwind/CSS tokens from `DESIGN.md`, Navbar & layout shell | Pending |
 | 5 | Auth Frontend & Protected Routes | Login/Register pages, AuthContext, JWT persistence, protected route guard | Pending |
-| 6 | Mission & Question Models | Mongoose schemas for Mission, Question, UserProgress, QuizAttempt, seed script (5 missions) | Pending |
+| 6 | Mission & Question Models | Mongoose schemas for World, Mission, Question, UserProgress, QuizAttempt, seed script (5 Worlds, 27 Quests, World 1 full baseline) | Pending |
 | 7 | Learning Path & Mission APIs | Mission list, unlock status, mission detail, lesson endpoints | Pending |
 | 8 | World Map & Quest Arena UI | Learning Path (World Map) & Mission Detail (Quest Arena) pages | Pending |
 | 9 | Quiz Engine Backend | Quiz submission API, scoring, topic/difficulty tracking, QuizAttempts storage | Pending |
