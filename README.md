@@ -46,8 +46,20 @@ Questify/
 └── README.md             # Project overview & status
 ```
 
+## Running the Client
+
+```powershell
+cd client
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+- **Dev server:** `http://localhost:5173/`
+- **Production build:** `npm run build`
+
 ## Status
 
-- **Current Phase:** Day 1 — Foundation, Requirements, Missions, Wireframes, Design Tokens, and GitHub Sync
-- **Application Code:** Not started (Day 1 is planning and project scaffolding only)
+- **Current Phase:** Day 2 Complete — React + Vite Frontend Setup, Tailwind Game Theme, Routing Skeleton, and API Service
+- **Application Code:** Frontend scaffolded in `client/` (Express backend & MongoDB Atlas start on Day 3)
 - **Repository:** https://github.com/Hitman0137/Questify

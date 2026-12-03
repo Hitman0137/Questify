@@ -28,9 +28,9 @@
 | Day | Focus | Planned Deliverables | Status |
 | --- | --- | --- | --- |
 | 1 | Foundation & Planning | Folder structure, root docs, requirements, AI plan, draft missions, wireframes, design direction, Stitch tokens, GitHub sync | Complete (Push pending Step 7) |
-| 2 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Pending |
-| 3 | Auth Backend | User model, register/login controllers, bcrypt hashing, JWT middleware | Pending |
-| 4 | Frontend Setup & Design Tokens | Vite + React scaffold, Tailwind/CSS tokens from `DESIGN.md`, Navbar & layout shell | Pending |
+| 2 | Frontend Setup & Game Theme | React + Vite (JS) scaffold in `client/`, Tailwind v4 tokens (`DESIGN.md`), Fontsource fonts, routing skeleton, `api.js`, `.env.example` | Complete |
+| 3 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Pending |
+| 4 | Auth Backend & Protected APIs | User model, register/login controllers, bcrypt hashing, JWT middleware | Pending |
 | 5 | Auth Frontend & Protected Routes | Login/Register pages, AuthContext, JWT persistence, protected route guard | Pending |
 | 6 | Mission & Question Models | Mongoose schemas for World, Mission, Question, UserProgress, QuizAttempt, seed script (5 Worlds, 27 Quests, World 1 full baseline) | Pending |
 | 7 | Learning Path & Mission APIs | Mission list, unlock status, mission detail, lesson endpoints | Pending |
@@ -69,3 +69,16 @@
 - [x] Draft missions, wireframes & design direction (`docs/MISSIONS.md`, `docs/WIREFRAMES.md`, `docs/DESIGN_DIRECTION.md`)
 - [x] Stitch design tokens & direction check (`docs/DESIGN.md`)
 - [ ] Initial push to `origin/main` (pending explicit approval in Step 7)
+
+---
+
+## Day 2 Completion Checklist
+
+- [x] Git & Node (`v26.13.1`) / Vite (`8.4.1`) / Tailwind (`4.3.5`) compatibility check
+- [x] React + Vite (JavaScript) scaffolded in `client/` preserving all 6 `client/src/*/.gitkeep` folders
+- [x] Installed `react-router-dom`, `axios`, `tailwindcss`, `@tailwindcss/vite`, and Fontsource fonts (`Pixelify Sans`, `Silkscreen`, `Spline Sans Mono`, `Inter`)
+- [x] Configured Tailwind v4 `@theme` game tokens and dark neon-arcade base styles
+- [x] Added routing skeleton (`App.jsx`), `TempLayout`, placeholder pages, temporary `/theme-preview`, `client/src/services/api.js`, and `client/.env.example`
+- [x] Verified `npm run build`, local dev server, `node_modules` ignored, and `package-lock.json` tracked
+- [x] Updated `README.md` (how to run client) and `PROGRESS.md` (no 18 features ticked)
+- [ ] Push Day 2 commits to `origin/main` (pending Section 9 approval)
