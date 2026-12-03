@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import FloatingObjects from '../components/FloatingObjects'
 
 // TEMPORARY Day 2 layout with floating text navigation (no bar, no border, no background).
+// Layer order (back to front): background + grid (body) -> FloatingObjects (z-10) -> content (z-20) -> nav (z-30).
 // The real Game HUD Navbar will replace this on Day 6.
 export default function TempLayout() {
   const linkClass = ({ isActive }) =>
@@ -10,6 +12,8 @@ export default function TempLayout() {
 
   return (
     <div className="min-h-screen flex flex-col relative">
+      <FloatingObjects />
+
       {/* Floating navigation text only — sits above background & floating objects */}
       <nav
         aria-label="Temporary Navigation"

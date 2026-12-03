@@ -81,4 +81,5 @@
 - [x] Added routing skeleton (`App.jsx`), `TempLayout`, placeholder pages, temporary `/theme-preview`, `client/src/services/api.js`, and `client/.env.example`
 - [x] Verified `npm run build`, local dev server, `node_modules` ignored, and `package-lock.json` tracked
 - [x] Updated `README.md` (how to run client) and `PROGRESS.md` (no 18 features ticked)
-- [ ] Push Day 2 commits to `origin/main` (pending Section 9 approval)
+- [x] Push Day 2 commits to `origin/main` (`57c34ae`)
+- [x] Style update: black theme (`#000000`) with subtle grid, floating text nav, fixed floating elements, and config-driven `FloatingObjects` layer (`docs/DESIGN_DIRECTION.md` updated)

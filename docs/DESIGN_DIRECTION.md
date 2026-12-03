@@ -13,12 +13,14 @@ Questify must feel like a **neon arcade / cyber-RPG game**, not a standard SaaS 
 ## 2. Visual Style Direction
 
 - **Theme:** Neon Arcade / Cyber-RPG
-- **Surface Palette:** Deep obsidian/midnight-navy dark UI backgrounds with subtle layered card elevation (`bg-base`, `bg-surface`, `bg-elevated`) and subtle grid/scanline ambience (never distracting behind text).
+- **Backdrop:** Pure black (`#000000`) canvas with a subtle `32px` neutral grid (`rgba(148, 163, 184, 0.08)`), with **no frames, outlines, or borders** around the page or main container.
+- **Layout:** Navigation is floating pixel text only (no top bar, no background fill, no border line); page elements float directly on the black grid at **fixed positions** with their own glow, border, or shadow; only background objects move.
+- **Floating Objects Layer:** Config-driven (`floatingObjects.config.js`), CSS-keyframe animated (`transform` + `opacity` only), `pointer-events: none` while `interactive: false`, respecting `prefers-reduced-motion`, and rendered behind page content & nav. Later, these objects become mini-game triggers (**later polish, not baseline**). **Any XP or reward earned from a mini-game must be validated on the SERVER, never trusted from the client.**
 - **Accents:** High-contrast electric cyan, neon magenta/purple, arcade emerald (success/XP), amber gold (trophies/streaks), and crimson pulse (HP damage / errors / Boss Battle timer pressure).
 - **Buttons & Controls:** Chunky tactile arcade buttons with bold borders, subtle outer neon glow on hover/active, and crisp press states (`translateY(1-2px)`).
 - **Typography:**
   - **Headings / HUD / Badges:** Game-style geometric/display font (sharp arcade energy for Quest titles, Level badges, and Boss Battle banners).
-  - **Body & Lessons:** Clean, highly legible sans-serif font with generous line height.
+  - **Body & Lessons:** Clean, highly legible sans-serif font (`Inter`) with generous line height.
   - **JavaScript Code:** High-contrast monospace font in styled terminal/holo-deck code panels.
 
 ---
