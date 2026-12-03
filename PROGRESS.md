@@ -29,7 +29,7 @@
 | --- | --- | --- | --- |
 | 1 | Foundation & Planning | Folder structure, root docs, requirements, AI plan, draft missions, wireframes, design direction, Stitch tokens, GitHub sync | Complete (Push pending Step 7) |
 | 2 | Frontend Setup & Game Theme | React + Vite (JS) scaffold in `client/`, Tailwind v4 tokens (`DESIGN.md`), Fontsource fonts, routing skeleton, `api.js`, `.env.example` | Complete |
-| 3 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Pending |
+| 3 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Complete |
 | 4 | Auth Backend & Protected APIs | User model, register/login controllers, bcrypt hashing, JWT middleware | Pending |
 | 5 | Auth Frontend & Protected Routes | Login/Register pages, AuthContext, JWT persistence, protected route guard | Pending |
 | 6 | Mission & Question Models | Mongoose schemas for World, Mission, Question, UserProgress, QuizAttempt, seed script (5 Worlds, 27 Quests, World 1 full baseline) | Pending |
@@ -84,3 +84,14 @@
 - [x] Push Day 2 commits to `origin/main` (`57c34ae`)
 - [x] Style update: black theme (`#000000`) with subtle grid, floating text nav, fixed floating elements, and config-driven `FloatingObjects` layer (`docs/DESIGN_DIRECTION.md` updated)
 - [x] Background objects roaming update: full-screen `"bounce"` & `"thrown"` motion via single `requestAnimationFrame` loop (`floatingObjects.config.js`, `FloatingObjects.jsx`, `docs/DESIGN_DIRECTION.md`)
+
+---
+
+## Day 3 Completion Checklist
+
+- [x] Verified Node (`v26.13.1`), npm (`11.20.0`), and `server/.env` presence (`Test-Path`)
+- [x] Initialised `server/package.json` with `"type": "module"` and installed `express` (`5.3.0`), `mongoose` (`9.13.2`), `dotenv` (`18.0.10`), `cors` (`2.8.6`), `helmet` (`8.3.0`)
+- [x] Added `server/config/db.js` (`connectDB`, `getDbState`, `sanitizeDbError`), `server/routes/healthRoutes.js` (`GET /api/health`), `server/middleware/errorMiddleware.js` (Express 5-compatible 404 & central error handler), `server/server.js`, and `server/.env.example`
+- [x] Verified `node --check` on all server JS files and `git check-ignore server/.env`
+- [x] Connected to MongoDB Atlas and verified `GET /api/health` (`db: "connected"`) and `GET /api/does-not-exist` (`404` standard error shape)
+- [x] Updated `README.md`, `AGENTS.md`, and `PROGRESS.md` (no 18 features ticked)

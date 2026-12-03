@@ -58,8 +58,21 @@ npm run dev
 - **Dev server:** `http://localhost:5173/`
 - **Production build:** `npm run build`
 
+## Running the Server
+
+```powershell
+cd server
+Copy-Item .env.example .env
+# Edit server/.env and set your MongoDB Atlas MONGODB_URI
+npm install
+npm run dev
+```
+
+- **Server URL:** `http://localhost:5000/`
+- **Health check:** `GET http://localhost:5000/api/health`
+
 ## Status
 
-- **Current Phase:** Day 2 Complete — React + Vite Frontend Setup, Tailwind Game Theme, Routing Skeleton, and API Service
-- **Application Code:** Frontend scaffolded in `client/` (Express backend & MongoDB Atlas start on Day 3)
+- **Current Phase:** Day 3 Complete — Express Backend Setup, MongoDB Atlas Connection, Health Endpoint, and Standard Error Handling
+- **Application Code:** Frontend scaffolded in `client/`; Express backend & MongoDB Atlas connection set up in `server/`
 - **Repository:** https://github.com/Hitman0137/Questify

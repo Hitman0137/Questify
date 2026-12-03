@@ -10,6 +10,8 @@ These rules govern all work on **Questify** across every day of the 30-day roadm
 - **Documentation (`docs/`):** Requirements, AI feature specs, mission plans, wireframes, and design direction/tokens.
 - **Service boundary:** The Python `ai-service` handles AI/ML only. Node/Express handles auth, REST APIs, XP, levels, progress, and calls the FastAPI service.
 - **UI vs. Backend naming:** Game-themed wording (`World Map`, `Quest`, `Quest Arena`, `Boss Battle`, `Hero HQ`, `Trophies`, `Arena Rankings`, `AI Guide`) applies to the UI layer only; keep database models and API routes clean and domain-standard.
+- **Backend conventions (`server/`):** Use ES Modules (`"type": "module"`, `import`/`export` syntax) and Express 5-compatible middleware (e.g., `app.use` for 404 handling without wildcard path patterns).
+- **Standard API error shape:** All Express error responses must use `{ "success": false, "error": { "code": "SOME_CODE", "message": "..." } }` (e.g., `NOT_FOUND`, `BAD_REQUEST`, `INTERNAL_ERROR`) and never leak stack traces.
 - **Build order:** Build a working baseline of every core feature first, then improve intelligence and visual polish.
 
 ## 2. Scope & Editing Discipline
@@ -31,6 +33,7 @@ These rules govern all work on **Questify** across every day of the 30-day roadm
 - Secrets belong **only** in gitignored `.env` files (use `.env.example` with placeholders for documentation).
 - **NEVER** open, read, print, or copy `mcp_config.json` or any file that may contain API keys (such as the Stitch API key).
 - Never put secrets in any committed file, code, log, or chat message.
+- Never log `MONGODB_URI`, database passwords, or any part of connection strings; sanitise connection errors before logging.
 
 ## 5. Git & GitHub Rules
 
