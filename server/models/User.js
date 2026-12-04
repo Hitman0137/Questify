@@ -50,6 +50,10 @@ const userSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
   },
   {
     timestamps: true,
@@ -59,7 +63,7 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ xp: -1 });
 
 /**
- * Return a safe public representation of the user without passwordHash.
+ * Return a safe public representation of the user without passwordHash or isActive.
  */
 userSchema.methods.toSafeObject = function toSafeObject() {
   return {
@@ -73,7 +77,6 @@ userSchema.methods.toSafeObject = function toSafeObject() {
     lastActiveDate: this.lastActiveDate,
     trophies: this.trophies,
     createdAt: this.createdAt,
-    updatedAt: this.updatedAt,
   };
 };
 
