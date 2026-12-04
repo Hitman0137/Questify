@@ -1,4 +1,5 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const USERNAME_REGEX = /^[A-Za-z0-9_]+$/
 const textEncoder = new TextEncoder()
 
 export function getUtf8ByteLength(value) {
@@ -49,6 +50,8 @@ export function validateRegisterForm({ username, email, password, confirmPasswor
 
   if (trimmedUsername.length < 3 || trimmedUsername.length > 30) {
     errors.username = 'Username must be between 3 and 30 characters.'
+  } else if (!USERNAME_REGEX.test(trimmedUsername)) {
+    errors.username = 'Username may only contain letters, numbers, and underscores.'
   }
 
   if (!normalizedEmail || !EMAIL_REGEX.test(normalizedEmail)) {

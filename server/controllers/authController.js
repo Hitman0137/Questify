@@ -5,6 +5,7 @@ import User from '../models/User.js';
 
 const SALT_ROUNDS = 12;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_REGEX = /^[A-Za-z0-9_]+$/;
 const REGISTER_ALLOWED_KEYS = new Set(['username', 'email', 'password']);
 const LOGIN_ALLOWED_KEYS = new Set(['email', 'password']);
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('questify-dummy-password-for-timing', SALT_ROUNDS);
@@ -55,6 +56,15 @@ export async function register(req, res, next) {
         400,
         'VALIDATION_ERROR',
         'Username must be between 3 and 30 characters'
+      );
+    }
+
+    if (!USERNAME_REGEX.test(trimmedUsername)) {
+      return sendError(
+        res,
+        400,
+        'VALIDATION_ERROR',
+        'Username may only contain letters, numbers, and underscores'
       );
     }
 

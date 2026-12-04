@@ -142,7 +142,7 @@ Stores learner and admin accounts, authentication credentials, and top-level pro
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
-| `username` | `String` | Required, unique, trimmed, `minlength: 3`, `maxlength: 30` | Display/handle name |
+| `username` | `String` | Required, unique, trimmed, `minlength: 3`, `maxlength: 30`, `/^[A-Za-z0-9_]+$/` | Display/handle name |
 | `email` | `String` | Required, unique, lowercase, trimmed | Used for login |
 | `passwordHash` | `String` | Required, `select: false` | `bcrypt` hash (12 salt rounds); never returned in API responses |
 | `role` | `String` | Enum `['user', 'admin']`, default `'user'` | Role-based access control (`"user"` for learners, `"admin"` for mission management) |

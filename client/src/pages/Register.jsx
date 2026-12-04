@@ -186,7 +186,7 @@ export default function Register() {
               placeholder="CyberNova"
               autoComplete="username"
               required
-              hint={`3–30 characters (${username.trim().length}/30)`}
+              hint={`3–30 characters: letters, numbers, underscores only (${username.trim().length}/30)`}
               error={fieldErrors.username}
             />
 

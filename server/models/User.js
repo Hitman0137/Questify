@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema(
       trim: true,
       minlength: [3, 'Username must be at least 3 characters'],
       maxlength: [30, 'Username must be at most 30 characters'],
+      match: [/^[A-Za-z0-9_]+$/, 'Username may only contain letters, numbers, and underscores'],
     },
     email: {
       type: String,
