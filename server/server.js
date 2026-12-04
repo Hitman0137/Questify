@@ -3,8 +3,12 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { connectDB, sanitizeDbError } from './config/db.js';
+import { getJwtConfig } from './config/jwt.js';
+import { getMe } from './controllers/authController.js';
+import { authenticate } from './middleware/authenticate.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
 const PORT = Number(process.env.PORT) || 5000;
@@ -16,14 +20,33 @@ if (!MONGODB_URI) {
   process.exit(1);
 }
 
+try {
+  getJwtConfig();
+} catch (err) {
+  console.error(`[Startup Error] ${err.message}`);
+  process.exit(1);
+}
+
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: CLIENT_URL }));
+app.use(
+  cors({
+    origin: CLIENT_URL,
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
 app.use(express.json({ limit: '1mb' }));
 
+// Public routes (mounted before router-level authenticate)
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
+
+// Deny by default: protect all remaining /api routes
+app.use('/api', authenticate);
+
+app.get('/api/auth/me', getMe);
+app.use('/api/admin', adminRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
