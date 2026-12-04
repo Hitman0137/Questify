@@ -2,9 +2,7 @@ import { Link } from 'react-router-dom'
 import FormMessage from '../components/FormMessage'
 import { DASHBOARD_PLACEHOLDER } from '../data/dashboardPlaceholder'
 import { useAuth } from '../hooks/useAuth'
-
-// Display-only constant for the Hero HQ XP bar; authoritative level/XP rules come from the server on Day 20.
-const XP_PER_LEVEL = 100
+import { getXpDisplayProgress, XP_PER_LEVEL } from '../utils/xpDisplay'
 
 function SampleTag() {
   return (
@@ -23,9 +21,7 @@ export default function HeroHQ() {
 
   const heroName = user?.username || 'Hero'
   const level = user?.level ?? 1
-  const totalXp = Math.max(0, Number(user?.xp) || 0)
-  const xpInLevel = totalXp % XP_PER_LEVEL
-  const xpPercent = Math.round((xpInLevel / XP_PER_LEVEL) * 100)
+  const { totalXp, xpInLevel, xpPercent } = getXpDisplayProgress(user?.xp)
   const streak = Math.max(0, Number(user?.streak) || 0)
 
   const { dailyQuest, continueQuest, recommendedQuests, trophies, stats } = DASHBOARD_PLACEHOLDER
