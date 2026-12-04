@@ -73,6 +73,6 @@ npm run dev
 
 ## Status
 
-- **Current Phase:** Day 3 Complete — Express Backend Setup, MongoDB Atlas Connection, Health Endpoint, and Standard Error Handling
-- **Application Code:** Frontend scaffolded in `client/`; Express backend & MongoDB Atlas connection set up in `server/`
+- **Current Phase:** Day 4 Complete — Database Design (`docs/DATABASE_DESIGN.md`), `User` Model, and Auth APIs (`POST /api/auth/register`, `POST /api/auth/login`)
+- **Application Code:** Frontend scaffolded in `client/`; Express backend, MongoDB Atlas connection, `User` model, and auth routes (`bcryptjs`, no JWT yet) set up in `server/`
 - **Repository:** https://github.com/Hitman0137/Questify

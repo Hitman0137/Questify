@@ -1,8 +1,8 @@
 # Questify — Database Design (`MongoDB` + `Mongoose`)
 
-> **Status:** Day 4 Design Document (design only for curriculum/progress/quiz models; only `User` is implemented in code on Day 4).
+> **Status:** Day 4 Design Document (design only for curriculum/progress/quiz/achievement/challenge/recommendation models; only `User` is implemented in code on Day 4).
 > **Database:** MongoDB Atlas (via Mongoose ODM in `server/models/`).
-> **Naming Convention:** Database collections, models, and fields use clean, domain-standard terminology (`User`, `World`, `Mission`, `Question`, `UserProgress`, `QuizAttempt`). Game-themed labels (`Hero HQ`, `World Map`, `Quest`, `Boss Battle`, `Trophies`) belong strictly to the UI layer.
+> **Naming Convention:** Database collections, models, and fields use clean, domain-standard terminology (`User`, `World`, `Mission`, `Question`, `UserProgress`, `QuizAttempt`, `Achievement`, `Challenge`, `Recommendation`). In the UI layer, `World` maps to `LearningPath` (`World Map`) and `Mission` maps to `Quest` (alongside `Hero HQ`, `Boss Battle`, `Trophies`, `Arena Rankings`, `AI Guide`). User roles are strictly `"user"` and `"admin"`.
 
 ---
 
@@ -12,9 +12,11 @@
 erDiagram
     USER ||--o| USER_PROGRESS : "has"
     USER ||--o{ QUIZ_ATTEMPT : "submits"
+    USER ||--o{ RECOMMENDATION : "receives"
     WORLD ||--o{ MISSION : "contains"
     MISSION ||--o{ QUESTION : "has"
     MISSION ||--o{ QUIZ_ATTEMPT : "targeted by"
+    MISSION ||--o{ CHALLENGE : "featured in"
     QUESTION ||--o{ QUIZ_ATTEMPT : "answered in"
 
     USER {
@@ -28,6 +30,7 @@ erDiagram
         number streak
         date lastActiveDate
         array trophies
+        boolean isActive
         date createdAt
         date updatedAt
     }
@@ -95,6 +98,37 @@ erDiagram
         string mode
         date createdAt
     }
+
+    ACHIEVEMENT {
+        ObjectId _id PK
+        string code UK
+        string title
+        string description
+        string criteriaType
+        number criteriaThreshold
+        number xpBonus
+    }
+
+    CHALLENGE {
+        ObjectId _id PK
+        string roomCode UK
+        ObjectId hostUserId FK
+        ObjectId missionId FK
+        array participants
+        string status
+        date startedAt
+        date endedAt
+    }
+
+    RECOMMENDATION {
+        ObjectId _id PK
+        ObjectId userId FK
+        array weakTopics
+        array suggestedMissionIds
+        string summary
+        string source
+        date generatedAt
+    }
 ```
 
 ---
@@ -110,15 +144,16 @@ Stores learner and admin accounts, authentication credentials, and top-level pro
 | `_id` | `ObjectId` | Auto-generated | Primary key |
 | `username` | `String` | Required, unique, trimmed, `minlength: 3`, `maxlength: 30` | Display/handle name |
 | `email` | `String` | Required, unique, lowercase, trimmed | Used for login |
-| `passwordHash` | `String` | Required, `select: false` | `bcrypt` hash (minimum 10 salt rounds); never returned in API responses |
-| `role` | `String` | Enum `['user', 'admin']`, default `'user'` | Role-based access control for admin mission management |
+| `passwordHash` | `String` | Required, `select: false` | `bcrypt` hash (12 salt rounds); never returned in API responses |
+| `role` | `String` | Enum `['user', 'admin']`, default `'user'` | Role-based access control (`"user"` for learners, `"admin"` for mission management) |
 | `xp` | `Number` | Default `0`, `min: 0` | Total accumulated experience points |
 | `level` | `Number` | Default `1`, `min: 1` | Derived deterministically from `xp` |
 | `streak` | `Number` | Default `0`, `min: 0` | Consecutive active learning days |
 | `lastActiveDate` | `Date` | Default `null` | Used to compute daily streak continuation/reset |
 | `trophies` | `[String]` | Default `[]` | Unlocked achievement/trophy identifiers |
+| `isActive` | `Boolean` | Default `true` | Account status flag; disabled accounts (`isActive === false`) are blocked at login |
 | `createdAt` | `Date` | Mongoose `timestamps: true` | Account creation timestamp |
-| `updatedAt` | `Date` | Mongoose `timestamps: true` | Last profile/progress update |
+| `updatedAt` | `Date` | Mongoose `timestamps: true` | Last profile/progress update (not exposed in `toSafeObject()`) |
 
 **Indexes:**
 - `{ email: 1 }` (`unique: true`)
@@ -126,7 +161,7 @@ Stores learner and admin accounts, authentication credentials, and top-level pro
 - `{ xp: -1 }` (for leaderboard / Arena Rankings queries)
 
 **Security Rules:**
-- `passwordHash` uses `select: false` and is stripped in JSON serialization (`toJSON` / safe user mapper).
+- `passwordHash` uses `select: false` and is stripped in safe user serialization (`toSafeObject()`, which returns only `id`, `username`, `email`, `role`, `xp`, `level`, `streak`, `lastActiveDate`, `trophies`, `createdAt`).
 - Plaintext passwords are never stored, logged, or returned.
 
 ---
@@ -253,7 +288,89 @@ Append-only log of answered quiz questions. Directly powers the Python `ai-servi
 
 ---
 
+### 2.7 `Achievement` (`achievements` collection — **Design Only, Day 12+**)
+
+Defines trophy/badge rules evaluated by the backend when learners complete quests, build streaks, or defeat World Bosses.
+
+| Field | Type | Constraints / Default | Notes |
+| --- | --- | --- | --- |
+| `_id` | `ObjectId` | Auto-generated | Primary key |
+| `code` | `String` | Required, unique, uppercase | Stable identifier stored in `User.trophies` (e.g., `'FIRST_QUEST'`) |
+| `title` | `String` | Required, trimmed | Display title (e.g., `"First Spark"`) |
+| `description` | `String` | Required | Unlock condition summary |
+| `criteriaType` | `String` | Enum `['missions_completed', 'streak_days', 'world_boss_defeated', 'xp_total']`, required | Rule category |
+| `criteriaThreshold` | `Number` | Required, `min: 1` | Threshold value to unlock |
+| `xpBonus` | `Number` | Default `0`, `min: 0` | Optional bonus XP awarded on unlock |
+| `createdAt` | `Date` | `timestamps: true` | — |
+| `updatedAt` | `Date` | `timestamps: true` | — |
+
+**Indexes:**
+- `{ code: 1 }` (`unique: true`)
+
+---
+
+### 2.8 `Challenge` (`challenges` collection — **Design Only, Day 21+**)
+
+Tracks real-time peer challenge rooms created and synchronized via Socket.IO.
+
+| Field | Type | Constraints / Default | Notes |
+| --- | --- | --- | --- |
+| `_id` | `ObjectId` | Auto-generated | Primary key |
+| `roomCode` | `String` | Required, unique, uppercase | Short join code for live duel rooms |
+| `hostUserId` | `ObjectId` | Ref `'User'`, required | User who created the challenge room |
+| `missionId` | `ObjectId` | Ref `'Mission'`, required | Quest topic/question pool for the duel |
+| `questionIds` | `[ObjectId]` | Ref `'Question'`, default `[]` | Ordered questions selected for the match |
+| `participants` | `[{ userId, score, finishedAt }]` | Default `[]` | Live scores and completion timestamps |
+| `status` | `String` | Enum `['waiting', 'active', 'completed', 'cancelled']`, default `'waiting'` | Room lifecycle state |
+| `startedAt` | `Date` | Default `null` | Match start timestamp |
+| `endedAt` | `Date` | Default `null` | Match end timestamp |
+| `createdAt` | `Date` | `timestamps: true` | — |
+| `updatedAt` | `Date` | `timestamps: true` | — |
+
+**Indexes:**
+- `{ roomCode: 1 }` (`unique: true`)
+- `{ status: 1, createdAt: -1 }`
+
+---
+
+### 2.9 `Recommendation` (`recommendations` collection — **Design Only, Day 20+**)
+
+Caches personalized weak-topic and next-quest recommendations generated by `ai-service` (`POST /ai/recommendations`) and stored by Express.
+
+| Field | Type | Constraints / Default | Notes |
+| --- | --- | --- | --- |
+| `_id` | `ObjectId` | Auto-generated | Primary key |
+| `userId` | `ObjectId` | Ref `'User'`, required | Learner receiving recommendations |
+| `weakTopics` | `[{ topicTag, accuracy, attempts }]` | Default `[]` | Ranked weak topics from `QuizAttempt` stats |
+| `suggestedMissionIds` | `[ObjectId]` | Ref `'Mission'`, default `[]` | Recommended quests to review or attempt next |
+| `summary` | `String` | Default `''` | Short personalized study guidance |
+| `source` | `String` | Enum `['ai', 'fallback']`, default `'ai'` | Indicates whether `ai-service` or deterministic fallback generated it |
+| `generatedAt` | `Date` | Default `Date.now` | Used to refresh stale recommendations |
+| `createdAt` | `Date` | `timestamps: true` | — |
+| `updatedAt` | `Date` | `timestamps: true` | — |
+
+**Indexes:**
+- `{ userId: 1, generatedAt: -1 }`
+
+---
+
 ## 3. Data Access & Security Boundaries
+
+### 3.1 Per-Collection Access Rules
+
+| Collection | Read Access | Write / Mutate Access |
+| --- | --- | --- |
+| `User` | **Owner only** for private profile (`email`, etc.); public leaderboard fields (`username`, `xp`, `level`, `trophies`) via Arena Rankings; **admin only** for full user management | **Server only** for `xp`, `level`, `streak`, `trophies`, `role`, `isActive`; **owner only** for allowed profile edits (never `role` or `isActive` from client) |
+| `World` | Authenticated `"user"` and `"admin"` | **Admin only** (and seed scripts) |
+| `Mission` | Authenticated `"user"` and `"admin"` (published missions only for `"user"`, subject to `UserProgress` unlock checks) | **Admin only** (and seed scripts) |
+| `Question` | **Server only** for `correctAnswer`; authenticated `"user"` receives sanitized prompts/options only during unlocked quizzes; **admin only** for full CRUD | **Admin only** (and seed scripts) |
+| `UserProgress` | **Owner only** (or **admin only** for support/audit) | **Server only** (updated deterministically on quiz/boss pass) |
+| `QuizAttempt` | **Owner only** (or **admin only** for support/audit) | **Server only** (append-only on quiz submission) |
+| `Achievement` | Authenticated `"user"` and `"admin"` | **Admin only** (and seed scripts) |
+| `Challenge` | Room participants (`"user"`) and **admin only** | **Server only** (via REST/Socket.IO handlers) |
+| `Recommendation` | **Owner only** | **Server only** (persisted by Express from `ai-service` output) |
+
+### 3.2 Core Security Boundaries
 
 1. **Server-Side Unlocking:** `UserProgress` is always checked on Express before serving locked missions or accepting quiz submissions; the React client only renders the state returned by the API.
 2. **Answer & Hash Protection:** `User.passwordHash` and `Question.correctAnswer` (during active quizzes) are never sent to the client.

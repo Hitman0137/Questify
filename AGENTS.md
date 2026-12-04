@@ -11,7 +11,7 @@ These rules govern all work on **Questify** across every day of the 30-day roadm
 - **Service boundary:** The Python `ai-service` handles AI/ML only. Node/Express handles auth, REST APIs, XP, levels, progress, and calls the FastAPI service.
 - **UI vs. Backend naming:** Game-themed wording (`World Map`, `Quest`, `Quest Arena`, `Boss Battle`, `Hero HQ`, `Trophies`, `Arena Rankings`, `AI Guide`) applies to the UI layer only; keep database models and API routes clean and domain-standard.
 - **Backend conventions (`server/`):** Use ES Modules (`"type": "module"`, `import`/`export` syntax) and Express 5-compatible middleware (e.g., `app.use` for 404 handling without wildcard path patterns).
-- **Standard API error shape:** All Express error responses must use `{ "success": false, "error": { "code": "SOME_CODE", "message": "..." } }` (e.g., `NOT_FOUND`, `BAD_REQUEST`, `INTERNAL_ERROR`) and never leak stack traces.
+- **Standard API error shape:** All Express error responses must use `{ "success": false, "error": { "code": "SOME_CODE", "message": "..." } }` (e.g., `NOT_FOUND`, `VALIDATION_ERROR`, `INTERNAL_ERROR`) and never leak stack traces.
 - **Build order:** Build a working baseline of every core feature first, then improve intelligence and visual polish.
 
 ## 2. Scope & Editing Discipline

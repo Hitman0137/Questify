@@ -101,7 +101,7 @@
 ## Day 4 Completion Checklist
 
 - [x] Verified clean git working tree and `main...origin/main` sync (`git status`, `git fetch`, `git status -sb`)
-- [x] Created `docs/DATABASE_DESIGN.md` designing `User`, `World`, `Mission`, `Question`, `UserProgress`, and `QuizAttempt` schemas, indexes, and security boundaries
+- [x] Created `docs/DATABASE_DESIGN.md` designing `User`, `World`, `Mission`, `Question`, `UserProgress`, `QuizAttempt`, `Achievement`, `Challenge`, and `Recommendation` schemas, indexes, and per-collection access rules
 - [x] Installed `bcryptjs` in `server/` (`0` vulnerabilities)
-- [x] Implemented `server/models/User.js`, `server/controllers/authController.js`, `server/routes/authRoutes.js`, and mounted `/api/auth` in `server/server.js` (no JWT/tokens, safe user response only)
-- [x] Verified `node --check` on all new/modified server files and live `POST /api/auth/register` and `POST /api/auth/login` against MongoDB Atlas
+- [x] Implemented `server/models/User.js` (with `isActive` and explicit `toSafeObject()`), `server/controllers/authController.js` (`SALT_ROUNDS = 12`, strict `VALIDATION_ERROR`, `EMAIL_TAKEN`/`USERNAME_TAKEN`, timing-safe login, `ACCOUNT_DISABLED`), `server/routes/authRoutes.js`, and mounted `/api/auth` in `server/server.js` (no JWT/tokens, safe user response only)
+- [x] Re-verified `node --check` on modified server files and live Day 4 auth checks (`201`, `200`, `409`, `400`, `401`, `403`, `404`) against MongoDB Atlas
