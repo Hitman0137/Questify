@@ -118,8 +118,8 @@ All error responses use `{ "success": false, "error": { "code": "<CODE>", "messa
 | Rule / Control | Target Roadmap Day | Status |
 | --- | --- | --- |
 | Password hashing (`bcryptjs`), `isActive === false` login check, strict body allowlists | Day 4 | Implemented |
-| HS256 JWT issuance (`sub` only), `authenticate` (DB lookup + `isActive` check), `requireRole`, router-level deny-by-default, `/api/auth/me`, temporary `/api/admin/ping` | Day 5 | Implemented (Part A) |
-| `AuthContext`, `api.js` Bearer + `401`/`ACCOUNT_DISABLED` interceptors, `ProtectedRoute`, `AdminRoute`, dev-only `/theme-preview` | Day 5 | Planned (Part B) |
+| HS256 JWT issuance (`sub` only), `authenticate` (DB lookup + `isActive` check), `requireRole`, router-level deny-by-default, `/api/auth/me`, temporary `/api/admin/ping` | Day 5 | Implemented (Day 5) |
+| `AuthContext`, `api.js` Bearer + `401`/`ACCOUNT_DISABLED` interceptors, `ProtectedRoute`, `AdminRoute`, dev-only `/theme-preview` | Day 5 | Implemented (Day 5) |
 | Login/Register UI forms & Game HUD Navbar | Day 6 | Planned |
 | End-to-end Auth UI + API integration | Day 7 | Planned |
 | Sequential `UserProgress` unlock (`403 QUEST_LOCKED`) & server-side quiz scoring | Day 8–11 | Planned |

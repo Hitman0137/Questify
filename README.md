@@ -63,16 +63,26 @@ npm run dev
 ```powershell
 cd server
 Copy-Item .env.example .env
-# Edit server/.env and set your MongoDB Atlas MONGODB_URI
+# Edit server/.env and set MONGODB_URI and JWT_SECRET (min 32 characters)
 npm install
 npm run dev
 ```
 
 - **Server URL:** `http://localhost:5000/`
 - **Health check:** `GET http://localhost:5000/api/health`
+- **JWT Env Variables:** `JWT_SECRET` (required, minimum 32 characters), `JWT_EXPIRES_IN` (optional, defaults to `2h`)
+- **Auth Header:** Send `Authorization: Bearer <token>` on protected `/api/*` requests
+
+### Current Auth & Protected Endpoints
+
+- `GET /api/health` — Public server and MongoDB status
+- `POST /api/auth/register` — Public user registration (`role: "user"`, no token)
+- `POST /api/auth/login` — Public login returning `{ token, user }` (HS256 JWT, `sub` only)
+- `GET /api/auth/me` — Protected (`authenticate`); returns the active DB user
+- `GET /api/admin/ping` — Protected (`authenticate` + `requireRole("admin")`); temporary Day 5 guard check (to be removed on Day 27)
 
 ## Status
 
-- **Current Phase:** Day 4 Complete — Database Design (`docs/DATABASE_DESIGN.md`), `User` Model, and Auth APIs (`POST /api/auth/register`, `POST /api/auth/login`)
-- **Application Code:** Frontend scaffolded in `client/`; Express backend, MongoDB Atlas connection, `User` model, and auth routes (`bcryptjs`, no JWT yet) set up in `server/`
+- **Current Phase:** Day 5 Complete — JWT Authentication, Access Control (`docs/ACCESS_CONTROL.md`), and Protected Routes (server middleware + client `AuthContext` & route guards)
+- **Application Code:** Client `AuthContext` & route guards in `client/`; Express JWT login, `authenticate`/`requireRole` middleware, `/api/auth/me`, and deny-by-default `/api` protection in `server/`
 - **Repository:** https://github.com/Hitman0137/Questify

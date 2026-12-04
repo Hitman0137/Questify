@@ -31,7 +31,7 @@
 | 2 | Frontend Setup & Game Theme | React + Vite (JS) scaffold in `client/`, Tailwind v4 tokens (`DESIGN.md`), Fontsource fonts, routing skeleton, `api.js`, `.env.example` | Complete |
 | 3 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Complete |
 | 4 | Database Design & Auth APIs (Register/Login) | `docs/DATABASE_DESIGN.md`, `User` model, `POST /api/auth/register`, `POST /api/auth/login` with `bcryptjs` (no JWT) | Complete |
-| 5 | Auth Frontend & Protected Routes | Login/Register pages, AuthContext, JWT persistence, protected route guard | Pending |
+| 5 | JWT Authentication & Protected Routes | `docs/ACCESS_CONTROL.md`, HS256 JWT login, `authenticate` & `requireRole` middleware, `/api/auth/me`, `AuthContext` & route guards (no forms) | Complete |
 | 6 | Mission & Question Models | Mongoose schemas for World, Mission, Question, UserProgress, QuizAttempt, seed script (5 Worlds, 27 Quests, World 1 full baseline) | Pending |
 | 7 | Learning Path & Mission APIs | Mission list, unlock status, mission detail, lesson endpoints | Pending |
 | 8 | World Map & Quest Arena UI | Learning Path (World Map) & Mission Detail (Quest Arena) pages | Pending |
@@ -105,3 +105,14 @@
 - [x] Installed `bcryptjs` in `server/` (`0` vulnerabilities)
 - [x] Implemented `server/models/User.js` (with `isActive` and explicit `toSafeObject()`), `server/controllers/authController.js` (`SALT_ROUNDS = 12`, strict `VALIDATION_ERROR`, `EMAIL_TAKEN`/`USERNAME_TAKEN`, timing-safe login, `ACCOUNT_DISABLED`), `server/routes/authRoutes.js`, and mounted `/api/auth` in `server/server.js` (no JWT/tokens, safe user response only)
 - [x] Re-verified `node --check` on modified server files and live Day 4 auth checks (`201`, `200`, `409`, `400`, `401`, `403`, `404`) against MongoDB Atlas
+
+---
+
+## Day 5 Completion Checklist
+
+- [x] Created `docs/ACCESS_CONTROL.md` and added Section 6 (Access Control) to `AGENTS.md`
+- [x] Installed `jsonwebtoken` (`^9.0.3`) in `server/`, added `server/config/jwt.js` (`JWT_SECRET` >= 32 chars, `JWT_EXPIRES_IN` default `2h`), and updated `server/.env.example`
+- [x] Implemented HS256 JWT login (`sub` only), `authenticate` middleware (DB lookup + strict `isActive === false` -> `403 ACCOUNT_DISABLED`), `requireRole`, router-level deny-by-default, `GET /api/auth/me`, and temporary `GET /api/admin/ping`
+- [x] Verified all Part A server checks (`1`–`9b`) against MongoDB Atlas including Atlas `role="admin"` (`200`) and `isActive=false` (`403 ACCOUNT_DISABLED` on both `/api/auth/me` with existing token and login)
+- [x] Implemented client `AuthContext` (`questify_token` only), `api.js` Bearer + `401`/`ACCOUNT_DISABLED` interceptors, `ProtectedRoute`, `AdminRoute`, `PublicOnlyRoute`, dev-only `/theme-preview`, and auth-aware `TempLayout` nav (no forms)
+- [x] Updated `README.md`, `AGENTS.md`, `docs/ACCESS_CONTROL.md`, and `PROGRESS.md` (18-feature checklist kept unticked until forms are built and wired)

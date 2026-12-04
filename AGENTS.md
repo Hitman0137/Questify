@@ -55,4 +55,5 @@ These rules govern all work on **Questify** across every day of the 30-day roadm
 - **Deny by default:** Mount public routes first; protect all remaining `/api` routes at the router level with `authenticate`.
 - **Database-backed auth:** `authenticate` must load the user from MongoDB on every request (`sub` only in JWT, HS256) and enforce `user.isActive === false` (`403 ACCOUNT_DISABLED`).
 - **Role & ownership:** Use `requireRole(...)` after `authenticate`; never accept `role`, `xp`, `level`, or unlock state from the client; return `404` for other users' private resources.
+- **Token & response conventions:** Use `bcryptjs` for password hashing, `Authorization: Bearer <token>` (no cookies), `JWT_EXPIRES_IN` (`2h`, no refresh tokens), and `{ "success": true, "data": {...} }` for success responses. Rate limiting is deferred to Day 28.
 - **Client storage:** Store only the JWT in `localStorage` (`questify_token`), never user or role objects; frontend guards are UX only.
