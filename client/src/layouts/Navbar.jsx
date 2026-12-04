@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+
+// Display-only constant for the HUD XP bar; authoritative level/XP rules come from the server on Day 20.
+const XP_PER_LEVEL = 100
+
+export default function Navbar() {
+  const { status, user, logout } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [openPath, setOpenPath] = useState(null)
+
+  const menuOpen = openPath === location.pathname
+
+  const linkClass = ({ isActive }) =>
+    `nav-link-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan rounded-sm ${
+      isActive ? 'nav-link-active underline underline-offset-4' : 'text-text-secondary hover:text-neon-cyan'
+    }`
+
+  const handleLogout = () => {
+    setOpenPath(null)
+    logout()
+    navigate('/login', { replace: true })
+  }
+
+  const heroName = user?.username || 'Hero'
+  const level = user?.level ?? 1
+  const totalXp = Math.max(0, Number(user?.xp) || 0)
+  const xpInLevel = totalXp % XP_PER_LEVEL
+  const xpPercent = Math.round((xpInLevel / XP_PER_LEVEL) * 100)
+  const streak = Math.max(0, Number(user?.streak) || 0)
+
+  const renderLinks = () => (
+    <>
+      {status === 'authenticated' && (
+        <>
+          <NavLink to="/dashboard" className={linkClass}>
+            Hero HQ
+          </NavLink>
+          <NavLink to="/learning-path" className={linkClass}>
+            World Map
+          </NavLink>
+          <NavLink to="/missions/1" className={linkClass}>
+            Quest Arena
+          </NavLink>
+          <NavLink to="/ai-assistant" className={linkClass}>
+            AI Guide
+          </NavLink>
+
+          {/* Player HUD (display only) */}
+          <div
+            aria-label="Hero status"
+            className="flex flex-wrap items-center gap-gutter-sm text-[11px] font-label"
+          >
+            <span className="text-text-primary">{heroName}</span>
+            <span className="text-neon-gold">LV {level}</span>
+            <span className="inline-flex items-center gap-1.5" title={`${xpInLevel}/${XP_PER_LEVEL} XP`}>
+              <span className="xp-bar-track w-16 h-1.5 inline-block" aria-hidden="true">
+                <span className="xp-bar-fill block h-full" style={{ width: `${xpPercent}%` }} />
+              </span>
+              <span className="text-neon-cyan tabular-nums">{totalXp} XP</span>
+            </span>
+            <span className="text-neon-gold tabular-nums" title="Daily streak">
+              <span aria-hidden="true">🔥</span> {streak}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="nav-link-glow text-text-secondary hover:text-neon-crimson cursor-pointer bg-transparent border-0 p-0 font-inherit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan rounded-sm"
+          >
+            Logout
+          </button>
+        </>
+      )}
+
+      {status === 'unauthenticated' && (
+        <>
+          <NavLink to="/login" className={linkClass}>
+            Login
+          </NavLink>
+          <NavLink to="/register" className={linkClass}>
+            Register
+          </NavLink>
+        </>
+      )}
+
+      {import.meta.env.DEV && (
+        <NavLink
+          to="/theme-preview"
+          className={({ isActive }) =>
+            `nav-link-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan rounded-sm ${
+              isActive
+                ? 'text-neon-gold underline underline-offset-4 drop-shadow-[0_0_10px_rgba(255,185,95,0.8)]'
+                : 'text-neon-gold hover:underline'
+            }`
+          }
+        >
+          Theme Preview
+        </NavLink>
+      )}
+    </>
+  )
+
+  return (
+    <header className="relative z-30 max-w-7xl w-full mx-auto px-gutter-lg pt-gutter-lg pb-gutter-md">
+      {/* Floating text navigation only — no bar, background, border, or shadow */}
+      <nav aria-label="Main Navigation" className="font-label text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex flex-wrap items-center gap-gutter-md">
+            <span className="text-neon-cyan font-bold mr-gutter-sm drop-shadow-[0_0_8px_rgba(34,211,238,0.65)]">
+              QUESTIFY
+            </span>
+
+            <div className="hidden md:flex flex-wrap items-center gap-gutter-md">
+              {renderLinks()}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-menu"
+            onClick={() => setOpenPath(menuOpen ? null : location.pathname)}
+            className="md:hidden nav-link-glow text-neon-cyan cursor-pointer bg-transparent border-0 p-0 font-label text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan rounded-sm"
+          >
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div
+            id="mobile-nav-menu"
+            className="md:hidden mt-gutter-sm flex flex-col items-start gap-gutter-sm"
+          >
+            {renderLinks()}
+          </div>
+        )}
+      </nav>
+    </header>
+  )
+}
