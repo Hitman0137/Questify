@@ -1,8 +1,11 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import FormMessage from '../components/FormMessage'
 import GameButton from '../components/GameButton'
 import GameInput from '../components/GameInput'
+import { useAuth } from '../hooks/useAuth'
+import { login as loginRequest, register as registerRequest } from '../services/authService'
+import { parseAuthError } from '../utils/authError'
 import {
   getPasswordStrength,
   getUtf8ByteLength,
@@ -10,7 +13,7 @@ import {
 } from '../utils/authValidation'
 
 // COSMETIC ONLY: kept in local component state; never stored or sent to the API.
-// Persisting an avatar choice would require a backend User schema update (not part of Day 6).
+// Persisting an avatar choice would require a backend User schema update (not part of Day 6/7).
 const HERO_AVATARS = [
   {
     id: 'cyber-knight',
@@ -80,6 +83,15 @@ const HERO_AVATARS = [
 ]
 
 export default function Register() {
+  const navigate = useNavigate()
+  const { login } = useAuth()
+
+  const usernameRef = useRef(null)
+  const emailRef = useRef(null)
+  const passwordRef = useRef(null)
+  const confirmPasswordRef = useRef(null)
+  const bannerRef = useRef(null)
+
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -92,16 +104,24 @@ export default function Register() {
   const strength = getPasswordStrength(password)
   const passwordBytes = getUtf8ByteLength(password)
 
-  // Placeholder for Day 7 API integration (do NOT call /api/auth/register on Day 6)
-  async function submitRegister() {
-    setStatusMessage({
-      type: 'info',
-      text: 'Connected to the server on Day 7',
-    })
+  const focusFirstRegisterError = (errors) => {
+    if (errors.username) {
+      usernameRef.current?.focus()
+    } else if (errors.email) {
+      emailRef.current?.focus()
+    } else if (errors.password) {
+      passwordRef.current?.focus()
+    } else if (errors.confirmPassword) {
+      confirmPasswordRef.current?.focus()
+    } else {
+      requestAnimationFrame(() => bannerRef.current?.focus())
+    }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (isSubmitting) return
+
     setStatusMessage(null)
 
     const errors = validateRegisterForm({
@@ -112,12 +132,30 @@ export default function Register() {
     })
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) {
+      focusFirstRegisterError(errors)
       return
     }
 
     setIsSubmitting(true)
     try {
-      await submitRegister()
+      await registerRequest(username, email, password)
+      try {
+        const loginData = await loginRequest(email, password)
+        await login(loginData.token)
+        navigate('/dashboard', { replace: true })
+      } catch {
+        navigate('/login', {
+          replace: true,
+          state: { infoMessage: 'Hero created! Please log in.' },
+        })
+      }
+    } catch (err) {
+      const parsed = parseAuthError(err)
+      setFieldErrors(parsed.fieldErrors)
+      if (parsed.banner) {
+        setStatusMessage({ type: 'error', text: parsed.banner })
+      }
+      focusFirstRegisterError(parsed.fieldErrors)
     } finally {
       setIsSubmitting(false)
     }
@@ -146,7 +184,7 @@ export default function Register() {
 
         <div className="arcade-card p-gutter-lg sm:p-gutter-xl">
           <form onSubmit={handleSubmit} noValidate className="space-y-gutter-md">
-            <FormMessage type={statusMessage?.type} message={statusMessage?.text} />
+            <FormMessage ref={bannerRef} type={statusMessage?.type} message={statusMessage?.text} />
 
             {/* Cosmetic Hero Avatar Picker (local state only) */}
             <div className="space-y-2">
@@ -163,8 +201,9 @@ export default function Register() {
                       role="radio"
                       aria-checked={isSelected}
                       aria-label={avatar.label}
+                      disabled={isSubmitting}
                       onClick={() => setSelectedAvatar(avatar.id)}
-                      className={`flex flex-col items-center justify-center p-2.5 rounded-md border-2 bg-surface-low transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan ${
+                      className={`flex flex-col items-center justify-center p-2.5 rounded-md border-2 bg-surface-low transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan disabled:opacity-50 disabled:cursor-not-allowed ${
                         isSelected
                           ? `${avatar.accent} shadow-[0_0_14px_rgba(34,211,238,0.25)]`
                           : 'border-outline-variant text-text-muted hover:text-text-primary hover:border-neon-cyan/50'
@@ -178,6 +217,7 @@ export default function Register() {
             </div>
 
             <GameInput
+              ref={usernameRef}
               name="username"
               type="text"
               label="Hero Name (Username)"
@@ -186,11 +226,13 @@ export default function Register() {
               placeholder="CyberNova"
               autoComplete="username"
               required
+              disabled={isSubmitting}
               hint={`3–30 characters: letters, numbers, underscores only (${username.trim().length}/30)`}
               error={fieldErrors.username}
             />
 
             <GameInput
+              ref={emailRef}
               name="email"
               type="email"
               label="Email"
@@ -199,12 +241,14 @@ export default function Register() {
               placeholder="nova@questify.dev"
               autoComplete="email"
               required
+              disabled={isSubmitting}
               hint="Normalized to lowercase for sign-in."
               error={fieldErrors.email}
             />
 
             <div className="space-y-2">
               <GameInput
+                ref={passwordRef}
                 name="password"
                 type="password"
                 label="Password"
@@ -213,6 +257,7 @@ export default function Register() {
                 placeholder="At least 8 characters"
                 autoComplete="new-password"
                 required
+                disabled={isSubmitting}
                 showPasswordToggle
                 hint={`8–72 bytes, not whitespace only (${passwordBytes}/72 bytes)`}
                 error={fieldErrors.password}
@@ -233,6 +278,7 @@ export default function Register() {
             </div>
 
             <GameInput
+              ref={confirmPasswordRef}
               name="confirmPassword"
               type="password"
               label="Confirm Password"
@@ -241,6 +287,7 @@ export default function Register() {
               placeholder="Re-enter your password"
               autoComplete="new-password"
               required
+              disabled={isSubmitting}
               showPasswordToggle
               hint={
                 confirmPassword && confirmPassword === password
