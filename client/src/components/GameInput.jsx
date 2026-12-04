@@ -16,6 +16,7 @@ export default function GameInput({
   disabled = false,
   showPasswordToggle = false,
   className = '',
+  ref,
 }) {
   const generatedId = useId()
   const inputId = id || generatedId
@@ -45,6 +46,7 @@ export default function GameInput({
 
       <div className="relative">
         <input
+          ref={ref}
           id={inputId}
           name={name}
           type={resolvedType}

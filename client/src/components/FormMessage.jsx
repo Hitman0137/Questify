@@ -4,7 +4,7 @@ const STYLES = {
   info: 'border-neon-cyan/70 bg-surface-high/90 text-neon-cyan',
 }
 
-export default function FormMessage({ type = 'info', message, children, className = '' }) {
+export default function FormMessage({ type = 'info', message, children, className = '', ref }) {
   const content = children ?? message
   if (!content) {
     return null
@@ -12,8 +12,10 @@ export default function FormMessage({ type = 'info', message, children, classNam
 
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       role={type === 'error' ? 'alert' : 'status'}
-      className={`rounded-md border px-3.5 py-2.5 font-body text-xs sm:text-sm ${
+      className={`rounded-md border px-3.5 py-2.5 font-body text-xs sm:text-sm focus:outline-none ${
         STYLES[type] || STYLES.info
       } ${className}`}
     >

@@ -1,43 +1,84 @@
-import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import FormMessage from '../components/FormMessage'
 import GameButton from '../components/GameButton'
 import GameInput from '../components/GameInput'
-import { LOGIN_ERROR_MESSAGES, validateLoginForm } from '../utils/authValidation'
+import { useAuth } from '../hooks/useAuth'
+import { SESSION_ENDED_KEY } from '../services/api'
+import { login as loginRequest } from '../services/authService'
+import { parseAuthError } from '../utils/authError'
+import { validateLoginForm } from '../utils/authValidation'
+import { getSafeRedirectPath } from '../utils/safeRedirect'
+
+function getInitialLoginMessage(locationState) {
+  if (locationState?.infoMessage) {
+    return { type: 'info', text: locationState.infoMessage }
+  }
+  if (sessionStorage.getItem(SESSION_ENDED_KEY) === '1') {
+    sessionStorage.removeItem(SESSION_ENDED_KEY)
+    return { type: 'info', text: 'Your session ended. Please log in again.' }
+  }
+  return null
+}
 
 export default function Login() {
   const location = useLocation()
-  // TODO (Day 7): After real login succeeds, navigate to location.state?.from?.pathname || '/dashboard'
-  const returnTo = location.state?.from?.pathname
+  const navigate = useNavigate()
+  const { login } = useAuth()
+
+  const redirectTarget = getSafeRedirectPath(location.state?.from)
+  const returnHint = redirectTarget !== '/dashboard' ? redirectTarget : null
+
+  const emailRef = useRef(null)
+  const passwordRef = useRef(null)
+  const bannerRef = useRef(null)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
-  const [statusMessage, setStatusMessage] = useState(null)
+  const [statusMessage, setStatusMessage] = useState(() =>
+    getInitialLoginMessage(location.state)
+  )
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  // Placeholder for Day 7 API integration (do NOT call /api/auth/login on Day 6)
-  async function submitLogin() {
-    void LOGIN_ERROR_MESSAGES
-    setStatusMessage({
-      type: 'info',
-      text: 'Connected to the server on Day 7',
-    })
+  const focusFirstLoginError = (errors) => {
+    if (errors.email) {
+      emailRef.current?.focus()
+    } else if (errors.password) {
+      passwordRef.current?.focus()
+    } else {
+      requestAnimationFrame(() => bannerRef.current?.focus())
+    }
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (isSubmitting) return
+
     setStatusMessage(null)
 
     const errors = validateLoginForm({ email, password })
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) {
+      focusFirstLoginError(errors)
       return
     }
 
     setIsSubmitting(true)
     try {
-      await submitLogin()
+      const data = await loginRequest(email, password)
+      await login(data.token)
+      navigate(redirectTarget, { replace: true })
+    } catch (err) {
+      const parsed = parseAuthError(err)
+      if (parsed.clearPassword) {
+        setPassword('')
+      }
+      setFieldErrors(parsed.fieldErrors)
+      if (parsed.banner) {
+        setStatusMessage({ type: 'error', text: parsed.banner })
+      }
+      focusFirstLoginError(parsed.fieldErrors)
     } finally {
       setIsSubmitting(false)
     }
@@ -82,9 +123,9 @@ export default function Login() {
           <p className="font-body text-sm text-text-secondary max-w-xs">
             Resume your JavaScript Quests, defeat Boss Battles, and climb the Arena Rankings.
           </p>
-          {returnTo && (
+          {returnHint && (
             <p className="font-label text-[11px] text-neon-gold">
-              Sign in to continue to {returnTo}
+              Sign in to continue to {returnHint}
             </p>
           )}
         </div>
@@ -92,9 +133,10 @@ export default function Login() {
         {/* Floating Login Card */}
         <div className="md:col-span-3 arcade-card p-gutter-lg sm:p-gutter-xl">
           <form onSubmit={handleSubmit} noValidate className="space-y-gutter-md">
-            <FormMessage type={statusMessage?.type} message={statusMessage?.text} />
+            <FormMessage ref={bannerRef} type={statusMessage?.type} message={statusMessage?.text} />
 
             <GameInput
+              ref={emailRef}
               name="email"
               type="email"
               label="Email"
@@ -103,10 +145,12 @@ export default function Login() {
               placeholder="player@questify.dev"
               autoComplete="email"
               required
+              disabled={isSubmitting}
               error={fieldErrors.email}
             />
 
             <GameInput
+              ref={passwordRef}
               name="password"
               type="password"
               label="Password"
@@ -115,6 +159,7 @@ export default function Login() {
               placeholder="Enter your password"
               autoComplete="current-password"
               required
+              disabled={isSubmitting}
               showPasswordToggle
               error={fieldErrors.password}
             />
