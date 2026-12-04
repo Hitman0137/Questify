@@ -32,31 +32,31 @@
 | 3 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Complete |
 | 4 | Database Design & Auth APIs (Register/Login) | `docs/DATABASE_DESIGN.md`, `User` model, `POST /api/auth/register`, `POST /api/auth/login` with `bcryptjs` (no JWT) | Complete |
 | 5 | JWT Authentication & Protected Routes | `docs/ACCESS_CONTROL.md`, HS256 JWT login, `authenticate` & `requireRole` middleware, `/api/auth/me`, `AuthContext` & route guards (no forms) | Complete |
-| 6 | Mission & Question Models | Mongoose schemas for World, Mission, Question, UserProgress, QuizAttempt, seed script (5 Worlds, 27 Quests, World 1 full baseline) | Pending |
-| 7 | Learning Path & Mission APIs | Mission list, unlock status, mission detail, lesson endpoints | Pending |
-| 8 | World Map & Quest Arena UI | Learning Path (World Map) & Mission Detail (Quest Arena) pages | Pending |
-| 9 | Quiz Engine Backend | Quiz submission API, scoring, topic/difficulty tracking, QuizAttempts storage | Pending |
-| 10 | Boss Battle UI | Interactive quiz flow, HP/timer game mechanics, celebratory feedback | Pending |
-| 11 | XP, Levels & Unlocking | XP calculation, level-up progression, sequential mission unlock logic | Pending |
-| 12 | Achievements (Trophies) | Achievement rules, unlock triggers, trophy badges & notifications | Pending |
-| 13 | Hero HQ Analytics Backend | Progress summary, weak topics aggregation, streak & XP history endpoints | Pending |
-| 14 | Hero HQ Analytics Dashboard | Dashboard UI with XP bar, level badge, analytics charts, recent activity | Pending |
-| 15 | FastAPI AI Service Setup | `ai-service` FastAPI skeleton, health check, Node-to-FastAPI client bridge | Pending |
-| 16 | AI Guide (Explanations & Hints) | LLM integration for concept explanations, hints, and mistake analysis | Pending |
-| 17 | AI Assistant UI | AI Guide chat page & in-arena hint drawer | Pending |
-| 18 | Adaptive Difficulty Baseline | Python adaptive difficulty scorer using `QuizAttempts` history | Pending |
-| 19 | Adaptive Quiz Integration | Wire adaptive question selection into Express + Boss Battle UI | Pending |
-| 20 | Personalized Recommendations | Weak-topic & completed-mission recommender in FastAPI + Hero HQ cards | Pending |
-| 21 | Socket.IO Challenge Rooms Backend | Live challenge room creation, matchmaking/join codes, synchronized quiz events | Pending |
-| 22 | Peer Challenge Room UI | Live duel lobby, real-time opponent progress, match results | Pending |
-| 23 | Live Leaderboard (Arena Rankings) | Global/weekly XP rankings API, Socket.IO/live refresh, Leaderboard UI | Pending |
-| 24 | Admin Mission Management | Admin role guard, CRUD endpoints & UI for missions and quiz questions | Pending |
-| 25 | Neon Arcade / Cyber-RPG Polish | Baseline CSS glow effects, level-up modals, responsive mobile refinement | Pending |
-| 26 | Error Handling & Validation | Input validation, global error boundaries, loading/empty/error state audit | Pending |
-| 27 | Testing & End-to-End Verification | API, AI-service, and UI flow verification across all 18 features | Pending |
-| 28 | Deployment Prep | Production env configs, CORS, build scripts, Docker/hosting setup | Pending |
-| 29 | Production Deployment | Deploy frontend, Node backend, MongoDB Atlas, and FastAPI AI service | Pending |
-| 30 | Final Docs & Demo Polish | Final README, API docs, demo walkthrough, `PROGRESS.md` sign-off | Pending |
+| 6 | Login, Register, Navbar & Dashboard UI | Login/Register forms, Game HUD Navbar, Hero HQ dashboard UI | Pending |
+| 7 | Auth Integration & Testing | Connect frontend and backend auth APIs, end-to-end authentication testing | Pending |
+| 8 | LearningPath, Mission & UserProgress Schemas | Mongoose schemas for LearningPath (World), Mission (Quest), Question, UserProgress & seed baseline | Pending |
+| 9 | Learning Path & Mission APIs | Learning path list, unlock status, mission detail & lesson endpoints | Pending |
+| 10 | Learning Path Listing UI (World Map) | World Map UI showing Worlds, sequential Quests (locked/unlocked/completed), and World Bosses | Pending |
+| 11 | Mission Detail UI (Quest Arena) | Quest Arena page with briefing, lesson tabs, and locked-quest gate | Pending |
+| 12 | JavaScript Lessons & Exercises | Interactive lesson viewer and practical exercise flow in Quest Arena | Pending |
+| 13 | Quizzes & Answer Submission (Boss Battle) | Quiz engine backend, answer submission, scoring, and QuizAttempts storage | Pending |
+| 14 | Mission Completion, Locking & Unlocking | Sequential mission unlock logic, World Boss gatekeeping, and completion tracking | Pending |
+| 15 | Python FastAPI AI Service | `ai-service` FastAPI skeleton, health check, and service contracts | Pending |
+| 16 | LLM Assistant (AI Guide) | LLM integration for JavaScript Q&A and AI Guide chat endpoint/UI | Pending |
+| 17 | AI Explanations, Hints & Mistake Analysis | AI-powered concept explanations, in-arena hints, and mistake analysis | Pending |
+| 18 | Adaptive Difficulty | Python adaptive difficulty scorer using `QuizAttempts` history | Pending |
+| 19 | Recommendations | Weak-topic & next-quest personalized recommendations in FastAPI + fallback | Pending |
+| 20 | XP, Levels & Achievements (Trophies) | XP calculation, deterministic level-up progression, and Trophy unlock rules | Pending |
+| 21 | Connect AI with MERN Backend | Node-to-FastAPI bridge wiring adaptive difficulty, hints, and recommendations | Pending |
+| 22 | Progress Dashboard & Recharts (Hero HQ) | Hero HQ analytics backend + Recharts topic accuracy & XP charts | Pending |
+| 23 | Profile Page | Hero profile view, stats summary, and earned Trophies showcase | Pending |
+| 24 | Socket.IO & Challenge Rooms | Socket.IO handshake auth, challenge room creation, and join-code matchmaking | Pending |
+| 25 | Timed Quizzes & Real-Time Answers | Synchronized duel timers, live answer submission, and server-side validation | Pending |
+| 26 | Live Scores & Leaderboard (Arena Rankings) | Real-time duel scores and global/weekly Arena Rankings leaderboard | Pending |
+| 27 | Admin Module | Admin mission/question/user management CRUD and UI (remove temp `/api/admin/ping`) | Pending |
+| 28 | Testing & Deployment | Rate limiting, end-to-end verification, production env configs & deployment | Pending |
+| 29 | Responsive UI, Bugs & Docs | Mobile/responsive polish, bug fixes, and documentation updates | Pending |
+| 30 | Final Testing, README & Presentation | Final end-to-end testing, README polish, and demo/presentation prep | Pending |
 
 ---
 
