@@ -30,7 +30,7 @@
 | 1 | Foundation & Planning | Folder structure, root docs, requirements, AI plan, draft missions, wireframes, design direction, Stitch tokens, GitHub sync | Complete (Push pending Step 7) |
 | 2 | Frontend Setup & Game Theme | React + Vite (JS) scaffold in `client/`, Tailwind v4 tokens (`DESIGN.md`), Fontsource fonts, routing skeleton, `api.js`, `.env.example` | Complete |
 | 3 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Complete |
-| 4 | Auth Backend & Protected APIs | User model, register/login controllers, bcrypt hashing, JWT middleware | Pending |
+| 4 | Database Design & Auth APIs (Register/Login) | `docs/DATABASE_DESIGN.md`, `User` model, `POST /api/auth/register`, `POST /api/auth/login` with `bcryptjs` (no JWT) | Complete |
 | 5 | Auth Frontend & Protected Routes | Login/Register pages, AuthContext, JWT persistence, protected route guard | Pending |
 | 6 | Mission & Question Models | Mongoose schemas for World, Mission, Question, UserProgress, QuizAttempt, seed script (5 Worlds, 27 Quests, World 1 full baseline) | Pending |
 | 7 | Learning Path & Mission APIs | Mission list, unlock status, mission detail, lesson endpoints | Pending |
@@ -95,3 +95,13 @@
 - [x] Verified `node --check` on all server JS files and `git check-ignore server/.env`
 - [x] Connected to MongoDB Atlas and verified `GET /api/health` (`db: "connected"`) and `GET /api/does-not-exist` (`404` standard error shape)
 - [x] Updated `README.md`, `AGENTS.md`, and `PROGRESS.md` (no 18 features ticked)
+
+---
+
+## Day 4 Completion Checklist
+
+- [x] Verified clean git working tree and `main...origin/main` sync (`git status`, `git fetch`, `git status -sb`)
+- [x] Created `docs/DATABASE_DESIGN.md` designing `User`, `World`, `Mission`, `Question`, `UserProgress`, and `QuizAttempt` schemas, indexes, and security boundaries
+- [x] Installed `bcryptjs` in `server/` (`0` vulnerabilities)
+- [x] Implemented `server/models/User.js`, `server/controllers/authController.js`, `server/routes/authRoutes.js`, and mounted `/api/auth` in `server/server.js` (no JWT/tokens, safe user response only)
+- [x] Verified `node --check` on all new/modified server files and live `POST /api/auth/register` and `POST /api/auth/login` against MongoDB Atlas
