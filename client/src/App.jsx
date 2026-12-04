@@ -1,4 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
+import ProtectedRoute from './layouts/ProtectedRoute'
+import PublicOnlyRoute from './layouts/PublicOnlyRoute'
 import TempLayout from './layouts/TempLayout'
 import AIGuide from './pages/AIGuide'
 import HeroHQ from './pages/HeroHQ'
@@ -10,21 +13,30 @@ import WorldMap from './pages/WorldMap'
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<TempLayout />}>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/dashboard" element={<HeroHQ />} />
-          <Route path="/learning-path" element={<WorldMap />} />
-          <Route path="/missions/:id" element={<QuestArena />} />
-          <Route path="/ai-assistant" element={<AIGuide />} />
-          {/* TEMPORARY route — to be removed later */}
-          <Route path="/theme-preview" element={<ThemePreview />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<TempLayout />}>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+            <Route element={<PublicOnlyRoute />}>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<HeroHQ />} />
+              <Route path="/learning-path" element={<WorldMap />} />
+              <Route path="/missions/:id" element={<QuestArena />} />
+              <Route path="/ai-assistant" element={<AIGuide />} />
+            </Route>
+
+            {/* TEMPORARY route — development only */}
+            {import.meta.env.DEV && <Route path="/theme-preview" element={<ThemePreview />} />}
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 
