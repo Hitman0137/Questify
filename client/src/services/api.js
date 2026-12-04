@@ -17,15 +17,20 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const status = error.response?.status
-    const errorCode = error.response?.data?.error?.code
+    const requestPath = (error.config?.url || '').split('?')[0]
+    const isPublicAuthRequest =
+      requestPath.endsWith('/auth/login') || requestPath.endsWith('/auth/register')
 
-    if (status === 401 || (status === 403 && errorCode === 'ACCOUNT_DISABLED')) {
-      localStorage.removeItem(TOKEN_KEY)
-      window.dispatchEvent(new Event('questify:auth-cleared'))
+    if (!isPublicAuthRequest) {
+      const status = error.response?.status
+      const errorCode = error.response?.data?.error?.code
+      const isProtectedAuthFailure =
+        (status === 401 && errorCode === 'UNAUTHORIZED') ||
+        (status === 403 && errorCode === 'ACCOUNT_DISABLED')
 
-      if (window.location.pathname !== '/login') {
-        window.location.assign('/login')
+      if (isProtectedAuthFailure) {
+        localStorage.removeItem(TOKEN_KEY)
+        window.dispatchEvent(new Event('questify:auth-cleared'))
       }
     }
 
