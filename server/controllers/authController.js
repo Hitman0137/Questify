@@ -1,4 +1,6 @@
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import { getJwtConfig } from '../config/jwt.js';
 import User from '../models/User.js';
 
 const SALT_ROUNDS = 12;
@@ -129,7 +131,7 @@ export async function register(req, res, next) {
 
 /**
  * POST /api/auth/login
- * Verify email and password credentials and return the safe user (no JWT on Day 4).
+ * Verify email and password credentials and return an HS256 JWT plus the safe user.
  */
 export async function login(req, res, next) {
   try {
@@ -161,13 +163,33 @@ export async function login(req, res, next) {
       return sendError(res, 403, 'ACCOUNT_DISABLED', 'This account has been disabled');
     }
 
+    const { secret, expiresIn } = getJwtConfig();
+    const token = jwt.sign({ sub: user._id.toString() }, secret, {
+      algorithm: 'HS256',
+      expiresIn,
+    });
+
     return res.status(200).json({
       success: true,
       data: {
+        token,
         user: user.toSafeObject(),
       },
     });
   } catch (err) {
     return next(err);
   }
+}
+
+/**
+ * GET /api/auth/me
+ * Return the currently authenticated safe user loaded from the database.
+ */
+export function getMe(req, res) {
+  return res.status(200).json({
+    success: true,
+    data: {
+      user: req.user,
+    },
+  });
 }
