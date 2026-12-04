@@ -73,3 +73,12 @@ To ship all 18 features on schedule, build core functionality first using clean 
 - Floating `+XP` pop-up numbers and Boss hit shake micro-animations
 - Animated cyber-grid / ambient glow background shaders
 - Sound effect toggles (optional arcade chimes for correct answers / level-ups)
+
+---
+
+## 6. Day 6 UI Decisions (Navbar, Forms & Hero HQ)
+
+- **Game HUD Navbar (`client/src/layouts/Navbar.jsx`):** Remains floating text with no bar, background, border, or shadow. Displays `QUESTIFY`, links (`Hero HQ`, `World Map`, `Quest Arena`, `AI Guide`), display-only HUD (`username`, `LV`, `XP_PER_LEVEL = 100` progress indicator, streak flame), and `Logout` for authenticated users (`QUESTIFY`, `Login`, `Register` when logged out; `Theme Preview` in dev only). Collapses to a keyboard-accessible floating `Menu` button on small screens and closes automatically on route change.
+- **Accessible Controlled Forms (`GameInput`, `GameButton`, `FormMessage`):** Plain React + Tailwind CSS with real `<label>` elements, `aria-describedby` hints/errors, `autoComplete` attributes, keyboard-accessible password visibility toggles, and `LOGIN_ERROR_MESSAGES` / exact server validation rules mirrored in `client/src/utils/authValidation.js`.
+- **Cosmetic Emblem Picker (`Register.jsx`):** 6 CSS/SVG hero emblems stored in local component state only (not persisted or sent to the API).
+- **Hero HQ (`HeroHQ.jsx`):** Floating cards directly on the black grid canvas; real `AuthContext` user header paired with `Sample Data`-tagged placeholder cards in `client/src/data/dashboardPlaceholder.js` plus designed loading, empty, and error states.

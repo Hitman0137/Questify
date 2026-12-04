@@ -32,7 +32,7 @@
 | 3 | Backend & DB Setup | Express server scaffold, MongoDB Atlas connection, health route, `.env.example` | Complete |
 | 4 | Database Design & Auth APIs (Register/Login) | `docs/DATABASE_DESIGN.md`, `User` model, `POST /api/auth/register`, `POST /api/auth/login` with `bcryptjs` (no JWT) | Complete |
 | 5 | JWT Authentication & Protected Routes | `docs/ACCESS_CONTROL.md`, HS256 JWT login, `authenticate` & `requireRole` middleware, `/api/auth/me`, `AuthContext` & route guards (no forms) | Complete |
-| 6 | Login, Register, Navbar & Dashboard UI | Login/Register forms, Game HUD Navbar, Hero HQ dashboard UI | Pending |
+| 6 | Login, Register, Navbar & Dashboard UI | Login/Register forms, Game HUD Navbar, Hero HQ dashboard UI | Complete |
 | 7 | Auth Integration & Testing | Connect frontend and backend auth APIs, end-to-end authentication testing | Pending |
 | 8 | LearningPath, Mission & UserProgress Schemas | Mongoose schemas for LearningPath (World), Mission (Quest), Question, UserProgress & seed baseline | Pending |
 | 9 | Learning Path & Mission APIs | Learning path list, unlock status, mission detail & lesson endpoints | Pending |
@@ -116,3 +116,14 @@
 - [x] Verified all Part A server checks (`1`–`9b`) against MongoDB Atlas including Atlas `role="admin"` (`200`) and `isActive=false` (`403 ACCOUNT_DISABLED` on both `/api/auth/me` with existing token and login)
 - [x] Implemented client `AuthContext` (`questify_token` only), `api.js` Bearer + `401`/`ACCOUNT_DISABLED` interceptors, `ProtectedRoute`, `AdminRoute`, `PublicOnlyRoute`, dev-only `/theme-preview`, and auth-aware `TempLayout` nav (no forms)
 - [x] Updated `README.md`, `AGENTS.md`, `docs/ACCESS_CONTROL.md`, and `PROGRESS.md` (18-feature checklist kept unticked until forms are built and wired)
+
+---
+
+## Day 6 Completion Checklist
+
+- [x] Built accessible shared form components (`GameInput`, `GameButton`, `FormMessage`) in `client/src/components/`
+- [x] Built Login (`/login`) and Register (`/register`) UI with exact server validation rules (`authValidation.js`), CSS-only password strength meter, cosmetic emblem picker, and Day 7 placeholders (no API calls)
+- [x] Replaced temporary nav with floating-text `Navbar.jsx` Game HUD (`XP_PER_LEVEL = 100` display-only, responsive keyboard mobile menu)
+- [x] Built Hero HQ (`/dashboard`) UI with real `AuthContext` hero header, `Sample Data`-tagged placeholder cards (`dashboardPlaceholder.js`), and loading/empty/error states
+- [x] Verified `npm --prefix client run lint` and `npm --prefix client run build` pass (`372ms`)
+- [x] Updated `README.md`, `docs/DESIGN_DIRECTION.md`, and `PROGRESS.md` (18-feature checklist kept unticked)

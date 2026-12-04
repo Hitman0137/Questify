@@ -83,6 +83,6 @@ npm run dev
 
 ## Status
 
-- **Current Phase:** Day 5 Complete — JWT Authentication, Access Control (`docs/ACCESS_CONTROL.md`), and Protected Routes (server middleware + client `AuthContext` & route guards)
-- **Application Code:** Client `AuthContext` & route guards in `client/`; Express JWT login, `authenticate`/`requireRole` middleware, `/api/auth/me`, and deny-by-default `/api` protection in `server/`
+- **Current Phase:** Day 6 Complete — Login (`/login`), Register (`/register`), Game HUD Navbar (`Navbar.jsx`), and Hero HQ Dashboard UI (`/dashboard`, with `Sample Data` placeholders)
+- **Application Code:** Shared form components (`GameInput`, `GameButton`, `FormMessage`), Login/Register UI (wired to API on Day 7), Game HUD Navbar, Hero HQ UI (`client/src/data/dashboardPlaceholder.js`), and `AuthContext` + route guards in `client/`; Express JWT auth & deny-by-default `/api` protection in `server/`
 - **Repository:** https://github.com/Hitman0137/Questify
