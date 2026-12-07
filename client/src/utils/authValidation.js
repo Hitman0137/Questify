@@ -11,12 +11,12 @@ export function getUtf8ByteLength(value) {
  * INVALID_CREDENTIALS intentionally uses one generic message.
  */
 export const LOGIN_ERROR_MESSAGES = {
-  VALIDATION_ERROR: 'Please enter a valid email and password.',
-  INVALID_CREDENTIALS: 'Invalid email or password.',
-  ACCOUNT_DISABLED: 'This account has been disabled. Contact an administrator.',
-  UNAUTHORIZED: 'Your session is invalid or expired. Please log in again.',
-  INTERNAL_ERROR: 'Server error while signing in. Please try again shortly.',
-  NETWORK_ERROR: 'Unable to reach the server. Check your connection and try again.',
+  VALIDATION_ERROR: 'Please check your details and try again.',
+  INVALID_CREDENTIALS: 'Wrong email or password.',
+  ACCOUNT_DISABLED: 'This hero account has been disabled.',
+  UNAUTHORIZED: 'Your session ended. Please log in again.',
+  INTERNAL_ERROR: 'Something went wrong. Please try again.',
+  NETWORK_ERROR: 'Cannot reach the server. Please try again.',
 }
 
 export function validateLoginForm({ email, password }) {

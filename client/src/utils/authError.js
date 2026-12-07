@@ -25,7 +25,7 @@ export function parseAuthError(error) {
       }
     case 'VALIDATION_ERROR':
       return {
-        banner: 'Please check your input and try again.',
+        banner: 'Please check your details and try again.',
         fieldErrors: {},
         clearPassword: false,
       }
