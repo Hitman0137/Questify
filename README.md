@@ -81,8 +81,14 @@ npm run dev
 - `GET /api/auth/me` — Protected (`authenticate`); returns the active DB user
 - `GET /api/admin/ping` — Protected (`authenticate` + `requireRole("admin")`); temporary Day 5 guard check (to be removed on Day 27)
 
+### Client Auth Flow (Login & Register)
+
+- **Login (`/login`):** Validates inputs client-side, trims/lowercases `email` (never alters `password`), calls `POST /api/auth/login`, stores only the JWT in `localStorage` (`questify_token`), loads the user via `GET /api/auth/me`, and redirects to the validated return path or `/dashboard`.
+- **Register (`/register`):** Validates `username` (3–30 `[A-Za-z0-9_]`), `email`, `password` (8–72 UTF-8 bytes), and `confirmPassword` locally, sends only `{ username, email, password }` to `POST /api/auth/register`, then automatically logs the hero in and redirects to `/dashboard` (or `/login` with `"Hero created! Please log in."` if auto-login fails).
+- **Session & Redirects:** `ProtectedRoute` and `PublicOnlyRoute` prevent protected-content flashes, Axios attaches `Authorization: Bearer <token>` and clears expired/disabled sessions with a `"Your session ended. Please log in again."` banner, and `Navbar` + `HeroHQ` display the real user from `/api/auth/me`.
+
 ## Status
 
-- **Current Phase:** Day 6 Complete — Login (`/login`), Register (`/register`), Game HUD Navbar (`Navbar.jsx`), and Hero HQ Dashboard UI (`/dashboard`, with `Sample Data` placeholders)
-- **Application Code:** Shared form components (`GameInput`, `GameButton`, `FormMessage`), Login/Register UI (wired to API on Day 7), Game HUD Navbar, Hero HQ UI (`client/src/data/dashboardPlaceholder.js`), and `AuthContext` + route guards in `client/`; Express JWT auth & deny-by-default `/api` protection in `server/`
+- **Current Phase:** Day 7 Complete — Frontend and backend authentication connected and verified end-to-end
+- **Application Code:** `authService.js`, `AuthContext`, route guards (`ProtectedRoute`, `PublicOnlyRoute`, `AdminRoute`), Login/Register forms wired to Express JWT auth, Game HUD Navbar, and Hero HQ UI (`client/src/data/dashboardPlaceholder.js`) in `client/`; Express JWT auth & deny-by-default `/api` protection in `server/`
 - **Repository:** https://github.com/Hitman0137/Questify

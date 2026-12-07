@@ -2,8 +2,8 @@
 
 ## 18-Feature Checklist
 
-- [ ] 1. User registration & login
-- [ ] 2. JWT authentication & protected dashboard
+- [x] 1. User registration & login
+- [x] 2. JWT authentication & protected dashboard
 - [ ] 3. JavaScript learning path (World Map)
 - [ ] 4. Full JavaScript curriculum (5 Worlds, 27 Quests, World Bosses & Final Project; World 1 baseline)
 - [ ] 5. Interactive lessons & quizzes (Boss Battles)
@@ -33,7 +33,7 @@
 | 4 | Database Design & Auth APIs (Register/Login) | `docs/DATABASE_DESIGN.md`, `User` model, `POST /api/auth/register`, `POST /api/auth/login` with `bcryptjs` (no JWT) | Complete |
 | 5 | JWT Authentication & Protected Routes | `docs/ACCESS_CONTROL.md`, HS256 JWT login, `authenticate` & `requireRole` middleware, `/api/auth/me`, `AuthContext` & route guards (no forms) | Complete |
 | 6 | Login, Register, Navbar & Dashboard UI | Login/Register forms, Game HUD Navbar, Hero HQ dashboard UI | Complete |
-| 7 | Auth Integration & Testing | Connect frontend and backend auth APIs, end-to-end authentication testing | Pending |
+| 7 | Auth Integration & Testing | Connect frontend and backend auth APIs, end-to-end authentication testing | Complete |
 | 8 | LearningPath, Mission & UserProgress Schemas | Mongoose schemas for LearningPath (World), Mission (Quest), Question, UserProgress & seed baseline | Pending |
 | 9 | Learning Path & Mission APIs | Learning path list, unlock status, mission detail & lesson endpoints | Pending |
 | 10 | Learning Path Listing UI (World Map) | World Map UI showing Worlds, sequential Quests (locked/unlocked/completed), and World Bosses | Pending |
@@ -127,3 +127,14 @@
 - [x] Built Hero HQ (`/dashboard`) UI with real `AuthContext` hero header, `Sample Data`-tagged placeholder cards (`dashboardPlaceholder.js`), and loading/empty/error states
 - [x] Verified `npm --prefix client run lint` and `npm --prefix client run build` pass (`372ms`)
 - [x] Updated `README.md`, `docs/DESIGN_DIRECTION.md`, and `PROGRESS.md` (18-feature checklist kept unticked)
+
+---
+
+## Day 7 Completion Checklist
+
+- [x] Verified `api.js` `VITE_API_URL` / dev fallback (`http://localhost:5000/api`) and server email normalization in `server/controllers/authController.js`
+- [x] Wired `authService.js` (`login`, `register` with client email trim/lowercase, password untouched), `Login.jsx`, and `Register.jsx` (auto-login on register)
+- [x] Aligned specific auth error mapping (`authError.js`, `authValidation.js`), loading/double-submit guards, and accessible focus on error
+- [x] Fixed `PublicOnlyRoute.jsx` safe return-path redirect (`getSafeRedirectPath`) and verified `questify_session_ended` banner on expired/disabled sessions
+- [x] Verified `npm --prefix client run lint`, `npm --prefix client run build`, manual browser auth/reliability tests (1–17), and `S1`–`S3` (`400`) security checks
+- [x] Updated `README.md`, `docs/ACCESS_CONTROL.md`, and `PROGRESS.md` (ticked features 1 and 2 only)
