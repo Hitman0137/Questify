@@ -34,7 +34,8 @@
 | 5 | JWT Authentication & Protected Routes | `docs/ACCESS_CONTROL.md`, HS256 JWT login, `authenticate` & `requireRole` middleware, `/api/auth/me`, `AuthContext` & route guards (no forms) | Complete |
 | 6 | Login, Register, Navbar & Dashboard UI | Login/Register forms, Game HUD Navbar, Hero HQ dashboard UI | Complete |
 | 7 | Auth Integration & Testing | Connect frontend and backend auth APIs, end-to-end authentication testing | Complete |
-| 8 | LearningPath, Mission & UserProgress Schemas | Mongoose schemas for LearningPath (World), Mission (Quest), Question, UserProgress & seed baseline | Pending |
+| 8 | LearningPath, Mission & UserProgress Schemas | Mongoose schemas for LearningPath, World, Mission, UserProgress & indexes; DATABASE_DESIGN.md updated | Pending |
+| | Database | New collections: LearningPath, World, Mission, UserProgress with schemas, indexes, and relationships; ER diagram in DATABASE_DESIGN.md | Pending |
 | 9 | Learning Path & Mission APIs | Learning path list, unlock status, mission detail & lesson endpoints | Pending |
 | 10 | Learning Path Listing UI (World Map) | World Map UI showing Worlds, sequential Quests (locked/unlocked/completed), and World Bosses | Pending |
 | 11 | Mission Detail UI (Quest Arena) | Quest Arena page with briefing, lesson tabs, and locked-quest gate | Pending |
@@ -138,3 +139,5 @@
 - [x] Fixed `PublicOnlyRoute.jsx` safe return-path redirect (`getSafeRedirectPath`) and verified `questify_session_ended` banner on expired/disabled sessions
 - [x] Verified `npm --prefix client run lint`, `npm --prefix client run build`, manual browser auth/reliability tests (1–17), and `S1`–`S3` (`400`) security checks
 - [x] Updated `README.md`, `docs/ACCESS_CONTROL.md`, and `PROGRESS.md` (ticked features 1 and 2 only)
+- [x] Created Mongoose schemas: LearningPath.js, World.js, Mission.js, UserProgress.js
+- [x] Updated docs/DATABASE_DESIGN.md with new collections, fields, indexes, and ER diagram

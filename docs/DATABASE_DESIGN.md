@@ -13,6 +13,7 @@ erDiagram
     USER ||--o| USER_PROGRESS : "has"
     USER ||--o{ QUIZ_ATTEMPT : "submits"
     USER ||--o{ RECOMMENDATION : "receives"
+    LEARNING_PATH ||--o{ WORLD : "contains"
     WORLD ||--o{ MISSION : "contains"
     MISSION ||--o{ QUESTION : "has"
     MISSION ||--o{ QUIZ_ATTEMPT : "targeted by"
@@ -35,15 +36,28 @@ erDiagram
         date updatedAt
     }
 
+    LEARNING_PATH {
+        ObjectId _id PK
+        string name
+        string slug UK
+        string description
+        number order
+        array worlds
+        boolean isActive
+        date createdAt
+        date updatedAt
+    }
+
     WORLD {
         ObjectId _id PK
-        number order UK
-        string title
-        string gameName
+        string name
         string description
-        string bossName
-        number bossXpReward
-        string bossTrophyId
+        number order
+        ObjectId learningPath FK
+        ObjectId bossMission FK
+        boolean isActive
+        date createdAt
+        date updatedAt
     }
 
     MISSION {
@@ -51,15 +65,18 @@ erDiagram
         ObjectId worldId FK
         number globalOrder UK
         string title
-        string gameName
-        string objective
-        array topicTags
+        string description
+        string type
+        ObjectId world FK
+        number order
+        string content
+        number requiredScore
         number xpReward
-        number passThreshold
-        array lessonSections
-        object practicalExercise
-        string status
-        boolean isPublished
+        number streakBonus
+        array prerequisites
+        boolean isBoss
+        date createdAt
+        date updatedAt
     }
 
     QUESTION {
@@ -166,6 +183,26 @@ Stores learner and admin accounts, authentication credentials, and top-level pro
 
 ---
 
+### 2.2 `LearningPath` (`learningpaths` collection — **Design Only, Day 8+**)
+
+Represents a learning path (e.g., "JavaScript", "Python AI"). Users can progress through worlds and missions within a path.
+
+| Field | Type | Constraints / Default | Notes |
+| --- | --- | --- | --- |
+| `_id` | `ObjectId` | Auto-generated | Primary key |
+| `name` | `String` | Required, trimmed | e.g., `"JavaScript"` |
+| `slug` | `String` | Required, unique, lowercase, trimmed | URL-friendly identifier, e.g., `"javascript"` |
+| `description` | `String` | Required | Learning path summary |
+| `order` | `Number` | Default `0` | For sorting learning paths |
+| `worlds` | `[ObjectId]` | Ref `'World'`, default `[]` | Array of world IDs in this path |
+| `isActive` | `Boolean` | Default `true` | Whether the learning path is active |
+| `createdAt` | `Date` | `timestamps: true` | — |
+| `updatedAt` | `Date` | `timestamps: true` | — |
+
+**Indexes:**
+- `{ slug: 1 }` (`unique: true`)
+
+---
 ### 2.2 `World` (`worlds` collection — **Design Only, Day 8+**)
 
 Represents the 5 curriculum Worlds (`Foundations`, `Functions & Data`, `Modern JS`, `Async JS`, `Browser JS`), each concluding with a cumulative World Boss Battle.
@@ -195,24 +232,26 @@ Represents each of the 27 sequential JavaScript Quests across the 5 Worlds. Worl
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
-| `worldId` | `ObjectId` | Ref `'World'`, required | Parent World |
+| `world` | `ObjectId` | Ref `'World'`, required | Parent World |
+| `learningPath` | `ObjectId` | Ref `'LearningPath'` | Learning path this mission belongs to |
 | `globalOrder` | `Number` | Required, unique, `min: 1` | Strict sequential order (`1..27`) |
 | `title` | `String` | Required, trimmed | Domain title, e.g., `"Variables & Data Types"` |
-| `gameName` | `String` | Required, trimmed | UI quest title, e.g., `"Memory Vaults"` |
-| `objective` | `String` | Required | Learning objective summary |
-| `topicTags` | `[String]` | Required, non-empty | e.g., `["var-let-const", "primitive-types"]` |
+| `description` | `String` | Required | Learning objective summary |
+| `type` | `String` | Enum `['lesson', 'quiz', 'boss']`, default `'lesson'` | Mission type |
+| `content` | `String` | Required | Lesson text or quiz data |
+| `requiredScore` | `Number` | Default `60`, `min: 0`, `max: 100` | Minimum percentage score to pass & unlock next quest |
 | `xpReward` | `Number` | Required, `min: 0` | XP awarded on first completion |
-| `passThreshold` | `Number` | Default `60`, `min: 0`, `max: 100` | Minimum percentage score to pass & unlock next quest |
-| `lessonSections` | `[{ title, body, codeExample }]` | Default `[]` | Structured readable lesson blocks |
-| `practicalExercise` | `{ prompt, starterCode, expectedHints }` | Optional | Interactive exercise prompt and guidance |
-| `status` | `String` | Enum `['full', 'outline']`, default `'outline'` | Distinguishes playable World 1 baseline from World 2–5 outlines |
+| `streakBonus` | `Number` | Default `0` | Bonus XP for streak completion |
+| `prerequisites` | `[ObjectId]` | Ref `'Mission'`, default `[]` | Array of mission IDs that must be completed first |
+| `isBoss` | `Boolean` | Default `false` | Whether this is a world boss mission |
 | `isPublished` | `Boolean` | Default `true` | Admin visibility toggle |
 | `createdAt` | `Date` | `timestamps: true` | — |
 | `updatedAt` | `Date` | `timestamps: true` | — |
 
 **Indexes:**
 - `{ globalOrder: 1 }` (`unique: true`)
-- `{ worldId: 1, globalOrder: 1 }`
+- `{ world: 1, globalOrder: 1 }`
+- `{ learningPath: 1, globalOrder: 1 }`
 
 ---
 
@@ -248,16 +287,20 @@ Single source of truth for server-side sequential unlocking (`403 Forbidden` enf
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
-| `userId` | `ObjectId` | Ref `'User'`, required, unique | 1-to-1 with `User` |
-| `unlockedMissionIds` | `[ObjectId]` | Ref `'Mission'`, default `[Quest 1]` | Missions currently unlocked for the user |
-| `completedMissions` | `[{ missionId, bestScore, xpAwarded, completedAt }]` | Default `[]` | Tracks completed quests and best score |
-| `defeatedWorldBosses` | `[{ worldId, score, defeatedAt }]` | Default `[]` | Defeating World Boss `k` unlocks World `k + 1` |
-| `finalBossProject` | `{ selectedOption, checklist, repoUrl, completedAt }` | Default `null` | Capstone build state (`Option A/B/C`) |
+| `user` | `ObjectId` | Ref `'User'`, required, unique | 1-to-1 with `User` |
+| `mission` | `ObjectId` | Ref `'Mission'`, required | Current mission in progress |
+| `status` | `String` | Enum `['locked', 'in_progress', 'completed']`, default `'locked'` | Mission completion status |
+| `score` | `Number` | `min: 0`, `max: 100` | Quiz score (for quizzes) |
+| `xpEarned` | `Number` | `min: 0`, default `0` | XP earned from this mission |
+| `attempts` | `[{ attempt: ObjectId, completedAt: Date }]` | Default `[]` | Array of attempt records |
+| `completedAt` | `Date` | — | When the mission was completed |
+| `lockedUntil` | `Date` | — | Until when the mission remains locked |
 | `createdAt` | `Date` | `timestamps: true` | — |
 | `updatedAt` | `Date` | `timestamps: true` | — |
 
 **Indexes:**
-- `{ userId: 1 }` (`unique: true`)
+- `{ user: 1 }` (`unique: true`)
+- `{ user: 1, mission: 1 }` (compound index for finding user's missions)
 
 ---
 
