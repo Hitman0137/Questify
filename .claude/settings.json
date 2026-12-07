@@ -1,0 +1,1 @@
+{"permissions":{"deny":["Read(./.env)","Read(./server/.env)","Read(./client/.env)"]}}
