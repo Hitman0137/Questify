@@ -79,6 +79,8 @@ npm run dev
 - `POST /api/auth/register` — Public user registration (`role: "user"`, no token)
 - `POST /api/auth/login` — Public login returning `{ token, user }` (HS256 JWT, `sub` only)
 - `GET /api/auth/me` — Protected (`authenticate`); returns the active DB user
+- `GET /api/worlds` — Protected (`authenticate`); returns all published worlds with missions and unlock status
+- `GET /api/missions/:id` — Protected (`authenticate`); returns mission with lesson sections, exercise, and unlock status (`403 QUEST_LOCKED` when locked)
 - `GET /api/admin/ping` — Protected (`authenticate` + `requireRole("admin")`); temporary Day 5 guard check (to be removed on Day 27)
 
 ### Client Auth Flow (Login & Register)
@@ -89,6 +91,7 @@ npm run dev
 
 ## Status
 
-- **Current Phase:** Day 7 Complete — Frontend and backend authentication connected and verified end-to-end
+- **Current Phase:** Day 9 Complete — Learning Path & Mission APIs implemented with full curriculum seeding
 - **Application Code:** `authService.js`, `AuthContext`, route guards (`ProtectedRoute`, `PublicOnlyRoute`, `AdminRoute`), Login/Register forms wired to Express JWT auth, Game HUD Navbar, and Hero HQ UI (`client/src/data/dashboardPlaceholder.js`) in `client/`; Express JWT auth & deny-by-default `/api` protection in `server/`
+- **API Endpoints:** `GET /api/worlds`, `GET /api/missions/:id` (protected by router-level `authenticate`)
 - **Repository:** https://github.com/Hitman0137/Questify

@@ -40,8 +40,11 @@
 | `POST /api/auth/register` | Create `"user"` account | Public | Implemented (Day 4) |
 | `POST /api/auth/login` | Verify credentials, issue JWT | Public | Implemented (Day 5) |
 | `GET /api/auth/me` | Get current user profile | Authenticated user (owner) | Implemented (Day 5) |
+| `GET /api/worlds` | List Worlds with missions and unlock status | Authenticated user | Implemented (Day 9) |
+| `GET /api/worlds/:worldSlug` | Get World detail with missions | Authenticated user | Implemented (Day 9) |
+| `GET /api/missions` | List all missions with lock state | Authenticated user | Implemented (Day 9) |
+| `GET /api/missions/:missionSlug` | Get Quest detail, lesson, exercise | Authenticated user | Implemented (Day 9) |
 | `GET /api/admin/ping` | Temporary admin guard check | **Admin only** | Temporary (Day 5; remove Day 27) |
-| `GET /api/missions` *(planned)* | List Worlds & Quests with lock state | Authenticated user | Planned |
 | `GET /api/missions/:id` *(planned)* | Quest lesson & exercise | Authenticated + **Unlocked Quest** | Planned |
 | `POST /api/quizzes/:missionId/start` *(planned)* | Start Boss Battle quiz | Authenticated + **Unlocked Quest** | Planned |
 | `POST /api/quizzes/:missionId/submit` *(planned)* | Submit quiz, score & award XP | Authenticated + **Unlocked Quest** (owner) | Planned |
@@ -122,7 +125,8 @@ All error responses use `{ "success": false, "error": { "code": "<CODE>", "messa
 | `AuthContext`, `api.js` Bearer + `401`/`ACCOUNT_DISABLED` interceptors, `ProtectedRoute`, `AdminRoute`, dev-only `/theme-preview` | Day 5 | Implemented (Day 5) |
 | Login/Register UI forms & Game HUD Navbar | Day 6 | Implemented (Day 6) |
 | End-to-end Auth UI + API integration | Day 7 | Implemented (Day 7) |
-| Sequential `UserProgress` unlock (`403 QUEST_LOCKED`) & server-side quiz scoring | Day 8–11 | Planned |
+| Sequential `UserProgress` unlock (`403 QUEST_LOCKED`) & router-level `authenticate` on `/api/worlds` and `/api/missions/:id` | Day 9 | Implemented (Day 9) |
+| Server-side quiz scoring | Day 13 | Planned |
 | Ownership checks on progress, attempts, recommendations | Day 13–20 | Planned |
 | Socket.IO handshake auth, room membership, server-side duel validation | Day 21–22 | Planned |
 | Admin CRUD routes (`requireRole('admin')`) | Day 24 | Planned |
