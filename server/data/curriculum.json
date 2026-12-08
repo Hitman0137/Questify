@@ -1,0 +1,1329 @@
+{
+  "learningPath": {
+    "name": "JavaScript",
+    "slug": "javascript",
+    "description": "Complete JavaScript programming language curriculum from fundamentals to browser APIs",
+    "order": 1,
+    "gameName": "The Codex"
+  },
+  "worlds": [
+    {
+      "name": "World 1: Foundations",
+      "slug": "world-1-foundations",
+      "description": "Master the core building blocks of JavaScript: syntax, data types, control flow, loops, strings, and type conversion",
+      "order": 1,
+      "gameName": "World 1: Foundations",
+      "isPublished": true
+    },
+    {
+      "name": "World 2: Functions & Data",
+      "slug": "world-2-functions-data",
+      "description": "Write reusable functions, master scope, and work with arrays and objects",
+      "order": 2,
+      "gameName": "World 2: Functions & Data",
+      "isPublished": true
+    },
+    {
+      "name": "World 3: Modern JS",
+      "slug": "world-3-modern-js",
+      "description": "ES6+ upgrades, closures, execution context, OOP, and defensive error handling",
+      "order": 3,
+      "gameName": "World 3: Modern JS",
+      "isPublished": true
+    },
+    {
+      "name": "World 4: Async JS",
+      "slug": "world-4-async-js",
+      "description": "Asynchronous mental models from callbacks through Promises, async/await, Fetch, and the Event Loop",
+      "order": 4,
+      "gameName": "World 4: Async JS",
+      "isPublished": true
+    },
+    {
+      "name": "World 5: Browser JS",
+      "slug": "world-5-browser-js",
+      "description": "Applying JavaScript in the browser via the DOM, Events, Forms, and Web Storage",
+      "order": 5,
+      "gameName": "World 5: Browser JS",
+      "isPublished": true
+    }
+  ],
+  "missions": [
+    {
+      "title": "Variables & Data Types",
+      "slug": "variables-data-types",
+      "description": "Store values safely using let and const, distinguish JavaScript primitive types, and inspect types with typeof",
+      "order": 1,
+      "world": "world-1-foundations",
+      "gameName": "Memory Vaults",
+      "isBoss": false,
+      "xpReward": 100,
+      "requiredScore": 60,
+      "topicTags": [
+        "var-let-const",
+        "primitive-types",
+        "undefined-vs-null",
+        "typeof-operator"
+      ],
+      "lessonSections": [
+        {
+          "heading": "DECLARE BINDINGS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "PRIMITIVE TYPES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "UNDEFINED VS NULL",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "TYPEOF OPERATOR",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Declare a constant heroName set to Nova, a mutable heroLevel set to 1, and a boolean isOnline set to true",
+        "starterCode": "// Your code here",
+        "hint": "Use const for unchanging values, let for mutable ones"
+      }
+    },
+    {
+      "title": "Operators",
+      "slug": "operators",
+      "description": "Perform arithmetic, assignment updates cleanly, compare values using strict equality, and combine boolean expressions",
+      "order": 2,
+      "world": "world-1-foundations",
+      "gameName": "Logic Gates",
+      "isBoss": false,
+      "xpReward": 120,
+      "requiredScore": 60,
+      "topicTags": [
+        "arithmetic-operators",
+        "assignment-operators",
+        "strict-equality",
+        "logical-operators"
+      ],
+      "lessonSections": [
+        {
+          "heading": "ARITHMETIC OPERATORS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "ASSIGNMENT OPERATORS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "STRICT EQUALITY",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "LOGICAL OPERATORS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Given xp = 80, multiplier = 2, hasPass = true: add 40 to xp using +=, compute xp % 50, and write a boolean expression canEnter",
+        "starterCode": "// Your code here",
+        "hint": "Use += for addition, % for modulo, && for logical AND"
+      }
+    },
+    {
+      "title": "Conditionals",
+      "slug": "conditionals",
+      "description": "Direct program execution along different paths using if/else if/else, ternary expressions, switch, and truthy/falsy rules",
+      "order": 3,
+      "world": "world-1-foundations",
+      "gameName": "Forks in the Neon Road",
+      "isBoss": false,
+      "xpReward": 140,
+      "requiredScore": 60,
+      "topicTags": [
+        "conditionals",
+        "truthy-falsy",
+        "ternary-operator",
+        "switch-statement"
+      ],
+      "lessonSections": [
+        {
+          "heading": "IF/ELSE CHAIN",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "TRUTHY/FALSY VALUES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "TERNARY OPERATOR",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "SWITCH STATEMENT",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Write a conditional block for score (0-100) and hasBonus (boolean) that returns Rank S, Pass, or Retry",
+        "starterCode": "// Your code here",
+        "hint": "Check score >= 90 && hasBonus first, then score >= 60"
+      }
+    },
+    {
+      "title": "Loops",
+      "slug": "loops",
+      "description": "Repeat actions deterministically with for, while, and do...while loops, and control iteration with break and continue",
+      "order": 4,
+      "world": "world-1-foundations",
+      "gameName": "The Infinite Forge",
+      "isBoss": false,
+      "xpReward": 160,
+      "requiredScore": 60,
+      "topicTags": [
+        "for-loop",
+        "while-loop",
+        "loop-control",
+        "nested-loops"
+      ],
+      "lessonSections": [
+        {
+          "heading": "FOR LOOP SYNTAX",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "WHILE VS DO...WHILE",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "BREAK AND CONTINUE",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "AVOIDING BUGS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Write a for loop from 1 to 20 that sums only even numbers, skips 12 using continue, and stops if sum > 50",
+        "starterCode": "// Your code here",
+        "hint": "Use if (i % 2 === 0) to check even, continue to skip, break to stop"
+      }
+    },
+    {
+      "title": "Strings",
+      "slug": "strings",
+      "description": "Build, inspect, slice, and transform text data using template literals, indexing, and core string methods",
+      "order": 5,
+      "world": "world-1-foundations",
+      "gameName": "Rune Cipher",
+      "isBoss": false,
+      "xpReward": 180,
+      "requiredScore": 60,
+      "topicTags": [
+        "template-literals",
+        "string-methods",
+        "string-slicing",
+        "string-immutability"
+      ],
+      "lessonSections": [
+        {
+          "heading": "TEMPLATE LITERALS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "STRING PROPERTIES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "SEARCHING AND CLEANING",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "EXTRACTING AND SPLITTING",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Given rawTag = '  cyber_nova  ': trim whitespace, convert to uppercase, replace _ with -, format as HER0: cleaned",
+        "starterCode": "// Your code here",
+        "hint": "Use trim(), toUpperCase(), replace(), template literals"
+      }
+    },
+    {
+      "title": "Type Conversion & Math",
+      "slug": "type-conversion-math",
+      "description": "Avoid implicit coercion bugs by converting types explicitly, handling NaN, and using Math utilities",
+      "order": 6,
+      "world": "world-1-foundations",
+      "gameName": "Alchemist Calculator",
+      "isBoss": false,
+      "xpReward": 200,
+      "requiredScore": 60,
+      "topicTags": [
+        "type-coercion",
+        "explicit-conversion",
+        "nan-handling",
+        "math-object"
+      ],
+      "lessonSections": [
+        {
+          "heading": "IMPLICIT COERCION PITFALLS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "EXPLICIT CONVERSION",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "SPECIAL NUMERIC VALUES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "MATH UTILITIES",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Convert '42.8px' safely with parseFloat, round down with Math.floor, compute random damage 1-10",
+        "starterCode": "// Your code here",
+        "hint": "parseFloat() + Math.floor() + Math.random()"
+      }
+    },
+    {
+      "title": "Foundations Boss Battle",
+      "slug": "foundations-boss",
+      "description": "Defeat the Syntax Sentinel in a cumulative test of World 1 fundamentals",
+      "order": 7,
+      "world": "world-1-foundations",
+      "gameName": "The Syntax Sentinel",
+      "isBoss": true,
+      "xpReward": 300,
+      "requiredScore": 60,
+      "topicTags": [
+        "var-let-const",
+        "primitive-types",
+        "undefined-vs-null",
+        "typeof-operator",
+        "arithmetic-operators",
+        "assignment-operators",
+        "strict-equality",
+        "logical-operators",
+        "conditionals",
+        "truthy-falsy",
+        "ternary-operator",
+        "switch-statement",
+        "for-loop",
+        "while-loop",
+        "loop-control",
+        "template-literals",
+        "string-methods",
+        "string-slicing",
+        "type-coercion",
+        "explicit-conversion",
+        "nan-handling",
+        "math-object"
+      ],
+      "lessonSections": [
+        {
+          "heading": "BOSS BATTLE INTRO",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CUMULATIVE REVIEW",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Defeat the Syntax Sentinel by demonstrating mastery of World 1 concepts",
+        "starterCode": "",
+        "hint": "No code needed - this is a quiz battle"
+      }
+    },
+    {
+      "title": "Functions",
+      "slug": "functions",
+      "description": "Writing reusable functions, understanding scope, and working with parameters and return values",
+      "order": 8,
+      "world": "world-2-functions-data",
+      "gameName": "Spellcraft Protocols",
+      "isBoss": false,
+      "xpReward": 200,
+      "requiredScore": 60,
+      "topicTags": [
+        "function-declarations",
+        "function-expressions",
+        "parameters-defaults",
+        "return-values"
+      ],
+      "lessonSections": [
+        {
+          "heading": "FUNCTION DECLARATIONS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "PARAMETERS AND ARGUMENTS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "RETURN VALUES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "PURE FUNCTIONS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Create a reusable function that calculates damage with a multiplier parameter",
+        "starterCode": "function calculateDamage(base, multiplier) { /* your code */ }",
+        "hint": "Return base * multiplier, consider default parameter"
+      }
+    },
+    {
+      "title": "Scope & Hoisting",
+      "slug": "scope-hoisting",
+      "description": "Understanding global, function, and block scope; hoisting behavior of declarations",
+      "order": 9,
+      "world": "world-2-functions-data",
+      "gameName": "Shadow Bindings",
+      "isBoss": false,
+      "xpReward": 220,
+      "requiredScore": 60,
+      "topicTags": [
+        "global-function-block-scope",
+        "lexical-scope",
+        "hoisting",
+        "temporal-dead-zone"
+      ],
+      "lessonSections": [
+        {
+          "heading": "SCOPE LEVELS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "SCOPE CHAIN",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "HOISTING BEHAVIOR",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "TEMPORAL DEAD ZONE",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Debug a function with var and let in the same scope to see hoisting differences",
+        "starterCode": "// Your code here",
+        "hint": "Try declaring with var and let before accessing"
+      }
+    },
+    {
+      "title": "Arrays",
+      "slug": "arrays",
+      "description": "Creating, accessing, and mutating arrays; understanding array methods and iteration",
+      "order": 10,
+      "world": "world-2-functions-data",
+      "gameName": "Data Convoys",
+      "isBoss": false,
+      "xpReward": 240,
+      "requiredScore": 60,
+      "topicTags": [
+        "array-indexing",
+        "array-mutation",
+        "array-iteration",
+        "array-search"
+      ],
+      "lessonSections": [
+        {
+          "heading": "ARRAY CREATION",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "MUTATING METHODS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "NON-MUTATING READS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "ITERATION",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Create an array of hero stats and use methods to find a hero above level 10",
+        "starterCode": "// Your code here",
+        "hint": "Use .find() or .filter() for searching"
+      }
+    },
+    {
+      "title": "Array Methods",
+      "slug": "array-methods",
+      "description": "Transforming, filtering, and reducing arrays with map, filter, reduce, and find",
+      "order": 11,
+      "world": "world-2-functions-data",
+      "gameName": "Stream Transformers",
+      "isBoss": false,
+      "xpReward": 260,
+      "requiredScore": 60,
+      "topicTags": [
+        "array-map",
+        "array-filter",
+        "array-reduce",
+        "array-find-some-every"
+      ],
+      "lessonSections": [
+        {
+          "heading": "TRANSFORMING WITH MAP",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "FILTERING COLLECTIONS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "SEARCHING METHODS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "ACCUMULATING WITH REDUCE",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Given an array of quests with xp values, calculate total XP and filter completed ones",
+        "starterCode": "// Your code here",
+        "hint": "Use reduce for sum, filter for completion status"
+      }
+    },
+    {
+      "title": "Objects",
+      "slug": "objects",
+      "description": "Creating, accessing, and mutating objects; computed properties; destructuring",
+      "order": 12,
+      "world": "world-2-functions-data",
+      "gameName": "Data Crates",
+      "isBoss": false,
+      "xpReward": 260,
+      "requiredScore": 60,
+      "topicTags": [
+        "object-literals",
+        "computed-properties",
+        "object-accessors",
+        "nested-objects"
+      ],
+      "lessonSections": [
+        {
+          "heading": "OBJECT LITERALS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "COMPUTED PROPERTIES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "NESTED ACCESS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "OBJECT ASSIGNMENT",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Create an object with a computed key and access nested properties",
+        "starterCode": "// Your code here",
+        "hint": "Use { [key]: value } and obj.prop?.nested"
+      }
+    },
+    {
+      "title": "Destructuring & Spread",
+      "slug": "destructuring-spread",
+      "description": "Extracting values from arrays/objects; spread operator for shallow copying; rest parameters",
+      "order": 13,
+      "world": "world-2-functions-data",
+      "gameName": "Unpack Clone",
+      "isBoss": false,
+      "xpReward": 280,
+      "requiredScore": 60,
+      "topicTags": [
+        "destructuring",
+        "spread-operator",
+        "rest-parameters",
+        "shallow-copy"
+      ],
+      "lessonSections": [
+        {
+          "heading": "ARRAY DESTRUCTURING",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "OBJECT DESTRUCTURING",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "SPREAD SYNTAX",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "REST PARAMETERS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Destructure a quest object to get title and gameName, spread remaining properties into new object",
+        "starterCode": "// Your code here",
+        "hint": "Use { title, gameName, ...rest } syntax"
+      }
+    },
+    {
+      "title": "Functions Boss Battle",
+      "slug": "functions-data-boss",
+      "description": "Defeat the Call Master in a cumulative test of World 2 functions and data structures",
+      "order": 14,
+      "world": "world-2-functions-data",
+      "gameName": "The Call Master",
+      "isBoss": true,
+      "xpReward": 500,
+      "requiredScore": 60,
+      "topicTags": [
+        "function-declarations",
+        "function-expressions",
+        "parameters-defaults",
+        "return-values",
+        "scope",
+        "hoisting",
+        "arrays",
+        "array-methods",
+        "objects",
+        "destructuring-spread"
+      ],
+      "lessonSections": [
+        {
+          "heading": "BOSS BATTLE INTRO",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CUMULATIVE REVIEW",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Defeat the Call Master by demonstrating mastery of World 2 concepts",
+        "starterCode": "",
+        "hint": "No code needed - this is a quiz battle"
+      }
+    },
+    {
+      "title": "Arrow Functions & ES6+",
+      "slug": "arrow-functions-es6",
+      "description": "Arrow function syntax, implicit returns, nullish coalescing, and ES6 collections",
+      "order": 15,
+      "world": "world-3-modern-js",
+      "gameName": "Hyperdrive Syntax",
+      "isBoss": false,
+      "xpReward": 300,
+      "requiredScore": 60,
+      "topicTags": [
+        "arrow-functions",
+        "implicit-return",
+        "nullish-coalescing",
+        "es6-collections"
+      ],
+      "lessonSections": [
+        {
+          "heading": "ARROW FUNCTION SYNTAX",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "IMPLICIT RETURNS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "NULLISH COALESCING",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "SET AND MAP",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Convert a regular function to arrow function and use ?? for default values",
+        "starterCode": "// Your code here",
+        "hint": "Use (x) => x * 2 or x => x * 2 shorthand"
+      }
+    },
+    {
+      "title": "Closures",
+      "slug": "closures",
+      "description": "Understanding how closures capture outer scope; building private state and counters",
+      "order": 16,
+      "world": "world-3-modern-js",
+      "gameName": "Echo Chambers",
+      "isBoss": false,
+      "xpReward": 320,
+      "requiredScore": 60,
+      "topicTags": [
+        "closures",
+        "private-state",
+        "function-factories",
+        "loop-closures"
+      ],
+      "lessonSections": [
+        {
+          "heading": "HOW CLOSURES CAPTURE SCOPE",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "PRIVATE STATE PATTERNS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "FUNCTION FACTORIES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "LOOP CLOSURE PITFALLS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Create a counter function that tracks how many times it's been called",
+        "starterCode": "// Your code here",
+        "hint": "Return a function that closes over a count variable"
+      }
+    },
+    {
+      "title": "this, call, apply & bind",
+      "slug": "this-call-apply-bind",
+      "description": "Understanding this binding in different contexts; explicit binding methods",
+      "order": 17,
+      "world": "world-3-modern-js",
+      "gameName": "Context Shifter",
+      "isBoss": false,
+      "xpReward": 340,
+      "requiredScore": 60,
+      "topicTags": [
+        "this-binding",
+        "call-apply-bind",
+        "arrow-this"
+      ],
+      "lessonSections": [
+        {
+          "heading": "IMPLICIT THIS BINDING",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "EXPLICIT BINDING METHODS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "ARROW FUNCTION THIS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "GLOBAL/strict THIS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Use call() to borrow a method from one object and apply to another",
+        "starterCode": "// Your code here",
+        "hint": "obj.method.call(otherObj, arg1, arg2)"
+      }
+    },
+    {
+      "title": "Classes & Prototypes",
+      "slug": "classes-prototypes",
+      "description": "Understanding prototype chains, ES6 class syntax, inheritance, and static methods",
+      "order": 18,
+      "world": "world-3-modern-js",
+      "gameName": "Cyber-Constructs",
+      "isBoss": false,
+      "xpReward": 360,
+      "requiredScore": 60,
+      "topicTags": [
+        "prototypes",
+        "es6-classes",
+        "inheritance",
+        "static-private-fields"
+      ],
+      "lessonSections": [
+        {
+          "heading": "PROTOTYPE CHAINS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CLASS SYNTAX",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "INHERITANCE",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "STATIC AND PRIVATE FIELDS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Create a Hero class that extends Character with a special ability",
+        "starterCode": "class Hero extends Character { /* your code */ }",
+        "hint": "Use extends, super(), and method overriding"
+      }
+    },
+    {
+      "title": "Modules",
+      "slug": "modules",
+      "description": "Understanding ES modules, named vs default exports, and dynamic imports",
+      "order": 19,
+      "world": "world-3-modern-js",
+      "gameName": "Signal Relays",
+      "isBoss": false,
+      "xpReward": 380,
+      "requiredScore": 60,
+      "topicTags": [
+        "es-modules",
+        "named-default-exports",
+        "dynamic-import"
+      ],
+      "lessonSections": [
+        {
+          "heading": "WHY MODULES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "NAMED VS DEFAULT EXPORTS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "DYNAMIC IMPORT",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Create a module that exports a utility function and import it in another file",
+        "starterCode": "// Your code here",
+        "hint": "Use export and import statements"
+      }
+    },
+    {
+      "title": "Error Handling",
+      "slug": "error-handling",
+      "description": "Understanding try/catch/finally, throwing errors, and custom error classes",
+      "order": 20,
+      "world": "world-3-modern-js",
+      "gameName": "Shield Protocol",
+      "isBoss": false,
+      "xpReward": 400,
+      "requiredScore": 60,
+      "topicTags": [
+        "try-catch-finally",
+        "throw-errors",
+        "custom-error-classes"
+      ],
+      "lessonSections": [
+        {
+          "heading": "TRY CATCH FINALLY",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "THROWING ERRORS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CUSTOM ERROR CLASSES",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Write a function that validates input and throws a custom error for invalid values",
+        "starterCode": "// Your code here",
+        "hint": "Use throw new Error() inside try/catch blocks"
+      }
+    },
+    {
+      "title": "Classes Boss Battle",
+      "slug": "modern-js-boss",
+      "description": "Defeat the Prototype Warden in a cumulative test of World 3 concepts",
+      "order": 21,
+      "world": "world-3-modern-js",
+      "gameName": "The Prototype Warden",
+      "isBoss": true,
+      "xpReward": 500,
+      "requiredScore": 60,
+      "topicTags": [
+        "arrow-functions",
+        "implicit-return",
+        "nullish-coalescing",
+        "es6-collections",
+        "closures",
+        "private-state",
+        "function-factories",
+        "loop-closures",
+        "this-binding",
+        "call-apply-bind",
+        "arrow-this",
+        "prototypes",
+        "es6-classes",
+        "inheritance",
+        "static-private-fields",
+        "es-modules",
+        "named-default-exports",
+        "dynamic-import",
+        "try-catch-finally",
+        "throw-errors",
+        "custom-error-classes"
+      ],
+      "lessonSections": [
+        {
+          "heading": "BOSS BATTLE INTRO",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CUMULATIVE REVIEW",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Defeat the Prototype Warden by demonstrating mastery of World 3 concepts",
+        "starterCode": "",
+        "hint": "No code needed - this is a quiz battle"
+      }
+    },
+    {
+      "title": "Callbacks",
+      "slug": "callbacks",
+      "description": "Understanding synchronous vs asynchronous execution; callback patterns and pitfalls",
+      "order": 22,
+      "world": "world-4-async-js",
+      "gameName": "Echo Hooks",
+      "isBoss": false,
+      "xpReward": 400,
+      "requiredScore": 60,
+      "topicTags": [
+        "sync-vs-async",
+        "callbacks",
+        "timers",
+        "callback-hell"
+      ],
+      "lessonSections": [
+        {
+          "heading": "SYNC VS ASYNC EXECUTION",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "PASSING CALLBACKS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "ERROR-FIRST CALLBACKS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CALLBACK HELL",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Write a callback-based function that simulates async data fetch with setTimeout",
+        "starterCode": "// Your code here",
+        "hint": "Use setTimeout with callback, error-first pattern"
+      }
+    },
+    {
+      "title": "Promises",
+      "slug": "promises",
+      "description": "Promise states, chaining with then/catch/finally, and promise combinators",
+      "order": 23,
+      "world": "world-4-async-js",
+      "gameName": "Pact of Future Data",
+      "isBoss": false,
+      "xpReward": 420,
+      "requiredScore": 60,
+      "topicTags": [
+        "promise-states",
+        "then-catch-finally",
+        "promise-combinators"
+      ],
+      "lessonSections": [
+        {
+          "heading": "PROMISE STATES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CHAINING PROMISES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CREATING PROMISES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "PROMISE COMBINATORS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Create a Promise that resolves after 1 second and chain .then() to transform the value",
+        "starterCode": "// Your code here",
+        "hint": "new Promise((resolve) => { setTimeout(() => resolve(value), 1000) })"
+      }
+    },
+    {
+      "title": "async/await",
+      "slug": "async-await",
+      "description": "Using async/await for cleaner asynchronous code and error handling",
+      "order": 24,
+      "world": "world-4-async-js",
+      "gameName": "Temporal Sync",
+      "isBoss": false,
+      "xpReward": 440,
+      "requiredScore": 60,
+      "topicTags": [
+        "async-await",
+        "async-error-handling",
+        "sequential-vs-parallel"
+      ],
+      "lessonSections": [
+        {
+          "heading": "ASYNC FUNCTIONS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "AWAIT KEYWORD",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "ERROR HANDLING WITH TRY/CATCH",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "PARALLEL VS SEQUENTIAL",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Write an async function that fetches multiple resources concurrently with Promise.all",
+        "starterCode": "// Your code here",
+        "hint": "async function fetchAll() { const [a, b] = await Promise.all([fetchA(), fetchB()]) }"
+      }
+    },
+    {
+      "title": "Fetch & APIs",
+      "slug": "fetch-apis",
+      "description": "Making HTTP requests with fetch, handling responses, and sending JSON payloads",
+      "order": 25,
+      "world": "world-4-async-js",
+      "gameName": "Data Uplinks",
+      "isBoss": false,
+      "xpReward": 460,
+      "requiredScore": 60,
+      "topicTags": [
+        "fetch-api",
+        "http-methods-json",
+        "response-ok-check"
+      ],
+      "lessonSections": [
+        {
+          "heading": "HTTP BASICS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "FETCH REQUESTS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CHECKING RESPONSE OK",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "SENDING JSON PAYLOADS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Write a fetch call that POSTs JSON data and handles the response",
+        "starterCode": "// Your code here",
+        "hint": "fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })"
+      }
+    },
+    {
+      "title": "Event Loop",
+      "slug": "event-loop",
+      "description": "Understanding the JavaScript event loop, call stack, and task vs microtask queues",
+      "order": 26,
+      "world": "world-4-async-js",
+      "gameName": "The Chrono Engine",
+      "isBoss": false,
+      "xpReward": 480,
+      "requiredScore": 60,
+      "topicTags": [
+        "call-stack",
+        "task-queue",
+        "microtask-queue",
+        "execution-order"
+      ],
+      "lessonSections": [
+        {
+          "heading": "CALL STACK OVERVIEW",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "TASK VS MICROTASK QUEUES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "EXECUTION ORDER",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "AVOIDING STARVATION",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Predict the order of console.log statements in a code snippet with setTimeout and Promise.resolve",
+        "starterCode": "// Your code here",
+        "hint": "Microtasks run before macrotasks in the event loop"
+      }
+    },
+    {
+      "title": "Async JS Boss Battle",
+      "slug": "async-js-boss",
+      "description": "Defeat the Async Leviathan in a cumulative test of World 4 concepts",
+      "order": 27,
+      "world": "world-4-async-js",
+      "gameName": "The Async Leviathan",
+      "isBoss": true,
+      "xpReward": 600,
+      "requiredScore": 60,
+      "topicTags": [
+        "sync-vs-async",
+        "callbacks",
+        "timers",
+        "callback-hell",
+        "promise-states",
+        "then-catch-finally",
+        "promise-combinators",
+        "async-await",
+        "async-error-handling",
+        "sequential-vs-parallel",
+        "fetch-api",
+        "http-methods-json",
+        "response-ok-check",
+        "call-stack",
+        "task-queue",
+        "microtask-queue",
+        "execution-order"
+      ],
+      "lessonSections": [
+        {
+          "heading": "BOSS BATTLE INTRO",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CUMULATIVE REVIEW",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Defeat the Async Leviathan by demonstrating mastery of World 4 concepts",
+        "starterCode": "",
+        "hint": "No code needed - this is a quiz battle"
+      }
+    },
+    {
+      "title": "DOM",
+      "slug": "dom",
+      "description": "The Document Object Model tree; querying elements; updating content and styles",
+      "order": 28,
+      "world": "world-5-browser-js",
+      "gameName": "Reality Tree",
+      "isBoss": false,
+      "xpReward": 480,
+      "requiredScore": 60,
+      "topicTags": [
+        "dom-selectors",
+        "dom-manipulation",
+        "classes-attributes"
+      ],
+      "lessonSections": [
+        {
+          "heading": "THE DOCUMENT OBJECT MODEL",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "QUERYING ELEMENTS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "UPDATING CONTENT",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CREATING ELEMENTS",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Select an element, update its text, and add a CSS class",
+        "starterCode": "// Your code here",
+        "hint": "Use querySelector, textContent, classList.add"
+      }
+    },
+    {
+      "title": "Events",
+      "slug": "events",
+      "description": "Registering event listeners; the event object; event bubbling and delegation",
+      "order": 29,
+      "world": "world-5-browser-js",
+      "gameName": "Pulse Triggers",
+      "isBoss": false,
+      "xpReward": 500,
+      "requiredScore": 60,
+      "topicTags": [
+        "event-listeners",
+        "event-object",
+        "bubbling-delegation"
+      ],
+      "lessonSections": [
+        {
+          "heading": "REGISTERING LISTENERS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "THE EVENT OBJECT",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "EVENT BUBBLING",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "EVENT DELEGATION",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Add an event listener to a container and use event delegation for buttons",
+        "starterCode": "// Your code here",
+        "hint": "Add listener to parent, check event.target for button clicks"
+      }
+    },
+    {
+      "title": "Forms",
+      "slug": "forms",
+      "description": "Handling form submission; reading form data; client-side validation",
+      "order": 30,
+      "world": "world-5-browser-js",
+      "gameName": "Gatekeeper Input",
+      "isBoss": false,
+      "xpReward": 520,
+      "requiredScore": 60,
+      "topicTags": [
+        "form-submit",
+        "form-data",
+        "client-validation"
+      ],
+      "lessonSections": [
+        {
+          "heading": "INTERCEPTING SUBMISSION",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "READING INPUTS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CLIENT VALIDATION",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Prevent form default submit, read inputs, and validate a required field",
+        "starterCode": "// Your code here",
+        "hint": "Use event.preventDefault(), FormData or .value, check for empty"
+      }
+    },
+    {
+      "title": "Web Storage",
+      "slug": "web-storage",
+      "description": "localStorage and sessionStorage; persisting and retrieving structured data",
+      "order": 31,
+      "world": "world-5-browser-js",
+      "gameName": "Memory Crystal",
+      "isBoss": false,
+      "xpReward": 550,
+      "requiredScore": 60,
+      "topicTags": [
+        "local-storage",
+        "session-storage",
+        "json-serialization"
+      ],
+      "lessonSections": [
+        {
+          "heading": "STORAGE LIFECYCLES",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "STORAGE METHODS",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "JSON SERIALIZATION",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Save an object to localStorage and retrieve it after page reload",
+        "starterCode": "// Your code here",
+        "hint": "JSON.stringify() to save, JSON.parse() to retrieve"
+      }
+    },
+    {
+      "title": "Browser JS Boss Battle",
+      "slug": "browser-js-boss",
+      "description": "Defeat the Browser Overlord in a cumulative test of World 5 concepts",
+      "order": 32,
+      "world": "world-5-browser-js",
+      "gameName": "The Browser Overlord",
+      "isBoss": true,
+      "xpReward": 700,
+      "requiredScore": 60,
+      "topicTags": [
+        "dom-selectors",
+        "dom-manipulation",
+        "classes-attributes",
+        "event-listeners",
+        "event-object",
+        "bubbling-delegation",
+        "form-submit",
+        "form-data",
+        "client-validation",
+        "local-storage",
+        "session-storage",
+        "json-serialization"
+      ],
+      "lessonSections": [
+        {
+          "heading": "BOSS BATTLE INTRO",
+          "body": "OUTLINE"
+        },
+        {
+          "heading": "CUMULATIVE REVIEW",
+          "body": "OUTLINE"
+        }
+      ],
+      "exercise": {
+        "prompt": "Defeat the Browser Overlord by demonstrating mastery of World 5 concepts",
+        "starterCode": "",
+        "hint": "No code needed - this is a quiz battle"
+      }
+    }
+  ]
+}
