@@ -1,16 +1,17 @@
 # Questify — Database Design (`MongoDB` + `Mongoose`)
 
-> **Status:** Day 4 Design Document (design only for curriculum/progress/quiz/achievement/challenge/recommendation models; only `User` is implemented in code on Day 4).
+> **Status:** Day 8 Design Document (learning paths/worlds/missions/progress models)
 > **Database:** MongoDB Atlas (via Mongoose ODM in `server/models/`).
 > **Naming Convention:** Database collections, models, and fields use clean, domain-standard terminology (`User`, `World`, `Mission`, `Question`, `UserProgress`, `QuizAttempt`, `Achievement`, `Challenge`, `Recommendation`). In the UI layer, `World` maps to `LearningPath` (`World Map`) and `Mission` maps to `Quest` (alongside `Hero HQ`, `Boss Battle`, `Trophies`, `Arena Rankings`, `AI Guide`). User roles are strictly `"user"` and `"admin"`.
 
 ---
+**Note:** Collections and indexes are created automatically by Mongoose when the models are first loaded.
 
 ## 1. Entity-Relationship Overview
 
 ```mermaid
 erDiagram
-    USER ||--o| USER_PROGRESS : "has"
+    USER ||--o{ USER_PROGRESS : "has"
     USER ||--o{ QUIZ_ATTEMPT : "submits"
     USER ||--o{ RECOMMENDATION : "receives"
     LEARNING_PATH ||--o{ WORLD : "contains"
@@ -42,8 +43,8 @@ erDiagram
         string slug UK
         string description
         number order
-        array worlds
-        boolean isActive
+        string gameName
+        boolean isPublished
         date createdAt
         date updatedAt
     }
@@ -51,30 +52,31 @@ erDiagram
     WORLD {
         ObjectId _id PK
         string name
+        string slug UK
         string description
         number order
         ObjectId learningPath FK
-        ObjectId bossMission FK
-        boolean isActive
+        string gameName
+        boolean isPublished
         date createdAt
         date updatedAt
     }
 
     MISSION {
         ObjectId _id PK
-        ObjectId worldId FK
-        number globalOrder UK
-        string title
-        string description
-        string type
         ObjectId world FK
+        string title
+        string slug UK
+        string description
         number order
-        string content
+        string gameName
         number requiredScore
         number xpReward
-        number streakBonus
-        array prerequisites
+        array topicTags
+        object lessonSections
+        object exercise
         boolean isBoss
+        boolean isPublished
         date createdAt
         date updatedAt
     }
@@ -90,15 +92,19 @@ erDiagram
         string topicTag
         string difficulty
         string questionType
+        date createdAt
+        date updatedAt
     }
 
     USER_PROGRESS {
         ObjectId _id PK
-        ObjectId userId FK
-        array unlockedMissionIds
-        array completedMissions
-        array defeatedWorldBosses
-        object finalBossProject
+        ObjectId user FK
+        ObjectId mission FK
+        string status
+        number score
+        number xpEarned
+        date completedAt
+        date createdAt
         date updatedAt
     }
 
@@ -124,6 +130,8 @@ erDiagram
         string criteriaType
         number criteriaThreshold
         number xpBonus
+        date createdAt
+        date updatedAt
     }
 
     CHALLENGE {
@@ -131,10 +139,13 @@ erDiagram
         string roomCode UK
         ObjectId hostUserId FK
         ObjectId missionId FK
+        array questionIds
         array participants
         string status
         date startedAt
         date endedAt
+        date createdAt
+        date updatedAt
     }
 
     RECOMMENDATION {
@@ -145,6 +156,8 @@ erDiagram
         string summary
         string source
         date generatedAt
+        date createdAt
+        date updatedAt
     }
 ```
 
@@ -183,79 +196,82 @@ Stores learner and admin accounts, authentication credentials, and top-level pro
 
 ---
 
-### 2.2 `LearningPath` (`learningpaths` collection — **Design Only, Day 8+**)
+### 2.2 `LearningPath` (`learningpaths` collection — **Implemented Day 8**)
 
-Represents a learning path (e.g., "JavaScript", "Python AI"). Users can progress through worlds and missions within a path.
+Represents a learning path (e.g., "JavaScript"). Users can progress through worlds and missions within a path.
 
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
 | `name` | `String` | Required, trimmed | e.g., `"JavaScript"` |
-| `slug` | `String` | Required, unique, lowercase, trimmed | URL-friendly identifier, e.g., `"javascript"` |
-| `description` | `String` | Required | Learning path summary |
+| `slug` | `String` | Required, unique, lowercase, trimmed | URL-friendly identifier (pattern: lowercase letters, numbers, hyphens) |
+| `description` | `String` | Required, trimmed | Learning path summary |
 | `order` | `Number` | Default `0` | For sorting learning paths |
-| `worlds` | `[ObjectId]` | Ref `'World'`, default `[]` | Array of world IDs in this path |
-| `isActive` | `Boolean` | Default `true` | Whether the learning path is active |
+| `gameName` | `String` | Trimmed | UI display name (e.g., `"The Codex"`) |
+| `isPublished` | `Boolean` | Default `true` | Whether the learning path is visible to users |
 | `createdAt` | `Date` | `timestamps: true` | — |
 | `updatedAt` | `Date` | `timestamps: true` | — |
 
 **Indexes:**
 - `{ slug: 1 }` (`unique: true`)
+- `{ order: 1 }`
 
 ---
-### 2.2 `World` (`worlds` collection — **Design Only, Day 8+**)
 
-Represents the 5 curriculum Worlds (`Foundations`, `Functions & Data`, `Modern JS`, `Async JS`, `Browser JS`), each concluding with a cumulative World Boss Battle.
+### 2.3 `World` (`worlds` collection — **Implemented Day 8**)
+
+Represents a curriculum World (e.g., "Foundations", "Functions & Data"), each concluding with a cumulative World Boss Battle.
 
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
-| `order` | `Number` | Required, unique, `min: 1`, `max: 5` | Strict sequential world order |
-| `title` | `String` | Required, trimmed | e.g., `"Foundations"` |
-| `gameName` | `String` | Required, trimmed | UI theme name, e.g., `"World 1: Foundations"` |
-| `description` | `String` | Required | World theme summary |
-| `bossName` | `String` | Required | e.g., `"The Syntax Sentinel"` |
-| `bossXpReward` | `Number` | Required, `min: 0` | Bonus XP for defeating the World Boss |
-| `bossTrophyId` | `String` | Required | Trophy awarded on World Boss defeat |
+| `name` | `String` | Required, trimmed | e.g., `"Foundations"` |
+| `slug` | `String` | Required, unique, lowercase, trimmed | URL-friendly identifier (pattern: lowercase letters, numbers, hyphens) |
+| `description` | `String` | Required, trimmed | World theme summary |
+| `order` | `Number` | Required, `min: 1` | Sequential position within the LearningPath |
+| `gameName` | `String` | Trimmed | UI theme name (e.g., `"World 1: Foundations"`) |
+| `learningPath` | `ObjectId` | Ref `'LearningPath'`, required | Parent learning path |
+| `isPublished` | `Boolean` | Default `true` | Whether the world is visible to users |
 | `createdAt` | `Date` | `timestamps: true` | — |
 | `updatedAt` | `Date` | `timestamps: true` | — |
 
 **Indexes:**
-- `{ order: 1 }` (`unique: true`)
+- `{ learningPath: 1, order: 1 }` (`unique: true`) - ensures unique order per learning path
+- `{ slug: 1 }` (`unique: true`)
 
 ---
 
-### 2.3 `Mission` (`missions` collection — **Design Only, Day 8+**)
+### 2.4 `Mission` (`missions` collection — **Implemented Day 8**)
 
-Represents each of the 27 sequential JavaScript Quests across the 5 Worlds. World 1 (Quests 1–6) is seeded with full lesson/exercise content; Worlds 2–5 (Quests 7–27) are seeded as structured outlines ready for incremental expansion.
+Represents each Quest in the curriculum. A World Boss is identified by `isBoss: true`.
 
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
+| `title` | `String` | Required, trimmed, `maxlength: 100` | Domain title, e.g., `"Variables & Data Types"` |
+| `slug` | `String` | Required, unique, lowercase, trimmed | URL-friendly identifier |
+| `description` | `String` | Trimmed | Learning objective summary |
 | `world` | `ObjectId` | Ref `'World'`, required | Parent World |
-| `learningPath` | `ObjectId` | Ref `'LearningPath'` | Learning path this mission belongs to |
-| `globalOrder` | `Number` | Required, unique, `min: 1` | Strict sequential order (`1..27`) |
-| `title` | `String` | Required, trimmed | Domain title, e.g., `"Variables & Data Types"` |
-| `description` | `String` | Required | Learning objective summary |
-| `type` | `String` | Enum `['lesson', 'quiz', 'boss']`, default `'lesson'` | Mission type |
-| `content` | `String` | Required | Lesson text or quiz data |
-| `requiredScore` | `Number` | Default `60`, `min: 0`, `max: 100` | Minimum percentage score to pass & unlock next quest |
+| `order` | `Number` | Required, `min: 1` | Sequential position within the World |
+| `gameName` | `String` | Trimmed | UI display name |
+| `requiredScore` | `Number` | Default `60`, `min: 0`, `max: 100` | Minimum percentage score to pass |
 | `xpReward` | `Number` | Required, `min: 0` | XP awarded on first completion |
-| `streakBonus` | `Number` | Default `0` | Bonus XP for streak completion |
-| `prerequisites` | `[ObjectId]` | Ref `'Mission'`, default `[]` | Array of mission IDs that must be completed first |
-| `isBoss` | `Boolean` | Default `false` | Whether this is a world boss mission |
-| `isPublished` | `Boolean` | Default `true` | Admin visibility toggle |
+| `topicTags` | `[String]` | Trimmed, lowercase | Tags for AI recommendations and adaptive difficulty |
+| `lessonSections` | `[{ heading, body }]` | — | Lesson content (plain text/markdown); client renders as text |
+| `exercise` | `{ prompt, starterCode, hint }` | Optional | Practical exercise fields |
+| `isBoss` | `Boolean` | Default `false` | Whether this is a World Boss mission |
+| `isPublished` | `Boolean` | Default `true` | Whether the mission is visible to users |
 | `createdAt` | `Date` | `timestamps: true` | — |
 | `updatedAt` | `Date` | `timestamps: true` | — |
 
 **Indexes:**
-- `{ globalOrder: 1 }` (`unique: true`)
-- `{ world: 1, globalOrder: 1 }`
-- `{ learningPath: 1, globalOrder: 1 }`
+- `{ world: 1, order: 1 }` (`unique: true`) - ensures unique order per world
+- `{ world: 1, isBoss: 1 }` (`unique: true`, partial: `isBoss: true`) - ensures at most one boss per world
+- `{ slug: 1 }` (`unique: true`)
 
 ---
 
-### 2.4 `Question` (`questions` collection — **Design Only, Day 8+**)
+### 2.5 `Question` (`questions` collection — **Design Only, Day 13+**)
 
 Stores quiz questions linked to a `Mission`, tagged by `topicTag` and `difficulty` for Boss Battles, World Boss hard pools, and adaptive difficulty selection.
 
@@ -266,10 +282,10 @@ Stores quiz questions linked to a `Mission`, tagged by `topicTag` and `difficult
 | `prompt` | `String` | Required | Question text |
 | `codeSnippet` | `String` | Default `''` | Optional JS snippet for code-output questions |
 | `options` | `[String]` | Required, `validate: length >= 2` | Multiple-choice options |
-| `correctAnswer` | `String` | Required | Must match one entry in `options` (never sent to client before submission) |
+| `correctAnswer` | `String` | Required | Must match one entry in `options` (Server-only secret, never sent to a client) |
 | `explanation` | `String` | Default `''` | Short explanation shown after answering or used as AI fallback |
-| `topicTag` | `String` | Required, lowercase, trimmed | Used by adaptive difficulty & recommendations |
-| `difficulty` | `String` | Enum `['easy', 'medium', 'hard']`, required | World Bosses sample dynamically from `'hard'` questions |
+| `topicTag` | `String` | Required, lowercase, trimmed | Copied from `Question` at submission time to `QuizAttempt` |
+| `difficulty` | `String` | Enum `['easy', 'medium', 'hard']`, required | Copied from `Question` at submission time to `QuizAttempt`; World Bosses sample dynamically from `'hard'` questions |
 | `questionType` | `String` | Enum `['mcq', 'code_output']`, default `'mcq'` | Question format |
 | `createdAt` | `Date` | `timestamps: true` | — |
 | `updatedAt` | `Date` | `timestamps: true` | — |
@@ -280,33 +296,32 @@ Stores quiz questions linked to a `Mission`, tagged by `topicTag` and `difficult
 
 ---
 
-### 2.5 `UserProgress` (`userprogresses` collection — **Design Only, Day 8+**)
+### 2.6 `UserProgress` (`userprogresses` collection — **Implemented Day 8**)
 
-Single source of truth for server-side sequential unlocking (`403 Forbidden` enforcement). One document per user, initialized on registration or first progress lookup with Quest 1 unlocked.
+Server-side source of truth for sequential unlocking (`403 Forbidden` enforcement). One document per (user, mission) pair.
 
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
-| `user` | `ObjectId` | Ref `'User'`, required, unique | 1-to-1 with `User` |
-| `mission` | `ObjectId` | Ref `'Mission'`, required | Current mission in progress |
-| `status` | `String` | Enum `['locked', 'in_progress', 'completed']`, default `'locked'` | Mission completion status |
-| `score` | `Number` | `min: 0`, `max: 100` | Quiz score (for quizzes) |
-| `xpEarned` | `Number` | `min: 0`, default `0` | XP earned from this mission |
-| `attempts` | `[{ attempt: ObjectId, completedAt: Date }]` | Default `[]` | Array of attempt records |
-| `completedAt` | `Date` | — | When the mission was completed |
-| `lockedUntil` | `Date` | — | Until when the mission remains locked |
+| `user` | `ObjectId` | Ref `'User'`, required | Reference to the learner |
+| `mission` | `ObjectId` | Ref `'Mission'`, required | Reference to the mission |
+| `status` | `String` | Enum `['in_progress', 'completed']`, default `'in_progress'` | Mission completion status (server-write-only) |
+| `score` | `Number` | `min: 0`, `max: 100`, default `0` | Score achieved (for quizzes/boss battles) (server-write-only) |
+| `xpEarned` | `Number` | `min: 0`, default `0` | XP earned from this mission (server-write-only) |
+| `completedAt` | `Date` | — | When the mission was completed (server-write-only) |
 | `createdAt` | `Date` | `timestamps: true` | — |
 | `updatedAt` | `Date` | `timestamps: true` | — |
 
 **Indexes:**
-- `{ user: 1 }` (`unique: true`)
-- `{ user: 1, mission: 1 }` (compound index for finding user's missions)
+- `{ user: 1, mission: 1 }` (`unique: true`) - one progress document per (user, mission) pair
+- `{ user: 1, status: 1 }` - for querying active missions per user
+- `{ mission: 1 }` - for querying progress by mission
 
 ---
 
-### 2.6 `QuizAttempt` (`quizattempts` collection — **Design Only, Day 8+**)
+### 2.7 `QuizAttempt` (`quizattempts` collection — **Design Only, Day 13+**)
 
-Append-only log of answered quiz questions. Directly powers the Python `ai-service` contracts in `docs/AI_FEATURES.md`:
+Append-only log of answered quiz questions. Powers the Python `ai-service` contracts in `docs/AI_FEATURES.md`:
 - `POST /ai/adaptive/next-difficulty` (sliding window of recent `{ questionId, topicTag, difficulty, isCorrect, timeTakenSec, createdAt }`)
 - `POST /ai/recommendations` (per-`topicTag` accuracy and attempt counts)
 
@@ -315,9 +330,9 @@ Append-only log of answered quiz questions. Directly powers the Python `ai-servi
 | `_id` | `ObjectId` | Auto-generated | Primary key |
 | `userId` | `ObjectId` | Ref `'User'`, required | Learner who answered |
 | `missionId` | `ObjectId` | Ref `'Mission'`, required | Quest (or World Boss source mission) |
-| `questionId` | `ObjectId` | Ref `'Question'`, required | Answered question |
-| `topicTag` | `String` | Required | Denormalized from `Question` for fast aggregation |
-| `difficulty` | `String` | Enum `['easy', 'medium', 'hard']`, required | Denormalized from `Question` |
+| `questionId` | `ObjectId` | Ref `'Question'`, required | The answered question |
+| `topicTag` | `String` | Required | Copied from `Question` at submission time |
+| `difficulty` | `String` | Enum `['easy', 'medium', 'hard']`, required | Copied from `Question` at submission time |
 | `selectedAnswer` | `String` | Required | User's submitted option |
 | `isCorrect` | `Boolean` | Required | Evaluated server-side |
 | `timeTakenSec` | `Number` | Default `0`, `min: 0` | Seconds spent on the question |
@@ -327,11 +342,11 @@ Append-only log of answered quiz questions. Directly powers the Python `ai-servi
 **Indexes:**
 - `{ userId: 1, createdAt: -1 }` (recent attempts sliding window)
 - `{ userId: 1, topicTag: 1 }` (weak-topic accuracy aggregation)
-- `{ userId: 1, missionId: 1 }`
+- `{ userId: 1, questionId: 1 }`
 
 ---
 
-### 2.7 `Achievement` (`achievements` collection — **Design Only, Day 12+**)
+### 2.8 `Achievement` (`achievements` collection — **Design Only, Day 12+**)
 
 Defines trophy/badge rules evaluated by the backend when learners complete quests, build streaks, or defeat World Bosses.
 
@@ -352,7 +367,7 @@ Defines trophy/badge rules evaluated by the backend when learners complete quest
 
 ---
 
-### 2.8 `Challenge` (`challenges` collection — **Design Only, Day 21+**)
+### 2.9 `Challenge` (`challenges` collection — **Design Only, Day 21+**)
 
 Tracks real-time peer challenge rooms created and synchronized via Socket.IO.
 
@@ -362,7 +377,7 @@ Tracks real-time peer challenge rooms created and synchronized via Socket.IO.
 | `roomCode` | `String` | Required, unique, uppercase | Short join code for live duel rooms |
 | `hostUserId` | `ObjectId` | Ref `'User'`, required | User who created the challenge room |
 | `missionId` | `ObjectId` | Ref `'Mission'`, required | Quest topic/question pool for the duel |
-| `questionIds` | `[ObjectId]` | Ref `'Question'`, default `[]` | Ordered questions selected for the match |
+| `questionIds` | `[ObjectId]` | Ref `'Question'`, default `[]` | Questions selected for the match |
 | `participants` | `[{ userId, score, finishedAt }]` | Default `[]` | Live scores and completion timestamps |
 | `status` | `String` | Enum `['waiting', 'active', 'completed', 'cancelled']`, default `'waiting'` | Room lifecycle state |
 | `startedAt` | `Date` | Default `null` | Match start timestamp |
@@ -376,7 +391,7 @@ Tracks real-time peer challenge rooms created and synchronized via Socket.IO.
 
 ---
 
-### 2.9 `Recommendation` (`recommendations` collection — **Design Only, Day 20+**)
+### 2.10 `Recommendation` (`recommendations` collection — **Design Only, Day 20+**)
 
 Caches personalized weak-topic and next-quest recommendations generated by `ai-service` (`POST /ai/recommendations`) and stored by Express.
 
@@ -397,23 +412,51 @@ Caches personalized weak-topic and next-quest recommendations generated by `ai-s
 
 ---
 
-## 3. Data Access & Security Boundaries
+## 3. Unlock Chain (Server-Side Computed)
 
-### 3.1 Per-Collection Access Rules
+The server computes unlock eligibility based on mission order — nothing is stored:
+
+1. **First Mission**: The first quest of the first world is **always unlocked** for every user. **No `UserProgress` record is created** for it; it is unlocked by design, not by stored state.
+2. **Next Mission**: Unlocks when the previous mission in the same world is completed (status === 'completed').
+3. **Next World's First Mission**: Unlocks when the previous world's boss mission is completed (the mission with `isBoss: true`).
+4. **Final Boss Project**: Unlocks when all 27 quests and all 5 world bosses are completed (32 missions in the database in total).
+
+The pass score for unlocking is documented in `docs/MISSIONS.md` as **`score >= 60%`**.
+
+---
+
+## 4. Server-write-only Fields
+
+The following fields can be read by clients but can NEVER be set by clients; only the server writes them:
+
+### (A) Server-write-only (the owner can READ them, only the server WRITES them):
+- **UserProgress:** `status`, `score`, `xpEarned`, `completedAt`
+- **User:** `xp`, `level`, `streak`, `trophies`, `role`, `isActive`
+
+### (B) Server-only secrets (NEVER sent to a client):
+- **User:** `passwordHash`
+- **Question:** `correctAnswer` (it is revealed only as feedback AFTER that question was submitted, never before)
+
+---
+
+## 5. Data Access & Security Boundaries
+
+### 5.1 Per-Collection Access Rules
 
 | Collection | Read Access | Write / Mutate Access |
 | --- | --- | --- |
 | `User` | **Owner only** for private profile (`email`, etc.); public leaderboard fields (`username`, `xp`, `level`, `trophies`) via Arena Rankings; **admin only** for full user management | **Server only** for `xp`, `level`, `streak`, `trophies`, `role`, `isActive`; **owner only** for allowed profile edits (never `role` or `isActive` from client) |
-| `World` | Authenticated `"user"` and `"admin"` | **Admin only** (and seed scripts) |
+| `World` | Authenticated `"user"` and `"admin"` (published worlds only for `"user"`) | **Admin only** (and seed scripts) |
 | `Mission` | Authenticated `"user"` and `"admin"` (published missions only for `"user"`, subject to `UserProgress` unlock checks) | **Admin only** (and seed scripts) |
-| `Question` | **Server only** for `correctAnswer`; authenticated `"user"` receives sanitized prompts/options only during unlocked quizzes; **admin only** for full CRUD | **Admin only** (and seed scripts) |
+| `Question` | Questions are NOT in mission detail; served only by the quiz endpoint (Day 13), only for unlocked quests, with `correctAnswer` removed; write is **admin only** (and seed scripts) |
+
 | `UserProgress` | **Owner only** (or **admin only** for support/audit) | **Server only** (updated deterministically on quiz/boss pass) |
 | `QuizAttempt` | **Owner only** (or **admin only** for support/audit) | **Server only** (append-only on quiz submission) |
 | `Achievement` | Authenticated `"user"` and `"admin"` | **Admin only** (and seed scripts) |
 | `Challenge` | Room participants (`"user"`) and **admin only** | **Server only** (via REST/Socket.IO handlers) |
 | `Recommendation` | **Owner only** | **Server only** (persisted by Express from `ai-service` output) |
 
-### 3.2 Core Security Boundaries
+### 5.2 Core Security Boundaries
 
 1. **Server-Side Unlocking:** `UserProgress` is always checked on Express before serving locked missions or accepting quiz submissions; the React client only renders the state returned by the API.
 2. **Answer & Hash Protection:** `User.passwordHash` and `Question.correctAnswer` (during active quizzes) are never sent to the client.
