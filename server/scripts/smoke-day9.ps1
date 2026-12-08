@@ -45,9 +45,16 @@ function Invoke-ApiJson {
         if ($_.Exception.Response) {
             $statusCode = [int]$_.Exception.Response.StatusCode.value__
             try {
-                $stream = $_.Exception.Response.GetResponseStream()
-                $reader = New-Object System.IO.StreamReader($stream)
-                $rawText = $reader.ReadToEnd()
+                if ($_.ErrorDetails -and $_.ErrorDetails.Message) {
+                    $rawText = $_.ErrorDetails.Message
+                } else {
+                    $stream = $_.Exception.Response.GetResponseStream()
+                    if ($stream -and $stream.CanSeek) {
+                        $stream.Position = 0
+                    }
+                    $reader = New-Object System.IO.StreamReader($stream)
+                    $rawText = $reader.ReadToEnd()
+                }
                 if ($rawText) {
                     $rawBody = $rawText | ConvertFrom-Json
                 }
