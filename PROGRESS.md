@@ -34,8 +34,8 @@
 | 5 | JWT Authentication & Protected Routes | `docs/ACCESS_CONTROL.md`, HS256 JWT login, `authenticate` & `requireRole` middleware, `/api/auth/me`, `AuthContext` & route guards (no forms) | Complete |
 | 6 | Login, Register, Navbar & Dashboard UI | Login/Register forms, Game HUD Navbar, Hero HQ dashboard UI | Complete |
 | 7 | Auth Integration & Testing | Connect frontend and backend auth APIs, end-to-end authentication testing | Complete |
-| 8 | LearningPath, Mission & UserProgress Schemas | Mongoose schemas for LearningPath, World, Mission, UserProgress & indexes; DATABASE_DESIGN.md updated | Pending |
-| | Database | New collections: LearningPath, World, Mission, UserProgress with schemas, indexes, and relationships; ER diagram in DATABASE_DESIGN.md | Pending |
+| 8 | LearningPath, Mission & UserProgress Schemas | Mongoose schemas for LearningPath, World, Mission, UserProgress & indexes; DATABASE_DESIGN.md updated | Complete |
+| | Database | New collections: LearningPath, World, Mission, UserProgress with schemas, indexes, and relationships; ER diagram in DATABASE_DESIGN.md | Complete |
 | 9 | Learning Path & Mission APIs | Learning path list, unlock status, mission detail & lesson endpoints | Pending |
 | 10 | Learning Path Listing UI (World Map) | World Map UI showing Worlds, sequential Quests (locked/unlocked/completed), and World Bosses | Pending |
 | 11 | Mission Detail UI (Quest Arena) | Quest Arena page with briefing, lesson tabs, and locked-quest gate | Pending |
