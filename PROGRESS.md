@@ -36,7 +36,7 @@
 | 7 | Auth Integration & Testing | Connect frontend and backend auth APIs, end-to-end authentication testing | Complete |
 | 8 | LearningPath, Mission & UserProgress Schemas | Mongoose schemas for LearningPath, World, Mission, UserProgress & indexes; DATABASE_DESIGN.md updated | Complete |
 | | Database | New collections: LearningPath, World, Mission, UserProgress with schemas, indexes, and relationships; ER diagram in DATABASE_DESIGN.md | Complete |
-| 9 | Learning Path & Mission APIs | Learning path list, unlock status, mission detail & lesson endpoints | Pending |
+| 9 | Learning Path & Mission APIs | Learning path list, unlock status, mission detail & lesson endpoints | Complete |
 | 10 | Learning Path Listing UI (World Map) | World Map UI showing Worlds, sequential Quests (locked/unlocked/completed), and World Bosses | Pending |
 | 11 | Mission Detail UI (Quest Arena) | Quest Arena page with briefing, lesson tabs, and locked-quest gate | Pending |
 | 12 | JavaScript Lessons & Exercises | Interactive lesson viewer and practical exercise flow in Quest Arena | Pending |
@@ -141,3 +141,15 @@
 - [x] Updated `README.md`, `docs/ACCESS_CONTROL.md`, and `PROGRESS.md` (ticked features 1 and 2 only)
 - [x] Created Mongoose schemas: LearningPath.js, World.js, Mission.js, UserProgress.js
 - [x] Updated docs/DATABASE_DESIGN.md with new collections, fields, indexes, and ER diagram
+
+---
+
+## Day 9 Completion Checklist
+
+- [x] Created `server/data/curriculum.json` with 1 LearningPath, 5 Worlds, and 32 Missions (27 quests + 5 bosses)
+- [x] Created `server/scripts/seedCurriculum.js` with idempotent upsert operations, `--dry-run` flag, and `seed:curriculum` / `test` scripts in `server/package.json`
+- [x] Implemented pure `computeUnlockState` in `server/utils/unlock.js` and `node:test` suite in `server/utils/unlock.test.js` (`7/7` passing)
+- [x] Implemented `GET /api/worlds` (`server/controllers/worldController.js`, `server/routes/worldRoutes.js`) and `GET /api/missions/:id` (`server/controllers/missionController.js`, `server/routes/missionRoutes.js`)
+- [x] Mounted `worldRoutes` and `missionRoutes` in `server/server.js` with router-level `authenticate` (`403 QUEST_LOCKED`, `400 VALIDATION_ERROR`, `404 NOT_FOUND`)
+- [x] Updated `README.md` and `docs/ACCESS_CONTROL.md` for Day 9 APIs and access control
+- [x] Created `server/scripts/smoke-day9.ps1` and verified all 10/10 smoke checks pass against live server
