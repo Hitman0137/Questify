@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const MissionSchema = new mongoose.Schema({
   title: {
@@ -7,19 +7,19 @@ const MissionSchema = new mongoose.Schema({
     trim: true,
     maxlength: [100, 'Mission title cannot exceed 100 characters'],
   },
+  slug: {
+    type: String,
+    required: [true, 'Mission slug is required'],
+    unique: true,
+    lowercase: true,
+    trim: true,
+    minlength: [3, 'Mission slug must be at least 3 characters'],
+    maxlength: [100, 'Mission slug cannot exceed 100 characters'],
+    match: [/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Mission slug must contain only lowercase letters, numbers, and hyphens'],
+  },
   description: {
     type: String,
-    required: [true, 'Mission description is required'],
     trim: true,
-  },
-  type: {
-    type: String,
-    required: [true, 'Mission type is required'],
-    enum: {
-      values: ['lesson', 'quiz', 'boss'],
-      message: '{VALUE} is not a valid mission type',
-    },
-    default: 'lesson',
   },
   world: {
     type: mongoose.Schema.Types.ObjectId,
@@ -31,11 +31,8 @@ const MissionSchema = new mongoose.Schema({
     required: [true, 'Mission order is required'],
     min: 1,
   },
-  content: {
+  gameName: {
     type: String,
-    required: function() {
-      return this.type !== 'quiz';
-    },
     trim: true,
   },
   requiredScore: {
@@ -50,29 +47,58 @@ const MissionSchema = new mongoose.Schema({
     min: [0, 'XP reward cannot be negative'],
     default: 0,
   },
-  streakBonus: {
-    type: Number,
-    min: [0, 'Streak bonus cannot be negative'],
-    default: 0,
-  },
-  prerequisites: [
+  topicTags: [
     {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Mission',
+      type: String,
+      trim: true,
+      lowercase: true,
     },
   ],
+  lessonSections: [
+    {
+      heading: {
+        type: String,
+        trim: true,
+      },
+      body: {
+        type: String,
+        trim: true,
+      },
+    },
+  ],
+  exercise: {
+    prompt: {
+      type: String,
+      trim: true,
+    },
+    starterCode: {
+      type: String,
+      trim: true,
+    },
+    hint: {
+      type: String,
+      trim: true,
+    },
+  },
   isBoss: {
     type: Boolean,
     default: false,
+  },
+  isPublished: {
+    type: Boolean,
+    default: true,
   },
 }, {
   timestamps: true,
 });
 
-// Unique index on order within a world
-MissionSchema.index({ world: 1, order: 1 });
+// Unique compound index: at most one mission at each order within a world
+MissionSchema.index({ world: 1, order: 1 }, { unique: true });
 
-// Compound index for querying missions by user progress
-MissionSchema.index({ prerequisites: 1 });
+// Partial unique index: at most one boss per world
+MissionSchema.index({ world: 1, isBoss: 1 }, {
+  unique: true,
+  partialFilterExpression: { isBoss: true }
+});
 
-module.exports = mongoose.model('Mission', MissionSchema);
+export default mongoose.model('Mission', MissionSchema);

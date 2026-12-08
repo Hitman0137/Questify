@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const LearningPathSchema = new mongoose.Schema({
   name: {
@@ -13,6 +13,9 @@ const LearningPathSchema = new mongoose.Schema({
     unique: true,
     lowercase: true,
     trim: true,
+    minlength: [3, 'Learning path slug must be at least 3 characters'],
+    maxlength: [100, 'Learning path slug cannot exceed 100 characters'],
+    match: [/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Learning path slug must contain only lowercase letters, numbers, and hyphens'],
   },
   description: {
     type: String,
@@ -23,13 +26,11 @@ const LearningPathSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
-  worlds: [
-    {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'World',
-    },
-  ],
-  isActive: {
+  gameName: {
+    type: String,
+    trim: true,
+  },
+  isPublished: {
     type: Boolean,
     default: true,
   },
@@ -41,4 +42,4 @@ const LearningPathSchema = new mongoose.Schema({
 // Compound index for queries learning paths by order
 LearningPathSchema.index({ order: 1 });
 
-module.exports = mongoose.model('LearningPath', LearningPathSchema);
+export default mongoose.model('LearningPath', LearningPathSchema);
