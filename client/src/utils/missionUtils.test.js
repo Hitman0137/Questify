@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { classifyMissionError, shapeMissionForDisplay } from './missionUtils.js'
+import {
+  classifyMissionError,
+  resolveQuestArenaTarget,
+  shapeMissionForDisplay,
+} from './missionUtils.js'
 
 describe('classifyMissionError', () => {
   it('maps 400 VALIDATION_ERROR to invalid', () => {
@@ -72,5 +76,26 @@ describe('shapeMissionForDisplay', () => {
     assert.equal(shaped.status, 'locked')
     assert.deepEqual(shaped.topicTags, [])
     assert.deepEqual(shaped.lessonSections, [])
+  })
+})
+
+describe('resolveQuestArenaTarget', () => {
+  it('returns /missions/:id for a valid nextMissionId', () => {
+    assert.equal(
+      resolveQuestArenaTarget({ nextMissionId: '65f1a2b3c4d5e6f7a8b9c0d1' }),
+      '/missions/65f1a2b3c4d5e6f7a8b9c0d1'
+    )
+  })
+
+  it('returns /learning-path when nextMissionId is null or empty', () => {
+    assert.equal(resolveQuestArenaTarget({ nextMissionId: null }), '/learning-path')
+    assert.equal(resolveQuestArenaTarget({ nextMissionId: '   ' }), '/learning-path')
+  })
+
+  it('returns /learning-path when data is missing or garbage', () => {
+    assert.equal(resolveQuestArenaTarget({}), '/learning-path')
+    assert.equal(resolveQuestArenaTarget(null), '/learning-path')
+    assert.equal(resolveQuestArenaTarget(undefined), '/learning-path')
+    assert.equal(resolveQuestArenaTarget('bad'), '/learning-path')
   })
 })

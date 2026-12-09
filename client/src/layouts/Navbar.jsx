@@ -37,7 +37,14 @@ export default function Navbar() {
           <NavLink to="/learning-path" className={linkClass}>
             World Map
           </NavLink>
-          <NavLink to="/missions/1" className={linkClass}>
+          <NavLink
+            to="/quest-arena"
+            className={({ isActive }) =>
+              linkClass({
+                isActive: isActive || location.pathname.startsWith('/missions/'),
+              })
+            }
+          >
             Quest Arena
           </NavLink>
           <NavLink to="/ai-assistant" className={linkClass}>

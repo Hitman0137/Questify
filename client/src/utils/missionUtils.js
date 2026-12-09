@@ -102,3 +102,11 @@ export function shapeMissionForDisplay(rawMission) {
     status: resolveMissionStatus(mission),
   }
 }
+
+export function resolveQuestArenaTarget(data) {
+  const nextId = data && typeof data === 'object' ? data.nextMissionId : null
+  if (typeof nextId === 'string' && nextId.trim().length > 0) {
+    return `/missions/${encodeURIComponent(nextId.trim())}`
+  }
+  return '/learning-path'
+}
