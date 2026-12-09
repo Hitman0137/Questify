@@ -82,3 +82,14 @@ To ship all 18 features on schedule, build core functionality first using clean 
 - **Accessible Controlled Forms (`GameInput`, `GameButton`, `FormMessage`):** Plain React + Tailwind CSS with real `<label>` elements, `aria-describedby` hints/errors, `autoComplete` attributes, keyboard-accessible password visibility toggles, and `LOGIN_ERROR_MESSAGES` / exact server validation rules mirrored in `client/src/utils/authValidation.js`.
 - **Cosmetic Emblem Picker (`Register.jsx`):** 6 CSS/SVG hero emblems stored in local component state only (not persisted or sent to the API).
 - **Hero HQ (`HeroHQ.jsx`):** Floating cards directly on the black grid canvas; real `AuthContext` user header paired with `Sample Data`-tagged placeholder cards in `client/src/data/dashboardPlaceholder.js` plus designed loading, empty, and error states.
+
+---
+
+## 7. Day 10 UI Decisions (World Map)
+
+- **World Map (`WorldMap.jsx` & `WorldMapView.jsx`):** Implemented at `/learning-path` (plus dev-only `/dev/world-map-demo` under `import.meta.env.DEV`). Renders the 5 Worlds in order with `"x of y quests completed"` headers, a responsive winding quest grid (1 column at `360px` with no horizontal overflow), each World's Boss Battle node, and the Final Boss Project capstone node at the end (`"Coming later"` when unlocked, non-clickable).
+- **Node States:**
+  - **Locked:** Dimmed surface, lock icon, `aria-disabled="true"` button (never navigates), and inline `"Complete the previous quest to unlock this one"` message on click.
+  - **Unlocked:** Electric cyan neon glow, `"YOU ARE HERE"` badge on the current quest (scrolled into view on load, instant under `prefers-reduced-motion`), links to `/missions/:id`.
+  - **Completed:** Emerald border/glow and check mark icon, links to `/missions/:id` for replay.
+  - **Boss Battle:** Distinct magenta/crimson border and crown icon to separate world bosses from standard quests.

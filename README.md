@@ -57,6 +57,8 @@ npm run dev
 
 - **Dev server:** `http://localhost:5173/`
 - **Production build:** `npm run build`
+- **Unit tests:** `npm test` (runs `node --test src/utils`)
+- **World Map (`/learning-path`):** Protected route loading `GET /api/worlds` via `worldService.js` (`WorldMap.jsx` + `WorldMapView.jsx`). A temporary dev-only fixture route `/dev/world-map-demo` is available when `import.meta.env.DEV` is true.
 
 ## Running the Server
 
