@@ -59,6 +59,7 @@ npm run dev
 - **Production build:** `npm run build`
 - **Unit tests:** `npm test` (runs `node --test src/utils`)
 - **World Map (`/learning-path`):** Protected route loading `GET /api/worlds` via `worldService.js` (`WorldMap.jsx` + `WorldMapView.jsx`). A temporary dev-only fixture route `/dev/world-map-demo` is available when `import.meta.env.DEV` is true.
+- **Mission Detail (`/missions/:id`):** Protected route loading `GET /api/missions/:id` via `missionService.js` (`QuestArena.jsx` + `MissionDetailView.jsx`), handling `403 QUEST_LOCKED`, `404 NOT_FOUND`, and `400 VALIDATION_ERROR` states. A temporary dev-only fixture route `/dev/mission-demo` is available when `import.meta.env.DEV` is true.
 
 ## Running the Server
 

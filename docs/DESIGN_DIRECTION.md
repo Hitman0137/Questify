@@ -93,3 +93,10 @@ To ship all 18 features on schedule, build core functionality first using clean 
   - **Unlocked:** Electric cyan neon glow, `"YOU ARE HERE"` badge on the current quest (scrolled into view on load, instant under `prefers-reduced-motion`), links to `/missions/:id`.
   - **Completed:** Emerald border/glow and check mark icon, links to `/missions/:id` for replay.
   - **Boss Battle:** Distinct magenta/crimson border and crown icon to separate world bosses from standard quests.
+
+---
+
+## 8. Day 11 UI Decisions (Mission Detail / Quest Arena)
+
+- **Mission Detail (`QuestArena.jsx` & `MissionDetailView.jsx`):** Implemented at `/missions/:id` (plus dev-only `/dev/mission-demo` under `import.meta.env.DEV`). Displays world context, `Boss Battle` and `Completed` / `Unlocked` badges, XP reward, required score, topic tags, description, `lessonSections` (rendering `"Lesson coming soon"` when body is `"OUTLINE"`), `exercise` with horizontally scrollable read-only `<pre><code>` and a `Show hint` toggle, and a disabled `Start quiz (Coming soon)` button.
+- **Error & Gate States:** `403 QUEST_LOCKED` renders a themed `"Quest locked"` screen with zero mission content and a `Back to World Map` link; `404` / `400` render friendly notices with a `Back to World Map` link; network/unknown errors display a cause-based message with `Retry`.
