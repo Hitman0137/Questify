@@ -6,6 +6,7 @@ import TempLayout from './layouts/TempLayout'
 import AIGuide from './pages/AIGuide'
 import HeroHQ from './pages/HeroHQ'
 import Login from './pages/Login'
+import MissionDemo from './pages/MissionDemo'
 import QuestArena from './pages/QuestArena'
 import Register from './pages/Register'
 import ThemePreview from './pages/ThemePreview'
@@ -36,6 +37,8 @@ function App() {
             {import.meta.env.DEV && <Route path="/theme-preview" element={<ThemePreview />} />}
             {/* TEMPORARY route — development only */}
             {import.meta.env.DEV && <Route path="/dev/world-map-demo" element={<WorldMapDemo />} />}
+            {/* TEMPORARY route — development only */}
+            {import.meta.env.DEV && <Route path="/dev/mission-demo" element={<MissionDemo />} />}
           </Route>
         </Routes>
       </BrowserRouter>
