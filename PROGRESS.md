@@ -39,7 +39,7 @@
 | 9 | Learning Path & Mission APIs | Learning path list, unlock status, mission detail & lesson endpoints | Complete |
 | 10 | Learning Path Listing UI (World Map) | World Map UI showing Worlds, sequential Quests (locked/unlocked/completed), and World Bosses | Complete |
 | 11 | Mission Detail UI (Quest Arena) | Quest Arena page with briefing, lesson tabs, and locked-quest gate | Complete |
-| 12 | JavaScript Lessons & Exercises | Interactive lesson viewer and practical exercise flow in Quest Arena | Pending |
+| 12 | JavaScript Lessons & Exercises | Interactive lesson viewer and practical exercise flow in Quest Arena | Complete |
 | 13 | Quizzes & Answer Submission (Boss Battle) | Quiz engine backend, answer submission, scoring, and QuizAttempts storage | Pending |
 | 14 | Mission Completion, Locking & Unlocking | Sequential mission unlock logic, World Boss gatekeeping, and completion tracking | Pending |
 | 15 | Python FastAPI AI Service | `ai-service` FastAPI skeleton, health check, and service contracts | Pending |
