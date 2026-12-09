@@ -20,11 +20,11 @@ const DEMO_FIXTURES = {
       lessonSections: [
         {
           heading: 'Declaring Variables with let & const',
-          body: 'Use const by default for values that do not need reassignment, and let when a binding must change over time.',
+          body: 'Use `const` by default for values that do not need reassignment, and `let` when a binding must change over time.\n\n```js\nconst heroName = "Aria";\nlet score = 0;\nscore += 10;\nconsole.log(heroName, score); // Aria 10\n```',
         },
         {
           heading: 'Core Primitive Types',
-          body: 'JavaScript primitives include string, number, boolean, undefined, null, symbol, and bigint.',
+          body: 'JavaScript primitives include:\n\n- `string` for text values\n- `number` for integers and decimals\n- `boolean` for `true` or `false`\n- `undefined` and `null` for empty states',
         },
       ],
       exercise: {
