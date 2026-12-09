@@ -271,28 +271,30 @@ Represents each Quest in the curriculum. A World Boss is identified by `isBoss: 
 
 ---
 
-### 2.5 `Question` (`questions` collection — **Design Only, Day 13+**)
+### 2.5 `Question` (`questions` collection — **Implemented Day 13**)
 
-Stores quiz questions linked to a `Mission`, tagged by `topicTag` and `difficulty` for Boss Battles, World Boss hard pools, and adaptive difficulty selection.
+Stores multiple-choice quiz questions linked to a `Mission`.
 
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
-| `missionId` | `ObjectId` | Ref `'Mission'`, required | Parent Quest |
-| `prompt` | `String` | Required | Question text |
-| `codeSnippet` | `String` | Default `''` | Optional JS snippet for code-output questions |
-| `options` | `[String]` | Required, `validate: length >= 2` | Multiple-choice options |
-| `correctAnswer` | `String` | Required | Must match one entry in `options` (Server-only secret, never sent to a client) |
-| `explanation` | `String` | Default `''` | Short explanation shown after answering or used as AI fallback |
-| `topicTag` | `String` | Required, lowercase, trimmed | Copied from `Question` at submission time to `QuizAttempt` |
-| `difficulty` | `String` | Enum `['easy', 'medium', 'hard']`, required | Copied from `Question` at submission time to `QuizAttempt`; World Bosses sample dynamically from `'hard'` questions |
-| `questionType` | `String` | Enum `['mcq', 'code_output']`, default `'mcq'` | Question format |
+| `mission` | `ObjectId` | Ref `'Mission'`, required | Parent Quest or Boss Battle |
+| `key` | `String` | Required, lowercase, trimmed | Stable identifier unique per mission |
+| `order` | `Number` | Required, `min: 1` | Display order within mission |
+| `kind` | `String` | Enum `['mcq', 'predict-output']`, default `'mcq'` | Question format |
+| `topicTag` | `String` | Required, lowercase, trimmed | Curriculum topic tag tested |
+| `difficulty` | `String` | Enum `['easy', 'medium', 'hard']`, required | Question difficulty level |
+| `prompt` | `String` | Required, trimmed | Question text (supports lesson text markup) |
+| `options` | `[String]` | Required, `validate: length === 4` | Exactly 4 multiple-choice options |
+| `correctIndex` | `Number` | Required, `min: 0`, `max: 3`, integer, **`select: false`** | Server-only secret; never returned to clients |
+| `explanation` | `String` | Required, trimmed | Explanation returned only for incorrect/unanswered questions after submit |
+| `isPublished` | `Boolean` | Default `true` | Controls visibility to learners |
 | `createdAt` | `Date` | `timestamps: true` | — |
 | `updatedAt` | `Date` | `timestamps: true` | — |
 
 **Indexes:**
-- `{ missionId: 1, difficulty: 1 }`
-- `{ topicTag: 1, difficulty: 1 }`
+- `{ mission: 1, key: 1 }` (`unique: true`)
+- `{ mission: 1, order: 1 }`
 
 ---
 
@@ -319,30 +321,25 @@ Server-side source of truth for sequential unlocking (`403 Forbidden` enforcemen
 
 ---
 
-### 2.7 `QuizAttempt` (`quizattempts` collection — **Design Only, Day 13+**)
+### 2.7 `QuizAttempt` (`quizattempts` collection — **Implemented Day 13**)
 
-Append-only log of answered quiz questions. Powers the Python `ai-service` contracts in `docs/AI_FEATURES.md`:
-- `POST /ai/adaptive/next-difficulty` (sliding window of recent `{ questionId, topicTag, difficulty, isCorrect, timeTakenSec, createdAt }`)
-- `POST /ai/recommendations` (per-`topicTag` accuracy and attempt counts)
+Append-only log of submitted quiz attempts, scored server-side.
 
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |
 | `_id` | `ObjectId` | Auto-generated | Primary key |
-| `userId` | `ObjectId` | Ref `'User'`, required | Learner who answered |
-| `missionId` | `ObjectId` | Ref `'Mission'`, required | Quest (or World Boss source mission) |
-| `questionId` | `ObjectId` | Ref `'Question'`, required | The answered question |
-| `topicTag` | `String` | Required | Copied from `Question` at submission time |
-| `difficulty` | `String` | Enum `['easy', 'medium', 'hard']`, required | Copied from `Question` at submission time |
-| `selectedAnswer` | `String` | Required | User's submitted option |
-| `isCorrect` | `Boolean` | Required | Evaluated server-side |
-| `timeTakenSec` | `Number` | Default `0`, `min: 0` | Seconds spent on the question |
-| `mode` | `String` | Enum `['quest', 'world_boss', 'adaptive_practice', 'peer_challenge']`, default `'quest'` | Context of the attempt |
-| `createdAt` | `Date` | `timestamps: { createdAt: true, updatedAt: false }` | Used for recency weighting |
+| `user` | `ObjectId` | Ref `'User'`, required | Learner who submitted |
+| `mission` | `ObjectId` | Ref `'Mission'`, required | Target Quest or World Boss |
+| `answers` | `[{ question, selectedIndex, correct, topicTag, difficulty }]` | `question`: `ObjectId` ref `'Question'`, `selectedIndex`: `0..3`, `correct`: `Boolean`, `topicTag`: `String`, `difficulty`: `'easy' \| 'medium' \| 'hard'` | Normalized submitted answers enriched server-side from `Question` |
+| `score` | `Number` | Required, `min: 0` | Count of correct answers |
+| `total` | `Number` | Required, `min: 1` | Total published questions in the quiz |
+| `percent` | `Number` | Required, `min: 0`, `max: 100` | Rounded percentage for display |
+| `requiredScore` | `Number` | Required, `min: 0`, `max: 100` | Mission passing threshold at attempt time |
+| `passed` | `Boolean` | Required | Computed without rounding: `score * 100 >= requiredScore * total` |
+| `createdAt` | `Date` | `timestamps: { createdAt: true, updatedAt: false }` | Used for attempt history ordering |
 
 **Indexes:**
-- `{ userId: 1, createdAt: -1 }` (recent attempts sliding window)
-- `{ userId: 1, topicTag: 1 }` (weak-topic accuracy aggregation)
-- `{ userId: 1, questionId: 1 }`
+- `{ user: 1, mission: 1, createdAt: -1 }`
 
 ---
 
@@ -435,7 +432,7 @@ The following fields can be read by clients but can NEVER be set by clients; onl
 
 ### (B) Server-only secrets (NEVER sent to a client):
 - **User:** `passwordHash`
-- **Question:** `correctAnswer` (it is revealed only as feedback AFTER that question was submitted, never before)
+- **Question:** `correctIndex` (`select: false` — never sent to clients)
 
 ---
 
@@ -448,7 +445,7 @@ The following fields can be read by clients but can NEVER be set by clients; onl
 | `User` | **Owner only** for private profile (`email`, etc.); public leaderboard fields (`username`, `xp`, `level`, `trophies`) via Arena Rankings; **admin only** for full user management | **Server only** for `xp`, `level`, `streak`, `trophies`, `role`, `isActive`; **owner only** for allowed profile edits (never `role` or `isActive` from client) |
 | `World` | Authenticated `"user"` and `"admin"` (published worlds only for `"user"`) | **Admin only** (and seed scripts) |
 | `Mission` | Authenticated `"user"` and `"admin"` (published missions only for `"user"`, subject to `UserProgress` unlock checks) | **Admin only** (and seed scripts) |
-| `Question` | Questions are NOT in mission detail; served only by the quiz endpoint (Day 13), only for unlocked quests, with `correctAnswer` removed; write is **admin only** (and seed scripts) |
+| `Question` | Questions are NOT in mission detail; served only by the quiz endpoint (Day 13), only for unlocked quests, with `correctIndex` and `explanation` excluded on `/start`; write is **admin only** (and seed scripts) |
 
 | `UserProgress` | **Owner only** (or **admin only** for support/audit) | **Server only** (updated deterministically on quiz/boss pass) |
 | `QuizAttempt` | **Owner only** (or **admin only** for support/audit) | **Server only** (append-only on quiz submission) |

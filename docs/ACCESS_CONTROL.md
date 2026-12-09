@@ -26,6 +26,7 @@
 | `/dashboard` | Hero HQ | Authenticated user (`user` / `admin`) | `ProtectedRoute` |
 | `/learning-path` | World Map | Authenticated user (`user` / `admin`) | `ProtectedRoute` |
 | `/missions/:id` | Quest Arena & Boss Battle | Authenticated user + **Unlocked Quest** | `ProtectedRoute`; server enforces unlock via `UserProgress` |
+| `/missions/:id/quiz` | Boss Battle Quiz | Authenticated user + **Unlocked Quest** | `ProtectedRoute`; server enforces unlock via `UserProgress` |
 | `/ai-assistant` | AI Guide | Authenticated user (`user` / `admin`) | `ProtectedRoute` |
 | `/theme-preview` | Design token preview (temporary) | Dev-only (`import.meta.env.DEV`) | Not mounted in production builds |
 | `/leaderboard` *(planned)* | Arena Rankings | Authenticated user (`user` / `admin`) | `ProtectedRoute` |
@@ -43,8 +44,8 @@
 | `GET /api/worlds` | List Worlds with missions and unlock status | Authenticated user (deny by default) | Implemented (Day 9) |
 | `GET /api/missions/:id` | Quest lesson & exercise (`403 QUEST_LOCKED` when locked) | Authenticated + **Unlocked Quest** (deny by default) | Implemented (Day 9) |
 | `GET /api/admin/ping` | Temporary admin guard check | **Admin only** | Temporary (Day 5; remove Day 27) |
-| `POST /api/quizzes/:missionId/start` *(planned)* | Start Boss Battle quiz | Authenticated + **Unlocked Quest** | Planned |
-| `POST /api/quizzes/:missionId/submit` *(planned)* | Submit quiz, score & award XP | Authenticated + **Unlocked Quest** (owner) | Planned |
+| `POST /api/quizzes/:missionId/start` | Start Boss Battle quiz (`403 QUEST_LOCKED`, `404 QUIZ_NOT_AVAILABLE`) | Authenticated + **Unlocked Quest** (deny by default) | Implemented (Day 13) |
+| `POST /api/quizzes/:missionId/submit` | Submit quiz, score server-side & store `QuizAttempt` | Authenticated + **Unlocked Quest** (owner, deny by default) | Implemented (Day 13) |
 | `GET /api/progress/dashboard` *(planned)* | Hero HQ analytics & stats | **Owner only** | Planned |
 | `GET /api/recommendations` *(planned)* | Personalized AI/fallback tips | **Owner only** | Planned |
 | `POST /api/ai/assist` *(planned)* | AI Guide chat, hints, mistake analysis | Authenticated user | Planned |
@@ -76,7 +77,8 @@ All error responses use `{ "success": false, "error": { "code": "<CODE>", "messa
 | `403` | `FORBIDDEN` | Authenticated active user lacks required role (e.g., `"user"` accessing `"admin"` route). |
 | `403` | `ACCOUNT_DISABLED` | `user.isActive === false` (strict check) in DB. Checked on **every** protected request and at login so a disabled account is blocked immediately even with an unexpired token. |
 | `403` | `QUEST_LOCKED` | User attempts to access a Quest or World Boss not unlocked in their `UserProgress`. |
-| `404` | `NOT_FOUND` | Unknown route, or when a user requests another user's private resource (e.g., private `QuizAttempt`, `Recommendation`, or `UserProgress` by ID). Return `404` rather than `403` to avoid leaking resource existence. |
+| `404` | `QUIZ_NOT_AVAILABLE` | Unlocked mission has no published quiz questions yet. |
+| `404` | `NOT_FOUND` | Unknown route, missing/unpublished mission, or when a user requests another user's private resource (e.g., private `QuizAttempt`, `Recommendation`, or `UserProgress` by ID). Return `404` rather than `403` to avoid leaking resource existence. |
 
 ---
 
@@ -123,7 +125,7 @@ All error responses use `{ "success": false, "error": { "code": "<CODE>", "messa
 | Login/Register UI forms & Game HUD Navbar | Day 6 | Implemented (Day 6) |
 | End-to-end Auth UI + API integration | Day 7 | Implemented (Day 7) |
 | Sequential `UserProgress` unlock (`403 QUEST_LOCKED`) & router-level `authenticate` on `/api/worlds` and `/api/missions/:id` | Day 9 | Implemented (Day 9) |
-| Server-side quiz scoring | Day 13 | Planned |
+| Server-side quiz scoring (`POST /api/quizzes/:missionId/start`, `/submit`), `correctIndex` exclusion, `QUIZ_NOT_AVAILABLE` | Day 13 | Implemented (Day 13) |
 | Ownership checks on progress, attempts, recommendations | Day 13–20 | Planned |
 | Socket.IO handshake auth, room membership, server-side duel validation | Day 21–22 | Planned |
 | Admin CRUD routes (`requireRole('admin')`) | Day 24 | Planned |

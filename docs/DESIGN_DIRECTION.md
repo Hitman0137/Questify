@@ -100,3 +100,10 @@ To ship all 18 features on schedule, build core functionality first using clean 
 
 - **Mission Detail (`QuestArena.jsx` & `MissionDetailView.jsx`):** Implemented at `/missions/:id` (plus dev-only `/dev/mission-demo` under `import.meta.env.DEV`). Displays world context, `Boss Battle` and `Completed` / `Unlocked` badges, XP reward, required score, topic tags, description, `lessonSections` (rendering `"Lesson coming soon"` when body is `"OUTLINE"`), `exercise` with horizontally scrollable read-only `<pre><code>` and a `Show hint` toggle, and a disabled `Start quiz (Coming soon)` button.
 - **Error & Gate States:** `403 QUEST_LOCKED` renders a themed `"Quest locked"` screen with zero mission content and a `Back to World Map` link; `404` / `400` render friendly notices with a `Back to World Map` link; network/unknown errors display a cause-based message with `Retry`.
+
+---
+
+## 9. Day 13 UI Decisions (Boss Battle Quiz & Result View)
+
+- **Quiz Flow (`QuizPage.jsx` & `QuizResultView.jsx`):** Implemented at `/missions/:id/quiz` (plus dev-only `/dev/quiz-demo` under `import.meta.env.DEV`), linked from `MissionDetailView`'s enabled `Start quiz` button. Renders one question per screen with a progress bar (`Question X of Y`), real `<input type="radio">` options inside `<fieldset>`/`<legend>` with `44px` touch targets, keyboard arrow/Tab navigation, and React-state-only answers.
+- **Result & Review:** Displays server-returned `score`, `percent`, `requiredScore`, pass/fail status, per-question review with `explanation` only for incorrect or unanswered items, and `Retry quiz` / `Back to Quest` / `Back to World Map` actions. Handles `403 QUEST_LOCKED`, `404 QUIZ_NOT_AVAILABLE` (`"Quiz coming soon for this quest"`), `404`/`400`, and network errors with `aria-live` status updates.

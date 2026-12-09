@@ -60,6 +60,7 @@ npm run dev
 - **Unit tests:** `npm test` (runs `node --test src/utils`)
 - **World Map (`/learning-path`):** Protected route loading `GET /api/worlds` via `worldService.js` (`WorldMap.jsx` + `WorldMapView.jsx`). A temporary dev-only fixture route `/dev/world-map-demo` is available when `import.meta.env.DEV` is true.
 - **Mission Detail (`/missions/:id`):** Protected route loading `GET /api/missions/:id` via `missionService.js` (`QuestArena.jsx` + `MissionDetailView.jsx`), handling `403 QUEST_LOCKED`, `404 NOT_FOUND`, and `400 VALIDATION_ERROR` states. Lesson bodies use plain-text markup parsed by `client/src/utils/lessonText.js` (blank-line paragraphs, `- ` bullet lists, single-backtick inline code, and fenced `` ```js `` code blocks; `"OUTLINE"` sections show `"Lesson coming soon"`). A temporary dev-only fixture route `/dev/mission-demo` is available when `import.meta.env.DEV` is true.
+- **Boss Battle Quiz (`/missions/:id/quiz`):** Protected route loading `POST /api/quizzes/:missionId/start` and submitting via `POST /api/quizzes/:missionId/submit` (`QuizPage.jsx` + `QuizResultView.jsx`), handling `403 QUEST_LOCKED`, `404 QUIZ_NOT_AVAILABLE`, `404 NOT_FOUND`, and `400 VALIDATION_ERROR`. A temporary dev-only fixture route `/dev/quiz-demo` is available when `import.meta.env.DEV` is true.
 
 ## Running the Server
 
@@ -74,6 +75,8 @@ npm run dev
 - **Server URL:** `http://localhost:5000/`
 - **Health check:** `GET http://localhost:5000/api/health`
 - **Curriculum seed:** Run `npm --prefix server run seed:curriculum` (or `-- --dry-run` to validate) to upsert and update World/Mission `lessonSections` and `exercise` fields in MongoDB without deleting existing records.
+- **Quiz seed:** Run `npm --prefix server run seed:quizzes` (or `node server/scripts/seedQuizzes.js --dry-run` to validate) to upsert World 1 quiz questions by `{ mission, key }` after curriculum is seeded.
+- **Day 13 smoke test:** With the server running and both seeds applied, run `powershell -ExecutionPolicy Bypass -File server/scripts/smoke-day13.ps1`.
 - **JWT Env Variables:** `JWT_SECRET` (required, minimum 32 characters), `JWT_EXPIRES_IN` (optional, defaults to `2h`)
 - **Auth Header:** Send `Authorization: Bearer <token>` on protected `/api/*` requests
 
@@ -85,6 +88,8 @@ npm run dev
 - `GET /api/auth/me` — Protected (`authenticate`); returns the active DB user
 - `GET /api/worlds` — Protected (`authenticate`); returns `{ worlds, finalProjectUnlocked, nextMissionId }` for all published worlds with missions and unlock status
 - `GET /api/missions/:id` — Protected (`authenticate`); returns mission with lesson sections, exercise, and unlock status (`403 QUEST_LOCKED` when locked)
+- `POST /api/quizzes/:missionId/start` — Protected (`authenticate`); returns published quiz questions without `correctIndex` or `explanation` (`403 QUEST_LOCKED` when locked, `404 QUIZ_NOT_AVAILABLE` when unpopulated)
+- `POST /api/quizzes/:missionId/submit` — Protected (`authenticate`); validates and scores answers server-side, stores a `QuizAttempt`, and returns score, pass status, and explanations for incorrect/unanswered questions
 - `GET /api/admin/ping` — Protected (`authenticate` + `requireRole("admin")`); temporary Day 5 guard check (to be removed on Day 27)
 
 ### Client Auth Flow (Login & Register)
