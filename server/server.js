@@ -11,6 +11,7 @@ import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import worldRoutes from './routes/worldRoutes.js';
 import missionRoutes from './routes/missionRoutes.js';
+import quizRoutes from './routes/quizRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -49,6 +50,7 @@ app.use('/api/auth', authRoutes);
 app.get('/api/auth/me', authenticate, getMe);
 app.use('/api/worlds', authenticate, worldRoutes);
 app.use('/api/missions', authenticate, missionRoutes);
+app.use('/api/quizzes', authenticate, quizRoutes);
 
 // Admin routes (require admin role)
 app.use('/api/admin', authenticate, requireRole('admin'), adminRoutes);

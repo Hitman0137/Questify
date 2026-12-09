@@ -1,8 +1,7 @@
 import mongoose from 'mongoose';
 import Mission from '../models/Mission.js';
-import World from '../models/World.js';
 import UserProgress from '../models/UserProgress.js';
-import { computeUnlockState } from '../utils/unlock.js';
+import { loadUserUnlockState } from '../utils/missionAccess.js';
 
 /**
  * GET /api/missions/:id
@@ -37,27 +36,12 @@ export async function getMission(req, res, next) {
       });
     }
 
-    const [worlds, allMissions, completedProgress, missionProgress] = await Promise.all([
-      World.find({ isPublished: true })
-        .select('_id slug name order isPublished')
-        .sort({ order: 1 })
-        .lean(),
-      Mission.find({ isPublished: true })
-        .select('_id world order isPublished')
-        .lean(),
-      UserProgress.find({ user: userId, status: 'completed' })
-        .select('mission')
-        .lean(),
+    const [{ worlds, unlockState }, missionProgress] = await Promise.all([
+      loadUserUnlockState(userId),
       UserProgress.findOne({ user: userId, mission: mission._id })
         .select('status completedAt')
         .lean(),
     ]);
-
-    const unlockState = computeUnlockState({
-      worlds,
-      missions: allMissions,
-      completedMissionIds: completedProgress.map((p) => String(p.mission)),
-    });
 
     if (!unlockState.isMissionUnlocked(mission._id)) {
       return res.status(403).json({
