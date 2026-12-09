@@ -9,6 +9,7 @@
     "dev": "node --watch server.js",
     "check:models": "node scripts/check-models.js",
     "seed:curriculum": "node scripts/seedCurriculum.js",
+    "seed:quizzes": "node scripts/seedQuizzes.js",
     "test": "node --test"
   },
   "dependencies": {

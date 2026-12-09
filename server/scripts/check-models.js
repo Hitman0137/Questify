@@ -31,6 +31,12 @@ try {
   Models.UserProgress = (await import('../models/UserProgress.js')).default;
   console.log('✓ UserProgress model loaded');
 
+  Models.Question = (await import('../models/Question.js')).default;
+  console.log('✓ Question model loaded');
+
+  Models.QuizAttempt = (await import('../models/QuizAttempt.js')).default;
+  console.log('✓ QuizAttempt model loaded');
+
   // Verify models are valid Mongoose models
   for (const [name, Model] of Object.entries(Models)) {
     if (!Model || typeof Model !== 'function') {

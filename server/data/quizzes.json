@@ -1,0 +1,656 @@
+{
+  "variables-data-types": [
+    {
+      "key": "vdt-1",
+      "order": 1,
+      "kind": "mcq",
+      "topicTag": "var-let-const",
+      "prompt": "Which keyword should you use by default when declaring a variable whose binding will not be reassigned?",
+      "options": [
+        "`var`",
+        "`let`",
+        "`const`",
+        "`static`"
+      ],
+      "correctIndex": 2,
+      "explanation": "`const` prevents reassignment of the variable binding, making code easier to reason about. Use `let` only when you expect to reassign the variable later.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "vdt-2",
+      "order": 2,
+      "kind": "predict-output",
+      "topicTag": "primitive-types",
+      "prompt": "What does the following code log to the console?\n\n```js\nlet score = 42;\nscore = score + 8;\nconsole.log(score);\n```",
+      "options": [
+        "50",
+        "42",
+        "428",
+        "undefined"
+      ],
+      "correctIndex": 0,
+      "explanation": "Because `score` is declared with `let`, it can be reassigned. Adding `8` to the number `42` produces `50`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "vdt-3",
+      "order": 3,
+      "kind": "mcq",
+      "topicTag": "undefined-vs-null",
+      "prompt": "What is the difference between `undefined` and `null` in JavaScript?",
+      "options": [
+        "`undefined` is only for numbers, while `null` is only for strings",
+        "`null` causes a syntax error when assigned to a variable",
+        "They are identical keywords that behave the same in every situation",
+        "`undefined` means a variable has not been assigned a value, while `null` represents an intentional empty value"
+      ],
+      "correctIndex": 3,
+      "explanation": "JavaScript automatically gives uninitialized variables the value `undefined`, whereas developers explicitly assign `null` to indicate an intentional absence of a value.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "vdt-4",
+      "order": 4,
+      "kind": "predict-output",
+      "topicTag": "typeof-operator",
+      "prompt": "What does this code print?\n\n```js\nconst isReady = false;\nconsole.log(typeof isReady);\n```",
+      "options": [
+        "false",
+        "boolean",
+        "string",
+        "object"
+      ],
+      "correctIndex": 1,
+      "explanation": "The `typeof` operator returns a string naming the value type. Since `isReady` holds `false`, `typeof isReady` evaluates to `\"boolean\"`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "vdt-5",
+      "order": 5,
+      "kind": "predict-output",
+      "topicTag": "typeof-operator",
+      "prompt": "What is the output of this snippet?\n\n```js\nconst emptySlot = null;\nconsole.log(typeof emptySlot);\n```",
+      "options": [
+        "null",
+        "undefined",
+        "object",
+        "empty"
+      ],
+      "correctIndex": 2,
+      "explanation": "Due to a historic quirk in JavaScript, `typeof null` returns `\"object\"` even though `null` is a primitive value.",
+      "difficulty": "hard"
+    }
+  ],
+  "operators": [
+    {
+      "key": "ops-1",
+      "order": 1,
+      "kind": "predict-output",
+      "topicTag": "arithmetic-operators",
+      "prompt": "What does the remainder operator (`%`) produce in this snippet?\n\n```js\nconsole.log(17 % 5);\n```",
+      "options": [
+        "3",
+        "2",
+        "3.4",
+        "12"
+      ],
+      "correctIndex": 1,
+      "explanation": "`17` divided by `5` gives `3` with a remainder of `2`. The `%` operator returns that remainder.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "ops-2",
+      "order": 2,
+      "kind": "predict-output",
+      "topicTag": "assignment-operators",
+      "prompt": "What value is logged after the compound assignment?\n\n```js\nlet coins = 10;\ncoins *= 3;\ncoins -= 4;\nconsole.log(coins);\n```",
+      "options": [
+        "20",
+        "18",
+        "30",
+        "26"
+      ],
+      "correctIndex": 3,
+      "explanation": "`coins *= 3` multiplies `10` by `3` to get `30`, and `coins -= 4` subtracts `4` to leave `26`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "ops-3",
+      "order": 3,
+      "kind": "mcq",
+      "topicTag": "strict-equality",
+      "prompt": "Why is `===` preferred over `==` in modern JavaScript?",
+      "options": [
+        "`===` checks both value and type without performing implicit type coercion",
+        "`==` only works with numbers and cannot compare strings",
+        "`===` automatically converts strings to numbers before comparing",
+        "`==` throws a TypeError when comparing two different values"
+      ],
+      "correctIndex": 0,
+      "explanation": "Strict equality (`===`) requires both operands to have the same type and value, avoiding surprising conversions like `0 == \"\"` evaluating to `true`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "ops-4",
+      "order": 4,
+      "kind": "predict-output",
+      "topicTag": "logical-operators",
+      "prompt": "What does this logical expression log?\n\n```js\nconst hasKey = true;\nconst isLocked = false;\nconsole.log(hasKey && !isLocked);\n```",
+      "options": [
+        "false",
+        "undefined",
+        "true",
+        "null"
+      ],
+      "correctIndex": 2,
+      "explanation": "`!isLocked` flips `false` to `true`. Since both `hasKey` and `!isLocked` are `true`, `&&` evaluates to `true`.",
+      "difficulty": "hard"
+    },
+    {
+      "key": "ops-5",
+      "order": 5,
+      "kind": "predict-output",
+      "topicTag": "strict-equality",
+      "prompt": "What does this comparison output?\n\n```js\nconsole.log(\"5\" === 5);\n```",
+      "options": [
+        "false",
+        "true",
+        "NaN",
+        "5"
+      ],
+      "correctIndex": 0,
+      "explanation": "The left operand is a `string` (`\"5\"`) and the right operand is a `number` (`5`). Because their types differ, `===` returns `false`.",
+      "difficulty": "medium"
+    }
+  ],
+  "conditionals": [
+    {
+      "key": "cond-1",
+      "order": 1,
+      "kind": "predict-output",
+      "topicTag": "conditionals",
+      "prompt": "Which branch runs and what is logged?\n\n```js\nconst hp = 35;\nif (hp >= 50) {\n  console.log(\"steady\");\n} else if (hp >= 20) {\n  console.log(\"caution\");\n} else {\n  console.log(\"critical\");\n}\n```",
+      "options": [
+        "steady",
+        "critical",
+        "undefined",
+        "caution"
+      ],
+      "correctIndex": 3,
+      "explanation": "`35 >= 50` is `false`, so JavaScript checks `35 >= 20`, which is `true`, and logs `\"caution\"`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "cond-2",
+      "order": 2,
+      "kind": "mcq",
+      "topicTag": "truthy-falsy",
+      "prompt": "Which of the following values is **truthy** in JavaScript?",
+      "options": [
+        "`\"0\"` (non-empty string)",
+        "`0` (number zero)",
+        "`\"\"` (empty string)",
+        "`NaN`"
+      ],
+      "correctIndex": 0,
+      "explanation": "Only `false`, `0`, `-0`, `0n`, `\"\"`, `null`, `undefined`, and `NaN` are falsy. Any non-empty string, including `\"0\"`, is truthy.",
+      "difficulty": "hard"
+    },
+    {
+      "key": "cond-3",
+      "order": 3,
+      "kind": "predict-output",
+      "topicTag": "ternary-operator",
+      "prompt": "What does this ternary expression log?\n\n```js\nconst level = 4;\nconst rank = level >= 5 ? \"Veteran\" : \"Rookie\";\nconsole.log(rank);\n```",
+      "options": [
+        "Veteran",
+        "true",
+        "Rookie",
+        "4"
+      ],
+      "correctIndex": 2,
+      "explanation": "Since `4 >= 5` is `false`, the ternary operator evaluates and returns the expression after `:`, which is `\"Rookie\"`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "cond-4",
+      "order": 4,
+      "kind": "predict-output",
+      "topicTag": "switch-statement",
+      "prompt": "What is printed by this `switch` statement?\n\n```js\nconst lane = 2;\nswitch (lane) {\n  case 1:\n    console.log(\"left\");\n    break;\n  case 2:\n    console.log(\"center\");\n    break;\n  default:\n    console.log(\"right\");\n}\n```",
+      "options": [
+        "left",
+        "center",
+        "right",
+        "center\nright"
+      ],
+      "correctIndex": 1,
+      "explanation": "`lane` matches `case 2`, logs `\"center\"`, and then `break` exits the `switch` block so `default` does not run.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "cond-5",
+      "order": 5,
+      "kind": "mcq",
+      "topicTag": "switch-statement",
+      "prompt": "What happens in a `switch` statement if you omit `break` at the end of a matching `case`?",
+      "options": [
+        "JavaScript throws a SyntaxError",
+        "The `switch` automatically exits after the matching `case`",
+        "The `default` case is skipped even if no other case matches",
+        "Execution falls through into the next `case` block until a `break` or the end of the `switch`"
+      ],
+      "correctIndex": 3,
+      "explanation": "Without `break`, `switch` execution continues into subsequent `case` or `default` blocks�a behavior known as fall-through.",
+      "difficulty": "medium"
+    }
+  ],
+  "loops": [
+    {
+      "key": "loop-1",
+      "order": 1,
+      "kind": "predict-output",
+      "topicTag": "for-loop",
+      "prompt": "What is logged after this `for` loop finishes?\n\n```js\nlet sum = 0;\nfor (let i = 1; i <= 4; i += 1) {\n  sum += i;\n}\nconsole.log(sum);\n```",
+      "options": [
+        "4",
+        "6",
+        "10",
+        "15"
+      ],
+      "correctIndex": 2,
+      "explanation": "The loop adds `1 + 2 + 3 + 4`, which equals `10`. It stops once `i` becomes `5`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "loop-2",
+      "order": 2,
+      "kind": "predict-output",
+      "topicTag": "while-loop",
+      "prompt": "What does this `while` loop print?\n\n```js\nlet count = 3;\nlet out = \"\";\nwhile (count > 0) {\n  out += count;\n  count -= 1;\n}\nconsole.log(out);\n```",
+      "options": [
+        "3210",
+        "321",
+        "123",
+        "0"
+      ],
+      "correctIndex": 1,
+      "explanation": "The loop runs while `count > 0`, appending `3`, `2`, and `1`. When `count` reaches `0`, the condition is false and the loop stops.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "loop-3",
+      "order": 3,
+      "kind": "predict-output",
+      "topicTag": "loop-control",
+      "prompt": "What does `continue` cause this loop to log?\n\n```js\nlet text = \"\";\nfor (let i = 1; i <= 4; i += 1) {\n  if (i === 2) continue;\n  text += i;\n}\nconsole.log(text);\n```",
+      "options": [
+        "134",
+        "1",
+        "1234",
+        "2"
+      ],
+      "correctIndex": 0,
+      "explanation": "`continue` skips only the current iteration when `i === 2`, so `1`, `3`, and `4` are appended to `text`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "loop-4",
+      "order": 4,
+      "kind": "predict-output",
+      "topicTag": "nested-loops",
+      "prompt": "How many times does `hits` increment in these nested loops?\n\n```js\nlet hits = 0;\nfor (let r = 0; r < 2; r += 1) {\n  for (let c = 0; c < 3; c += 1) {\n    hits += 1;\n  }\n}\nconsole.log(hits);\n```",
+      "options": [
+        "2",
+        "3",
+        "5",
+        "6"
+      ],
+      "correctIndex": 3,
+      "explanation": "The outer loop runs `2` times, and for each outer iteration the inner loop runs `3` times, giving `2 * 3 = 6` total increments.",
+      "difficulty": "hard"
+    },
+    {
+      "key": "loop-5",
+      "order": 5,
+      "kind": "mcq",
+      "topicTag": "loop-control",
+      "prompt": "How does `break` differ from `continue` inside a loop?",
+      "options": [
+        "`break` restarts the loop from `i = 0`, while `continue` pauses for one second",
+        "`break` exits the entire loop immediately, while `continue` skips only the rest of the current iteration",
+        "`break` only works in `while` loops, while `continue` only works in `for` loops",
+        "They do the exact same thing when placed inside an `if` statement"
+      ],
+      "correctIndex": 1,
+      "explanation": "`break` terminates the enclosing loop completely, whereas `continue` jumps straight to the next iteration of the loop.",
+      "difficulty": "medium"
+    }
+  ],
+  "strings": [
+    {
+      "key": "str-1",
+      "order": 1,
+      "kind": "predict-output",
+      "topicTag": "template-literals",
+      "prompt": "What does this template literal log?\n\n```js\nconst hero = \"Kai\";\nconst lv = 3;\nconsole.log(`${hero} is Lv ${lv + 1}`);\n```",
+      "options": [
+        "Kai is Lv 4",
+        "Kai is Lv 31",
+        "${hero} is Lv ${lv + 1}",
+        "Kai is Lv 3 + 1"
+      ],
+      "correctIndex": 0,
+      "explanation": "Template literals enclosed in backticks evaluate `${...}` expressions, so `lv + 1` becomes `4`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "str-2",
+      "order": 2,
+      "kind": "predict-output",
+      "topicTag": "string-methods",
+      "prompt": "What is printed after calling `.trim()` and `.toUpperCase()`?\n\n```js\nconst tag = \"  js  \";\nconsole.log(tag.trim().toUpperCase());\n```",
+      "options": [
+        "js",
+        "Tag",
+        "JS",
+        "undefined"
+      ],
+      "correctIndex": 2,
+      "explanation": "`.trim()` removes leading and trailing whitespace, and `.toUpperCase()` converts the remaining characters to `\"JS\"`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "str-3",
+      "order": 3,
+      "kind": "predict-output",
+      "topicTag": "string-slicing",
+      "prompt": "What does `.slice(1, 4)` return here?\n\n```js\nconst word = \"QUEST\";\nconsole.log(word.slice(1, 4));\n```",
+      "options": [
+        "QUES",
+        "QUE",
+        "UEST",
+        "UES"
+      ],
+      "correctIndex": 3,
+      "explanation": "`.slice(1, 4)` starts at index `1` (`\"U\"`) and stops before index `4` (`\"T\"`), returning `\"UES\"`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "str-4",
+      "order": 4,
+      "kind": "mcq",
+      "topicTag": "string-immutability",
+      "prompt": "What does it mean that JavaScript strings are **immutable**?",
+      "options": [
+        "You cannot reassign a variable that holds a string",
+        "Existing string characters cannot be changed in place; string methods return a new string",
+        "Strings can only be created with single quotes",
+        "Strings cannot be concatenated with `+`"
+      ],
+      "correctIndex": 1,
+      "explanation": "String values cannot be modified in place. Methods like `.toUpperCase()` or `.replace()` leave the original string untouched and return a new string.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "str-5",
+      "order": 5,
+      "kind": "predict-output",
+      "topicTag": "string-immutability",
+      "prompt": "What is logged to the console?\n\n```js\nconst title = \"code\";\ntitle.toUpperCase();\nconsole.log(title);\n```",
+      "options": [
+        "CODE",
+        "Code",
+        "code",
+        "undefined"
+      ],
+      "correctIndex": 2,
+      "explanation": "Because strings are immutable and the return value of `title.toUpperCase()` is not saved, `title` remains `\"code\"`.",
+      "difficulty": "hard"
+    }
+  ],
+  "type-conversion-math": [
+    {
+      "key": "tcm-1",
+      "order": 1,
+      "kind": "predict-output",
+      "topicTag": "type-coercion",
+      "prompt": "What does `+` do when one operand is a string and the other is a number?\n\n```js\nconsole.log(\"4\" + 2);\n```",
+      "options": [
+        "6",
+        "42",
+        "NaN",
+        "2"
+      ],
+      "correctIndex": 1,
+      "explanation": "With `+`, if either operand is a string, JavaScript coerces the number `2` to `\"2\"` and concatenates them into `\"42\"`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "tcm-2",
+      "order": 2,
+      "kind": "predict-output",
+      "topicTag": "explicit-conversion",
+      "prompt": "What does `Number(\"25\")` + `5` log?\n\n```js\nconsole.log(Number(\"25\") + 5);\n```",
+      "options": [
+        "30",
+        "255",
+        "NaN",
+        "25"
+      ],
+      "correctIndex": 0,
+      "explanation": "`Number(\"25\")` explicitly converts the string `\"25\"` into the number `25`, so `25 + 5` evaluates to `30`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "tcm-3",
+      "order": 3,
+      "kind": "mcq",
+      "topicTag": "nan-handling",
+      "prompt": "Which check reliably tests whether a value is `NaN` without coercing strings to numbers first?",
+      "options": [
+        "`value === NaN`",
+        "`typeof value === \"NaN\"`",
+        "`value == NaN`",
+        "`Number.isNaN(value)`"
+      ],
+      "correctIndex": 3,
+      "explanation": "`NaN` is never equal to itself (`NaN === NaN` is `false`), and `Number.isNaN(value)` returns `true` only when `value` is actually `NaN`.",
+      "difficulty": "hard"
+    },
+    {
+      "key": "tcm-4",
+      "order": 4,
+      "kind": "predict-output",
+      "topicTag": "math-object",
+      "prompt": "What does `Math.floor(4.9)` log?\n\n```js\nconsole.log(Math.floor(4.9));\n```",
+      "options": [
+        "5",
+        "4.9",
+        "4",
+        "4.5"
+      ],
+      "correctIndex": 2,
+      "explanation": "`Math.floor` always rounds down to the nearest integer less than or equal to the given number, so `4.9` becomes `4`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "tcm-5",
+      "order": 5,
+      "kind": "predict-output",
+      "topicTag": "math-object",
+      "prompt": "What is logged by `Math.max` here?\n\n```js\nconsole.log(Math.max(12, 4, 29, 8));\n```",
+      "options": [
+        "4",
+        "29",
+        "12",
+        "53"
+      ],
+      "correctIndex": 1,
+      "explanation": "`Math.max` returns the largest of the numeric arguments passed to it, which is `29`.",
+      "difficulty": "easy"
+    }
+  ],
+  "foundations-boss": [
+    {
+      "key": "boss1-1",
+      "order": 1,
+      "kind": "mcq",
+      "topicTag": "var-let-const",
+      "prompt": "What happens if you try to reassign a variable declared with `const`?",
+      "options": [
+        "The variable silently keeps its old value",
+        "JavaScript converts it into a `let` variable",
+        "JavaScript throws a `TypeError` at runtime",
+        "The value becomes `undefined`"
+      ],
+      "correctIndex": 2,
+      "explanation": "A `const` binding cannot be reassigned after initialization; attempting to assign a new value throws a `TypeError`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "boss1-2",
+      "order": 2,
+      "kind": "predict-output",
+      "topicTag": "logical-operators",
+      "prompt": "What does this logical OR expression log?\n\n```js\nconst input = \"\";\nconst label = input || \"Guest\";\nconsole.log(label);\n```",
+      "options": [
+        "Guest",
+        "\"\"",
+        "false",
+        "undefined"
+      ],
+      "correctIndex": 0,
+      "explanation": "The empty string `\"\"` is falsy, so `||` short-circuits to its right-hand operand, `\"Guest\"`.",
+      "difficulty": "hard"
+    },
+    {
+      "key": "boss1-3",
+      "order": 3,
+      "kind": "predict-output",
+      "topicTag": "ternary-operator",
+      "prompt": "What is printed by this conditional expression?\n\n```js\nconst mana = 12;\nconst spell = mana >= 15 ? \"Fireball\" : \"Spark\";\nconsole.log(spell);\n```",
+      "options": [
+        "Fireball",
+        "12",
+        "true",
+        "Spark"
+      ],
+      "correctIndex": 3,
+      "explanation": "Because `12 >= 15` is `false`, the ternary evaluates the fallback branch `\"Spark\"`.",
+      "difficulty": "easy"
+    },
+    {
+      "key": "boss1-4",
+      "order": 4,
+      "kind": "predict-output",
+      "topicTag": "for-loop",
+      "prompt": "What does this `for` loop log?\n\n```js\nlet total = 0;\nfor (let i = 2; i <= 6; i += 2) {\n  total += i;\n}\nconsole.log(total);\n```",
+      "options": [
+        "6",
+        "12",
+        "10",
+        "20"
+      ],
+      "correctIndex": 1,
+      "explanation": "The loop steps by `2`, adding `2 + 4 + 6`, which equals `12`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "boss1-5",
+      "order": 5,
+      "kind": "predict-output",
+      "topicTag": "string-slicing",
+      "prompt": "What does `.slice(0, 3)` output here?\n\n```js\nconst code = \"ARCADE\";\nconsole.log(code.slice(0, 3));\n```",
+      "options": [
+        "ARC",
+        "ARCA",
+        "RCA",
+        "ADE"
+      ],
+      "correctIndex": 0,
+      "explanation": "`.slice(0, 3)` extracts characters from index `0` up to, but not including, index `3`, giving `\"ARC\"`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "boss1-6",
+      "order": 6,
+      "kind": "predict-output",
+      "topicTag": "type-coercion",
+      "prompt": "What does `-` do when subtracting a numeric string from a number?\n\n```js\nconsole.log(\"10\" - 3);\n```",
+      "options": [
+        "103",
+        "NaN",
+        "13",
+        "7"
+      ],
+      "correctIndex": 3,
+      "explanation": "Unlike `+`, the `-` operator only performs numeric subtraction, so JavaScript coerces `\"10\"` to `10` and computes `10 - 3 = 7`.",
+      "difficulty": "hard"
+    },
+    {
+      "key": "boss1-7",
+      "order": 7,
+      "kind": "mcq",
+      "topicTag": "undefined-vs-null",
+      "prompt": "What value does a declared `let` variable hold before any value is assigned to it?",
+      "options": [
+        "`null`",
+        "`0`",
+        "`undefined`",
+        "`false`"
+      ],
+      "correctIndex": 2,
+      "explanation": "A `let` declaration without an initializer is automatically initialized to `undefined`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "boss1-8",
+      "order": 8,
+      "kind": "predict-output",
+      "topicTag": "strict-equality",
+      "prompt": "What is logged by comparing `0` and `false` with `===`?\n\n```js\nconsole.log(0 === false);\n```",
+      "options": [
+        "true",
+        "false",
+        "0",
+        "undefined"
+      ],
+      "correctIndex": 1,
+      "explanation": "`0` is a `number` and `false` is a `boolean`. Strict equality (`===`) does not coerce types, so it returns `false`.",
+      "difficulty": "medium"
+    },
+    {
+      "key": "boss1-9",
+      "order": 9,
+      "kind": "predict-output",
+      "topicTag": "while-loop",
+      "prompt": "What does this `while` loop print?\n\n```js\nlet n = 1;\nwhile (n < 8) {\n  n *= 2;\n}\nconsole.log(n);\n```",
+      "options": [
+        "8",
+        "4",
+        "16",
+        "7"
+      ],
+      "correctIndex": 0,
+      "explanation": "`n` doubles from `1` to `2`, `4`, and `8`. Once `n` is `8`, `n < 8` is `false` and the loop exits.",
+      "difficulty": "hard"
+    },
+    {
+      "key": "boss1-10",
+      "order": 10,
+      "kind": "predict-output",
+      "topicTag": "math-object",
+      "prompt": "What does `Math.round(3.6)` log?\n\n```js\nconsole.log(Math.round(3.6));\n```",
+      "options": [
+        "3",
+        "3.6",
+        "3.5",
+        "4"
+      ],
+      "correctIndex": 3,
+      "explanation": "`Math.round` rounds to the nearest integer, so `3.6` rounds up to `4`.",
+      "difficulty": "easy"
+    }
+  ]
+}
