@@ -67,26 +67,30 @@
       ],
       "lessonSections": [
         {
-          "heading": "DECLARE BINDINGS",
-          "body": "OUTLINE"
+          "heading": "Briefing",
+          "body": "Welcome to the Memory Vaults! Every hero needs labeled vaults to store coins, health points, and gear. In JavaScript, variables are named vaults that hold values in memory so your code can read and update them as your quest unfolds."
         },
         {
-          "heading": "PRIMITIVE TYPES",
-          "body": "OUTLINE"
+          "heading": "let, const, and var",
+          "body": "Modern JavaScript gives you `const` and `let` to declare variables. Use `const` by default for values that should never be reassigned, and use `let` when a value needs to change later. Avoid `var` in new code because it ignores block scope and can cause subtle bugs.\n\n```js\nconst heroName = \"Aria\";\nlet hp = 100;\nhp = 85;\nconsole.log(heroName, hp); // Aria 85\n```\n\nReassigning a `const` variable throws an error:\n\n```js\n// throws\nconst maxHp = 100;\nmaxHp = 120;\n```"
         },
         {
-          "heading": "UNDEFINED VS NULL",
-          "body": "OUTLINE"
+          "heading": "Primitive Types, undefined vs null, and typeof",
+          "body": "JavaScript has seven primitive types, and five appear in almost every script:\n\n- `string` for text such as `\"Aria\"`\n- `number` for integers and decimals such as `42` or `3.5`\n- `boolean` for `true` or `false`\n- `undefined` when a `let` variable is declared without a value\n- `null` when you intentionally clear a vault to mean \"empty on purpose\"\n\nUse the `typeof` operator to inspect a value's type at runtime. One famous quirk: `typeof null` returns `\"object\"`, so check `value === null` directly when needed.\n\n```js\nlet questBadge;\nconst emptySlot = null;\nconsole.log(typeof \"Aria\"); // string\nconsole.log(typeof 42); // number\nconsole.log(typeof questBadge); // undefined\nconsole.log(emptySlot); // null\n```"
         },
         {
-          "heading": "TYPEOF OPERATOR",
-          "body": "OUTLINE"
+          "heading": "Common Mistakes",
+          "body": "- Using `let` everywhere when `const` protects values that should stay fixed.\n- Confusing `undefined` (not assigned yet) with `null` (deliberately empty).\n- Forgetting quotes around string values, which makes JavaScript look for a variable name instead.\n- Relying on `typeof null` expecting `\"null\"` instead of `\"object\"`."
+        },
+        {
+          "heading": "Try It",
+          "body": "Open your editor and declare a `const` for your hero name, a `let` for your starting level, and log `typeof` for each variable to see how JavaScript labels them."
         }
       ],
       "exercise": {
-        "prompt": "Declare a constant heroName set to Nova, a mutable heroLevel set to 1, and a boolean isOnline set to true",
-        "starterCode": "// Your code here",
-        "hint": "Use const for unchanging values, let for mutable ones"
+        "prompt": "Create a hero profile in Memory Vaults: declare a constant `heroClass` set to `\"Rogue\"`, a mutable `gold` starting at `50`, and an unassigned `activeBuff` variable. Add `25` to `gold` and log `heroClass`, `gold`, and `typeof activeBuff` to the console. Expected output: `Rogue 75 undefined`.",
+        "starterCode": "// TODO: declare heroClass using const\n// TODO: declare gold using let starting at 50, then add 25\n// TODO: declare activeBuff without assigning a value\n// TODO: log heroClass, gold, and typeof activeBuff\n",
+        "hint": "Use `const` for values that stay fixed, `let` for `gold` and `activeBuff`, and `typeof activeBuff` in `console.log(...)`."
       }
     },
     {
@@ -107,26 +111,30 @@
       ],
       "lessonSections": [
         {
-          "heading": "ARITHMETIC OPERATORS",
-          "body": "OUTLINE"
+          "heading": "Briefing",
+          "body": "Ahead lie the Logic Gates! To pass through, your hero must calculate damage, update scores, and verify lock conditions. Operators are the symbols that combine and compare values inside JavaScript expressions."
         },
         {
-          "heading": "ASSIGNMENT OPERATORS",
-          "body": "OUTLINE"
+          "heading": "Arithmetic and Assignment Operators",
+          "body": "Arithmetic operators perform math (`+`, `-`, `*`, `/`, `%` for remainder, and `**` for exponent). Assignment operators store and update values in a single step: `+=`, `-=`, `*=`, and `/=`.\n\n```js\nlet xp = 40;\nxp += 25;\nconst remainder = 17 % 5;\nconsole.log(xp, remainder); // 65 2\n```"
         },
         {
-          "heading": "STRICT EQUALITY",
-          "body": "OUTLINE"
+          "heading": "Strict Equality and Logical Operators",
+          "body": "Always compare values with strict equality (`===`) and strict inequality (`!==`). Unlike `==`, strict equality checks both value and type without hidden conversions.\n\nLogical operators combine boolean checks:\n\n- `&&` (AND) is `true` only when both sides are `true`\n- `||` (OR) is `true` when at least one side is `true`\n- `!` (NOT) flips `true` to `false` and `false` to `true`\n\n```js\nconst hasKey = true;\nconst level = 3;\nconsole.log(5 === \"5\"); // false\nconsole.log(hasKey && level >= 3); // true\nconsole.log(!hasKey || level > 10); // false\n```"
         },
         {
-          "heading": "LOGICAL OPERATORS",
-          "body": "OUTLINE"
+          "heading": "Common Mistakes",
+          "body": "- Using `=` (assignment) instead of `===` (comparison) when checking a condition.\n- Using loose `==`, which treats `0 == false` and `\"5\" == 5` as equal.\n- Writing `x += 1` on a `const` variable, which fails because `const` cannot be reassigned."
+        },
+        {
+          "heading": "Try It",
+          "body": "Test `===` vs `!==` with a number and a string in your editor, then combine two checks with `&&` and `||` to see what each expression returns."
         }
       ],
       "exercise": {
-        "prompt": "Given xp = 80, multiplier = 2, hasPass = true: add 40 to xp using +=, compute xp % 50, and write a boolean expression canEnter",
-        "starterCode": "// Your code here",
-        "hint": "Use += for addition, % for modulo, && for logical AND"
+        "prompt": "Power up the Logic Gate: start with `let energy = 30`, add `20` using `+=`, and set `const hasPass = true`. Compute `const gateOpen = energy >= 50 && hasPass === true` and log `energy` and `gateOpen`. Expected output: `50 true`.",
+        "starterCode": "// TODO: declare energy with let = 30 and add 20 using +=\n// TODO: declare hasPass = true\n// TODO: compute gateOpen using >= and === and &&\n// TODO: log energy and gateOpen\n",
+        "hint": "Use `energy += 20;` to update `energy`, then combine `energy >= 50` and `hasPass === true` with `&&`."
       }
     },
     {
@@ -147,26 +155,30 @@
       ],
       "lessonSections": [
         {
-          "heading": "IF/ELSE CHAIN",
-          "body": "OUTLINE"
+          "heading": "Briefing",
+          "body": "You have reached the Forks in the Neon Road. At each junction, your code must inspect the hero's state and choose a single path to follow. Conditionals let your program make decisions at runtime."
         },
         {
-          "heading": "TRUTHY/FALSY VALUES",
-          "body": "OUTLINE"
+          "heading": "if / else and Truthy vs Falsy",
+          "body": "An `if` / `else if` / `else` chain runs the first branch whose condition is truthy. In JavaScript, the common falsy values are `false`, `0`, `\"\"`, `null`, `undefined`, and `NaN` (also `-0` and `0n`, which beginners rarely meet). Everything else (including `\"0\"` and `[]`) is truthy.\n\n```js\nconst hp = 25;\nif (hp > 50) {\n  console.log(\"Charge ahead\");\n} else if (hp > 0) {\n  console.log(\"Use a potion\"); // Use a potion\n} else {\n  console.log(\"Retreat\");\n}\n```"
         },
         {
-          "heading": "TERNARY OPERATOR",
-          "body": "OUTLINE"
+          "heading": "Ternary Operator and switch Statement",
+          "body": "For a compact two-way choice, use the ternary operator (`condition ? whenTrue : whenFalse`). When matching one value against several exact cases, a `switch` statement keeps the branches tidy. Always include `break` so execution does not fall through into the next `case`.\n\n```js\nconst shield = 0;\nconst status = shield ? \"Protected\" : \"Exposed\";\nconsole.log(status); // Exposed\n\nconst lane = \"north\";\nswitch (lane) {\n  case \"north\":\n    console.log(\"Ice Cavern\"); // Ice Cavern\n    break;\n  default:\n    console.log(\"Unknown path\");\n}\n```"
         },
         {
-          "heading": "SWITCH STATEMENT",
-          "body": "OUTLINE"
+          "heading": "Common Mistakes",
+          "body": "- Forgetting `break` inside a `switch` case, causing the next case to run unexpectedly.\n- Writing an assignment `if (x = 1)` instead of a comparison `if (x === 1)`.\n- Assuming `\"false\"` (a non-empty string) is falsy when it is actually truthy."
+        },
+        {
+          "heading": "Try It",
+          "body": "Write an `if / else` check for a score, then rewrite a simple two-branch message using a ternary expression."
         }
       ],
       "exercise": {
-        "prompt": "Write a conditional block for score (0-100) and hasBonus (boolean) that returns Rank S, Pass, or Retry",
-        "starterCode": "// Your code here",
-        "hint": "Check score >= 90 && hasBonus first, then score >= 60"
+        "prompt": "Navigate the Neon Road: given `const score = 72`, use an `if / else if / else` statement to set `let rank` to `\"S\"` if `score >= 90`, `\"A\"` if `score >= 70`, or `\"B\"` otherwise. Also compute `const passed = score >= 60 ? \"Pass\" : \"Retry\"` using a ternary operator, and log `rank` and `passed`. Expected output: `A Pass`.",
+        "starterCode": "const score = 72;\nlet rank;\n// TODO: set rank using if / else if / else\n// TODO: set passed using a ternary operator\n// TODO: log rank and passed\n",
+        "hint": "Check `score >= 90` before `score >= 70`, and use `score >= 60 ? \"Pass\" : \"Retry\"` for the ternary."
       }
     },
     {
@@ -187,26 +199,30 @@
       ],
       "lessonSections": [
         {
-          "heading": "FOR LOOP SYNTAX",
-          "body": "OUTLINE"
+          "heading": "Briefing",
+          "body": "Step into The Infinite Forge, where enchanted hammers strike until a blade is complete. Loops repeat a block of code automatically so you never have to copy-paste the same step ten times."
         },
         {
-          "heading": "WHILE VS DO...WHILE",
-          "body": "OUTLINE"
+          "heading": "for and while Loops",
+          "body": "Use a `for` loop when you know how many repetitions you need. It combines initialization, a stop condition, and an update step on one line. Use a `while` loop when you want to repeat as long as a condition stays true.\n\n```js\nlet total = 0;\nfor (let i = 1; i <= 4; i += 1) {\n  total += i;\n}\nconsole.log(total); // 10\n\nlet charges = 3;\nwhile (charges > 0) {\n  charges -= 1;\n}\nconsole.log(charges); // 0\n```"
         },
         {
-          "heading": "BREAK AND CONTINUE",
-          "body": "OUTLINE"
+          "heading": "Loop Control and Nested Loops",
+          "body": "Control loop flow with `break` (exit the loop immediately) and `continue` (skip the rest of the current turn and move to the next one). You can also place one loop inside another — called nested loops — to walk grids or multiply pairs.\n\n```js\nfor (let n = 1; n <= 5; n += 1) {\n  if (n === 2) continue;\n  if (n === 4) break;\n  console.log(n); // 1, 3\n}\n\nlet gridCount = 0;\nfor (let row = 0; row < 2; row += 1) {\n  for (let col = 0; col < 3; col += 1) {\n    gridCount += 1;\n  }\n}\nconsole.log(gridCount); // 6\n```"
         },
         {
-          "heading": "AVOIDING BUGS",
-          "body": "OUTLINE"
+          "heading": "Common Mistakes",
+          "body": "- Creating an infinite `while` loop by forgetting to update the counter inside the body.\n- Off-by-one bugs: confusing `i < 5` (runs 5 times: `0..4`) with `i <= 5` (runs 6 times: `0..5`).\n- Putting a semicolon right after `for (...) ;`, which makes the loop body empty."
+        },
+        {
+          "heading": "Try It",
+          "body": "Write a `for` loop from `1` to `6` that skips `4` using `continue` and stops at `5` using `break`."
         }
       ],
       "exercise": {
-        "prompt": "Write a for loop from 1 to 20 that sums only even numbers, skips 12 using continue, and stops if sum > 50",
-        "starterCode": "// Your code here",
-        "hint": "Use if (i % 2 === 0) to check even, continue to skip, break to stop"
+        "prompt": "Forge five iron ingots: use a `for` loop from `1` to `6` to add each number to `let total = 0`, but skip `3` with `continue` and stop the loop when `i === 6` using `break`. Log `total` after the loop finishes. Expected output: `12`.",
+        "starterCode": "let total = 0;\n// TODO: write a for loop from i = 1 to 6\n// TODO: skip i === 3 with continue\n// TODO: stop at i === 6 with break\n// TODO: add i to total and log total\n",
+        "hint": "Check `if (i === 3) continue;` and `if (i === 6) break;` before `total += i;`."
       }
     },
     {
@@ -227,26 +243,30 @@
       ],
       "lessonSections": [
         {
-          "heading": "TEMPLATE LITERALS",
-          "body": "OUTLINE"
+          "heading": "Briefing",
+          "body": "Welcome to the Rune Cipher chamber, where ancient scrolls are written as text. In JavaScript, strings hold text values and come with built-in tools to inspect, format, and extract characters."
         },
         {
-          "heading": "STRING PROPERTIES",
-          "body": "OUTLINE"
+          "heading": "Template Literals and String Immutability",
+          "body": "Template literals use the backtick character instead of quotes and `${...}` placeholders to embed variables or expressions cleanly without `+` chains. Remember string immutability: once a string is created, its characters cannot be changed in place — every transformation returns a brand-new string.\n\n```js\nconst hero = \"Kai\";\nconst level = 4;\nconst banner = `${hero} is LV ${level}`;\nconsole.log(banner); // Kai is LV 4\n```"
         },
         {
-          "heading": "SEARCHING AND CLEANING",
-          "body": "OUTLINE"
+          "heading": "String Methods and Slicing",
+          "body": "Useful string methods include:\n\n- `.trim()` to remove leading and trailing spaces\n- `.toUpperCase()` and `.toLowerCase()` to normalize casing\n- `.includes(sub)` to check whether a substring is present\n- `.slice(start, end)` for string slicing from `start` up to (not including) `end`\n\n```js\nconst rawCode = \"  neon-42  \";\nconst clean = rawCode.trim().toUpperCase();\nconsole.log(clean); // NEON-42\nconsole.log(clean.slice(0, 4)); // NEON\nconsole.log(clean.includes(\"42\")); // true\n```"
         },
         {
-          "heading": "EXTRACTING AND SPLITTING",
-          "body": "OUTLINE"
+          "heading": "Common Mistakes",
+          "body": "- Using single or double quotes instead of backticks when writing `${variable}`.\n- Expecting `str.toUpperCase()` to mutate `str` in place instead of saving the returned string.\n- Forgetting that `.slice(0, 4)` stops before index `4`."
+        },
+        {
+          "heading": "Try It",
+          "body": "Take a padded string like `\"  questify  \"`, trim it, uppercase the first five characters with `.slice(0, 5)`, and format it inside a template literal."
         }
       ],
       "exercise": {
-        "prompt": "Given rawTag = '  cyber_nova  ': trim whitespace, convert to uppercase, replace _ with -, format as HER0: cleaned",
-        "starterCode": "// Your code here",
-        "hint": "Use trim(), toUpperCase(), replace(), template literals"
+        "prompt": "Decode the Rune Cipher: given `const rawRune = \"  arcane-blade  \"`, trim the whitespace, convert it to uppercase, and extract `\"ARCANE\"` using `.slice(0, 6)`. Build `label` as `\"Rune: \"` followed by `prefix` using a template literal and log `label`. Expected output: `Rune: ARCANE`.",
+        "starterCode": "const rawRune = \"  arcane-blade  \";\n// TODO: trim rawRune and convert to uppercase\n// TODO: slice the first 6 characters into prefix\n// TODO: build label using a template literal and log it\n",
+        "hint": "Chain `rawRune.trim().toUpperCase()`, then call `.slice(0, 6)` and embed the result in backticks."
       }
     },
     {
@@ -267,26 +287,30 @@
       ],
       "lessonSections": [
         {
-          "heading": "IMPLICIT COERCION PITFALLS",
-          "body": "OUTLINE"
+          "heading": "Briefing",
+          "body": "Inside the Alchemist Calculator lab, potion weights arrive as text from scrolls and must be converted into real numbers. Mastering type conversion and the `Math` object keeps your calculations exact."
         },
         {
-          "heading": "EXPLICIT CONVERSION",
-          "body": "OUTLINE"
+          "heading": "Type Coercion vs Explicit Conversion",
+          "body": "Implicit type coercion happens automatically — for example, `\"5\" + 2` turns `2` into `\"2\"` and produces `\"52\"`, whereas `\"5\" - 2` produces `3`. Avoid surprises by using explicit conversion with `Number(val)`, `String(val)`, and `Boolean(val)`.\n\n```js\nconst input = \"15\";\nconst bonus = Number(input) + 5;\nconsole.log(bonus); // 20\nconsole.log(String(20) + \" XP\"); // 20 XP\n```"
         },
         {
-          "heading": "SPECIAL NUMERIC VALUES",
-          "body": "OUTLINE"
+          "heading": "NaN Handling and the Math Object",
+          "body": "When `Number(\"abc\")` cannot parse a valid number, it returns `NaN` (Not-a-Number). Check for invalid numbers safely with `Number.isNaN(value)`. Remember that `NaN === NaN` is always `false`.\n\nThe built-in `Math` object provides rounding and utility helpers:\n\n- `Math.floor(x)` rounds down\n- `Math.ceil(x)` rounds up\n- `Math.round(x)` rounds to the nearest integer\n- `Math.max(a, b)` and `Math.min(a, b)` pick extremes\n\n```js\nconst bad = Number(\"sword\");\nconsole.log(Number.isNaN(bad)); // true\nconsole.log(Math.floor(4.9), Math.ceil(4.1)); // 4 5\nconsole.log(Math.max(12, 27, 9)); // 27\n```"
         },
         {
-          "heading": "MATH UTILITIES",
-          "body": "OUTLINE"
+          "heading": "Common Mistakes",
+          "body": "- Adding a form string directly with `+`, producing `\"10\" + 5 === \"105\"` instead of `15`.\n- Checking `x === NaN` instead of `Number.isNaN(x)`.\n- Expecting `Math.floor(-4.2)` to return `-4` (it rounds down to `-5`)."
+        },
+        {
+          "heading": "Try It",
+          "body": "Convert `\"42.7\"` with `Number(...)`, round it down with `Math.floor(...)`, and verify `Number.isNaN(Number(\"hello\"))` returns `true`."
         }
       ],
       "exercise": {
-        "prompt": "Convert '42.8px' safely with parseFloat, round down with Math.floor, compute random damage 1-10",
-        "starterCode": "// Your code here",
-        "hint": "parseFloat() + Math.floor() + Math.random()"
+        "prompt": "Run the Alchemist Calculator: convert `const rawDose = \"18.8\"` into a number with `Number(...)`, round it down with `Math.floor(...)`, and store it in `dose`. Also check `Number.isNaN(Number(\"unknown\"))` into `isInvalid` and log `dose` and `isInvalid`. Expected output: `18 true`.",
+        "starterCode": "const rawDose = \"18.8\";\n// TODO: convert rawDose with Number() and round down with Math.floor()\n// TODO: check Number.isNaN(Number(\"unknown\")) into isInvalid\n// TODO: log dose and isInvalid\n",
+        "hint": "Use `Math.floor(Number(rawDose))` for `dose` and `Number.isNaN(Number(\"unknown\"))` for `isInvalid`."
       }
     },
     {
@@ -325,18 +349,26 @@
       ],
       "lessonSections": [
         {
-          "heading": "BOSS BATTLE INTRO",
-          "body": "OUTLINE"
+          "heading": "Boss Briefing: The Syntax Sentinel",
+          "body": "The Syntax Sentinel guards the exit of World 1: Foundations. Unlike earlier quests, this Boss Battle tests every core skill together. Take a minute to review the six pillars below before you step into the arena."
         },
         {
-          "heading": "CUMULATIVE REVIEW",
-          "body": "OUTLINE"
+          "heading": "World 1 Quest Recap",
+          "body": "Quest 1 (Memory Vaults): Use `const` by default and `let` when a binding changes. Know the core primitives (`string`, `number`, `boolean`, `undefined`, `null`) and inspect types with `typeof`.\n\nQuest 2 (Logic Gates): Combine arithmetic (`+`, `-`, `*`, `/`, `%`) and compound assignments (`+=`) with strict equality (`===`, `!==`) and logical operators (`&&`, `||`, `!`).\n\nQuest 3 (Forks in the Neon Road): Direct execution with `if / else if / else`, remember the common falsy values (`false`, `0`, `\"\"`, `null`, `undefined`, and `NaN`; also `-0` and `0n`), and use ternary expressions or `switch` with `break`.\n\nQuest 4 (The Infinite Forge): Repeat work cleanly with `for` and `while` loops, and control flow with `break` and `continue` without creating infinite loops.\n\nQuest 5 (Rune Cipher): Format text with template literals using the backtick character and `${value}` placeholders and transform immutable strings using `.trim()`, `.toUpperCase()`, `.includes()`, and `.slice()`.\n\nQuest 6 (Alchemist Calculator): Avoid accidental coercion by converting explicitly with `Number(...)` and `String(...)`, check `Number.isNaN(...)`, and round numbers with `Math.floor`, `Math.ceil`, `Math.round`, `Math.max`, and `Math.min`."
+        },
+        {
+          "heading": "Pre-Battle Checklist",
+          "body": "- I can choose `const` vs `let` and predict `typeof` output.\n- I always compare with `===` instead of `==`.\n- I can trace an `if / else`, `switch`, or `for` loop with `break` and `continue`.\n- I can clean a string, convert it with `Number(...)`, and guard against `NaN`."
+        },
+        {
+          "heading": "What to Expect",
+          "body": "When the Boss Battle opens, you will face mixed questions drawn from all six World 1 quests. Read each code snippet line by line, watch for types and loop boundaries, and aim for at least the required score to unlock World 2: Functions & Data."
         }
       ],
       "exercise": {
-        "prompt": "Defeat the Syntax Sentinel by demonstrating mastery of World 1 concepts",
-        "starterCode": "",
-        "hint": "No code needed - this is a quiz battle"
+        "prompt": "Capstone Prep: given `const rawLevels = [\" 10 \", \"bad\", \" 25 \"]`, loop over the array with a `for` loop, trim each item, convert it with `Number(...)`, skip any `NaN` values using `Number.isNaN(...)` and `continue`, and add valid numbers to `let total = 0`. Finally, log a template literal that formats `\"Total XP: \"` followed by `total`. Expected output: `Total XP: 35`.",
+        "starterCode": "const rawLevels = [\" 10 \", \"bad\", \" 25 \"];\nlet total = 0;\n// TODO: loop from i = 0 to rawLevels.length - 1\n// TODO: trim rawLevels[i], convert with Number(), skip NaN with continue\n// TODO: add valid numbers to total and log \"Total XP: \" with total using a template literal\n",
+        "hint": "Inside the loop: `const n = Number(rawLevels[i].trim()); if (Number.isNaN(n)) continue; total += n;`"
       }
     },
     {
