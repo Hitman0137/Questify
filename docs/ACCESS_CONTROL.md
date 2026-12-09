@@ -40,12 +40,9 @@
 | `POST /api/auth/register` | Create `"user"` account | Public | Implemented (Day 4) |
 | `POST /api/auth/login` | Verify credentials, issue JWT | Public | Implemented (Day 5) |
 | `GET /api/auth/me` | Get current user profile | Authenticated user (owner) | Implemented (Day 5) |
-| `GET /api/worlds` | List Worlds with missions and unlock status | Authenticated user | Implemented (Day 9) |
-| `GET /api/worlds/:worldSlug` | Get World detail with missions | Authenticated user | Implemented (Day 9) |
-| `GET /api/missions` | List all missions with lock state | Authenticated user | Implemented (Day 9) |
-| `GET /api/missions/:missionSlug` | Get Quest detail, lesson, exercise | Authenticated user | Implemented (Day 9) |
+| `GET /api/worlds` | List Worlds with missions and unlock status | Authenticated user (deny by default) | Implemented (Day 9) |
+| `GET /api/missions/:id` | Quest lesson & exercise (`403 QUEST_LOCKED` when locked) | Authenticated + **Unlocked Quest** (deny by default) | Implemented (Day 9) |
 | `GET /api/admin/ping` | Temporary admin guard check | **Admin only** | Temporary (Day 5; remove Day 27) |
-| `GET /api/missions/:id` *(planned)* | Quest lesson & exercise | Authenticated + **Unlocked Quest** | Planned |
 | `POST /api/quizzes/:missionId/start` *(planned)* | Start Boss Battle quiz | Authenticated + **Unlocked Quest** | Planned |
 | `POST /api/quizzes/:missionId/submit` *(planned)* | Submit quiz, score & award XP | Authenticated + **Unlocked Quest** (owner) | Planned |
 | `GET /api/progress/dashboard` *(planned)* | Hero HQ analytics & stats | **Owner only** | Planned |
