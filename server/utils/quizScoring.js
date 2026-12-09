@@ -1,4 +1,5 @@
 const OBJECT_ID_HEX_REGEX = /^[0-9a-fA-F]{24}$/;
+const VALID_DIFFICULTIES = new Set(['easy', 'medium', 'hard']);
 
 function createValidationError(message) {
   const err = new Error(message);
@@ -73,12 +74,15 @@ export function scoreSubmission({ questions, answers, requiredScore = 60 } = {})
     }
 
     submittedByQuestionId.set(questionId, selectedIndex);
+    const rawTag =
+      typeof question.topicTag === 'string' ? question.topicTag.trim().toLowerCase() : '';
+    const difficulty = VALID_DIFFICULTIES.has(question.difficulty) ? question.difficulty : 'medium';
     normalizedAnswers.push({
       question: questionId,
       selectedIndex,
       correct: selectedIndex === question.correctIndex,
-      topicTag: typeof question.topicTag === 'string' ? question.topicTag.trim().toLowerCase() : '',
-      difficulty: typeof question.difficulty === 'string' ? question.difficulty : 'medium',
+      topicTag: rawTag || 'general',
+      difficulty,
     });
   }
 
@@ -116,5 +120,21 @@ export function scoreSubmission({ questions, answers, requiredScore = 60 } = {})
     passed,
     results,
     normalizedAnswers,
+  };
+}
+
+/**
+ * Build the QuizAttempt document payload from userId, missionId, and scoreSubmission output.
+ */
+export function buildAttemptDoc({ userId, missionId, scored }) {
+  return {
+    user: userId,
+    mission: missionId,
+    answers: scored.normalizedAnswers,
+    score: scored.score,
+    total: scored.total,
+    percent: scored.percent,
+    requiredScore: scored.requiredScore,
+    passed: scored.passed,
   };
 }

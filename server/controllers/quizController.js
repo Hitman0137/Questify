@@ -3,7 +3,7 @@ import Mission from '../models/Mission.js';
 import Question from '../models/Question.js';
 import QuizAttempt from '../models/QuizAttempt.js';
 import { loadUserUnlockState } from '../utils/missionAccess.js';
-import { scoreSubmission } from '../utils/quizScoring.js';
+import { buildAttemptDoc, scoreSubmission } from '../utils/quizScoring.js';
 
 function sendError(res, status, code, message) {
   return res.status(status).json({
@@ -28,7 +28,8 @@ async function resolveUnlockedMission(req, res) {
     return null;
   }
 
-  const { unlockState } = await loadUserUnlockState(req.user._id);
+  const userId = req.user?.id ?? req.user?._id;
+  const { unlockState } = await loadUserUnlockState(userId);
   if (!unlockState.isMissionUnlocked(mission._id)) {
     sendError(res, 403, 'QUEST_LOCKED', 'Complete the previous mission to unlock this quest');
     return null;
@@ -112,16 +113,10 @@ export async function submitQuiz(req, res, next) {
       throw err;
     }
 
-    const attempt = await QuizAttempt.create({
-      user: req.user._id,
-      mission: mission._id,
-      answers: scored.normalizedAnswers,
-      score: scored.score,
-      total: scored.total,
-      percent: scored.percent,
-      requiredScore: scored.requiredScore,
-      passed: scored.passed,
-    });
+    const userId = req.user?.id ?? req.user?._id;
+    const attempt = await QuizAttempt.create(
+      buildAttemptDoc({ userId, missionId: mission._id, scored })
+    );
 
     return res.status(200).json({
       success: true,

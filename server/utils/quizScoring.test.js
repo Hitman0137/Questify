@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreSubmission } from './quizScoring.js';
+import QuizAttempt from '../models/QuizAttempt.js';
+import { buildAttemptDoc, scoreSubmission } from './quizScoring.js';
 
 const SAMPLE_QUESTIONS = [
   {
@@ -185,5 +186,32 @@ test('scoreSubmission: rejects garbage input', () => {
       () => scoreSubmission({ questions: SAMPLE_QUESTIONS, answers: bad }),
       (err) => err.code === 'VALIDATION_ERROR' && err.statusCode === 400
     );
+  }
+});
+
+test('buildAttemptDoc + QuizAttempt.validateSync passes for all-correct, all-wrong, and partial submissions', () => {
+  const userId = '65a000000000000000000099';
+  const missionId = '65a000000000000000000088';
+
+  const scenarios = [
+    // (a) all correct
+    SAMPLE_QUESTIONS.map((q) => ({ questionId: q._id, selectedIndex: q.correctIndex })),
+    // (b) all wrong
+    SAMPLE_QUESTIONS.map((q) => ({ questionId: q._id, selectedIndex: (q.correctIndex + 1) % 4 })),
+    // (c) partial with missing answers
+    [
+      { questionId: SAMPLE_QUESTIONS[0]._id, selectedIndex: 0 },
+      { questionId: SAMPLE_QUESTIONS[2]._id, selectedIndex: 0 },
+    ],
+  ];
+
+  for (const answers of scenarios) {
+    const scored = scoreSubmission({
+      questions: SAMPLE_QUESTIONS,
+      answers,
+      requiredScore: 60,
+    });
+    const attempt = new QuizAttempt(buildAttemptDoc({ userId, missionId, scored }));
+    assert.equal(attempt.validateSync(), undefined);
   }
 });

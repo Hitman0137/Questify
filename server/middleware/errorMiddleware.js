@@ -40,7 +40,9 @@ export function errorHandler(err, req, res, next) {
     : err?.message || 'Request failed';
 
   if (isServerError) {
-    console.error(`[Server Error] ${err?.name || 'Error'}: ${err?.message || 'Unknown error'}`);
+    console.error(
+      `[Server Error] ${req.method} ${req.path} ${err?.name || 'Error'}: ${err?.message || 'Unknown error'}`
+    );
   }
 
   return res.status(statusCode).json({
