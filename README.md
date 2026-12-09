@@ -59,7 +59,7 @@ npm run dev
 - **Production build:** `npm run build`
 - **Unit tests:** `npm test` (runs `node --test src/utils`)
 - **World Map (`/learning-path`):** Protected route loading `GET /api/worlds` via `worldService.js` (`WorldMap.jsx` + `WorldMapView.jsx`). A temporary dev-only fixture route `/dev/world-map-demo` is available when `import.meta.env.DEV` is true.
-- **Mission Detail (`/missions/:id`):** Protected route loading `GET /api/missions/:id` via `missionService.js` (`QuestArena.jsx` + `MissionDetailView.jsx`), handling `403 QUEST_LOCKED`, `404 NOT_FOUND`, and `400 VALIDATION_ERROR` states. A temporary dev-only fixture route `/dev/mission-demo` is available when `import.meta.env.DEV` is true.
+- **Mission Detail (`/missions/:id`):** Protected route loading `GET /api/missions/:id` via `missionService.js` (`QuestArena.jsx` + `MissionDetailView.jsx`), handling `403 QUEST_LOCKED`, `404 NOT_FOUND`, and `400 VALIDATION_ERROR` states. Lesson bodies use plain-text markup parsed by `client/src/utils/lessonText.js` (blank-line paragraphs, `- ` bullet lists, single-backtick inline code, and fenced `` ```js `` code blocks; `"OUTLINE"` sections show `"Lesson coming soon"`). A temporary dev-only fixture route `/dev/mission-demo` is available when `import.meta.env.DEV` is true.
 
 ## Running the Server
 
@@ -73,6 +73,7 @@ npm run dev
 
 - **Server URL:** `http://localhost:5000/`
 - **Health check:** `GET http://localhost:5000/api/health`
+- **Curriculum seed:** Run `npm --prefix server run seed:curriculum` (or `-- --dry-run` to validate) to upsert and update World/Mission `lessonSections` and `exercise` fields in MongoDB without deleting existing records.
 - **JWT Env Variables:** `JWT_SECRET` (required, minimum 32 characters), `JWT_EXPIRES_IN` (optional, defaults to `2h`)
 - **Auth Header:** Send `Authorization: Bearer <token>` on protected `/api/*` requests
 
