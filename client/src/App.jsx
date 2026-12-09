@@ -10,6 +10,7 @@ import QuestArena from './pages/QuestArena'
 import Register from './pages/Register'
 import ThemePreview from './pages/ThemePreview'
 import WorldMap from './pages/WorldMap'
+import WorldMapDemo from './pages/WorldMapDemo'
 
 function App() {
   return (
@@ -33,6 +34,8 @@ function App() {
 
             {/* TEMPORARY route — development only */}
             {import.meta.env.DEV && <Route path="/theme-preview" element={<ThemePreview />} />}
+            {/* TEMPORARY route — development only */}
+            {import.meta.env.DEV && <Route path="/dev/world-map-demo" element={<WorldMapDemo />} />}
           </Route>
         </Routes>
       </BrowserRouter>
