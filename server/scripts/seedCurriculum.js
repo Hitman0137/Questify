@@ -97,6 +97,44 @@ async function validateCurriculum(curriculum) {
     }
   });
 
+  // Validate Mission model length/range limits and World 1 lesson/exercise completeness
+  const htmlTagPattern = /<[a-z!/][^>]*>/i;
+  missions.forEach((m) => {
+    if (typeof m.title !== 'string' || m.title.trim().length === 0 || m.title.trim().length > 100) {
+      errors.push(`Mission ${m.slug}: title must be 1..100 characters`);
+    }
+    if (typeof m.slug !== 'string' || m.slug.trim().length < 3 || m.slug.trim().length > 100) {
+      errors.push(`Mission ${m.slug}: slug must be 3..100 characters`);
+    }
+    if (m.world === 'world-1-foundations') {
+      const sections = Array.isArray(m.lessonSections) ? m.lessonSections : [];
+      if (sections.length < 4) {
+        errors.push(`World 1 mission ${m.slug} must have at least 4 lessonSections`);
+      }
+      sections.forEach((sec, idx) => {
+        const heading = typeof sec?.heading === 'string' ? sec.heading.trim() : '';
+        const body = typeof sec?.body === 'string' ? sec.body.trim() : '';
+        if (!heading || !body) {
+          errors.push(`World 1 mission ${m.slug} section ${idx + 1} must have non-empty heading and body`);
+        }
+        if (body === 'OUTLINE') {
+          errors.push(`World 1 mission ${m.slug} section ${idx + 1} must not be OUTLINE`);
+        }
+        if (htmlTagPattern.test(heading) || htmlTagPattern.test(body)) {
+          errors.push(`World 1 mission ${m.slug} section ${idx + 1} must not contain HTML tags`);
+        }
+      });
+
+      const ex = m.exercise || {};
+      const prompt = typeof ex.prompt === 'string' ? ex.prompt.trim() : '';
+      const starterCode = typeof ex.starterCode === 'string' ? ex.starterCode.trim() : '';
+      const hint = typeof ex.hint === 'string' ? ex.hint.trim() : '';
+      if (!prompt || !starterCode || !hint) {
+        errors.push(`World 1 mission ${m.slug} exercise must have non-empty prompt, starterCode, and hint`);
+      }
+    }
+  });
+
   if (errors.length > 0) {
     console.error('Validation errors:');
     errors.forEach(e => console.error('  -', e));
@@ -222,7 +260,7 @@ async function seed() {
 
     const result = await Mission.bulkWrite(missionOps);
     missionCount = (result.upsertedCount || 0) + (result.matchedCount || 0);
-    console.log(`Missions: upserted ${result.upsertedCount || 0}, matched ${result.matchedCount || 0}`);
+    console.log(`Missions: upserted ${result.upsertedCount || 0}, matched ${result.matchedCount || 0}, modified ${result.modifiedCount || 0}`);
 
     console.log('\nSeeding complete!');
     console.log(`Total: 1 LearningPath, ${worldCount} Worlds, ${missionCount} Missions`);
