@@ -106,7 +106,15 @@ All error responses use `{ "success": false, "error": { "code": "<CODE>", "messa
 
 ---
 
-## 6. Socket.IO Rules (Planned)
+## 6. Internal AI Service Rules (`ai-service/` — Implemented Day 15)
+
+1. **Internal-only binding & no CORS:** `ai-service` binds to `127.0.0.1` only (never `0.0.0.0`) with no CORS middleware. The browser never calls `ai-service` directly.
+2. **Header token gate:** Every route except `GET /health` requires `X-Internal-Token` matching `AI_INTERNAL_TOKEN` (>= 32 chars on startup), compared in constant time via `hmac.compare_digest` (`401 UNAUTHORIZED` on missing/invalid).
+3. **No credential/JWT forwarding:** Only Express calls `ai-service`, and Express must never forward the user's JWT, passwords, or database secrets to `ai-service`.
+
+---
+
+## 7. Socket.IO Rules (Planned)
 
 1. **Authenticate the handshake:** Verify the JWT in `io.use(...)` during connection handshake; reject unauthenticated sockets.
 2. **Re-verify active account:** Re-check `isActive !== false` in the database for protected socket events so disabled users are disconnected/blocked immediately.
@@ -127,6 +135,7 @@ All error responses use `{ "success": false, "error": { "code": "<CODE>", "messa
 | Sequential `UserProgress` unlock (`403 QUEST_LOCKED`) & router-level `authenticate` on `/api/worlds` and `/api/missions/:id` | Day 9 | Implemented (Day 9) |
 | Server-side quiz scoring (`POST /api/quizzes/:missionId/start`, `/submit`), `correctIndex` exclusion, `QUIZ_NOT_AVAILABLE` | Day 13 | Implemented (Day 13) |
 | Server-only atomic quest completion (`UserProgress`), one-time `User.xp` award, and sequential unlocking | Day 14 | Implemented (Day 14) |
+| Internal-only FastAPI AI service (`127.0.0.1`, `X-Internal-Token` via `hmac.compare_digest`, no CORS, no browser access, no JWT forwarding) | Day 15 | Implemented (Day 15) |
 | Ownership checks on progress, attempts, recommendations | Day 13–20 | Planned |
 | Socket.IO handshake auth, room membership, server-side duel validation | Day 21–22 | Planned |
 | Admin CRUD routes (`requireRole('admin')`) | Day 24 | Planned |

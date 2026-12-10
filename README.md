@@ -78,6 +78,12 @@ npm run dev
 - **Quiz seed:** Run `npm --prefix server run seed:quizzes` (or `node server/scripts/seedQuizzes.js --dry-run` to validate) to upsert World 1 quiz questions by `{ mission, key }` after curriculum is seeded.
 - **Day 13 smoke test:** With the server running and both seeds applied, run `powershell -ExecutionPolicy Bypass -File server/scripts/smoke-day13.ps1`.
 - **Day 14 smoke test:** With the server running and both seeds applied, run `powershell -ExecutionPolicy Bypass -File server/scripts/smoke-day14.ps1`.
+
+## Running the AI Service (`ai-service/`)
+
+- Internal-only Python 3.12 FastAPI service bound to `127.0.0.1:8000` (no CORS; called only by Express with `X-Internal-Token`).
+- Setup & run instructions: see [ai-service/README.md](./ai-service/README.md).
+- Quick start: `cd ai-service`, activate/use `.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`, tests: `ai-service\.venv\Scripts\python.exe -m pytest -q ai-service/tests`, smoke: `powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day15.ps1`.
 - **JWT Env Variables:** `JWT_SECRET` (required, minimum 32 characters), `JWT_EXPIRES_IN` (optional, defaults to `2h`)
 - **Auth Header:** Send `Authorization: Bearer <token>` on protected `/api/*` requests
 
