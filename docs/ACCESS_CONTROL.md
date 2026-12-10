@@ -111,6 +111,7 @@ All error responses use `{ "success": false, "error": { "code": "<CODE>", "messa
 1. **Internal-only binding & no CORS:** `ai-service` binds to `127.0.0.1` only (never `0.0.0.0`) with no CORS middleware. The browser never calls `ai-service` directly.
 2. **Header token gate:** Every route except `GET /health` requires `X-Internal-Token` matching `AI_INTERNAL_TOKEN` (>= 32 chars on startup), compared in constant time via `hmac.compare_digest` (`401 UNAUTHORIZED` on missing/invalid).
 3. **No credential/JWT forwarding:** Only Express calls `ai-service`, and Express must never forward the user's JWT, passwords, or database secrets to `ai-service`.
+4. **No secret leakage to browser & rate limiting:** Express must never forward the user's JWT or `AI_INTERNAL_TOKEN` to the browser and must apply per-user rate limiting before calling `POST /internal/ai-guide/chat` (Day 28).
 
 ---
 

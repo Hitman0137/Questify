@@ -33,10 +33,30 @@ With the service running in another terminal:
 powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day15.ps1
 ```
 
+## Run Day 16 Smoke Test (Live LLM)
+
+With `AI_API_KEY` set in `ai-service/.env` and the service running:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day16.ps1
+```
+
+## AI Guide Chat Endpoint (Day 16)
+
+- `POST /internal/ai-guide/chat` (requires `X-Internal-Token`)
+- Request: `{ "message": string (1..2000 chars), "history"?: [{ "role": "user" | "assistant", "content": string (1..2000 chars) }] (max 10) }`
+- Response (`200`): `{ "success": true, "data": { "reply": string, "model": string, "usage": { "inputTokens": number, "outputTokens": number } } }`
+- Errors: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `504 AI_TIMEOUT`, `502 AI_UNAVAILABLE`, `502 AI_BAD_RESPONSE`
+
 ## Environment Variables
 
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `AI_INTERNAL_TOKEN` | *(required, >= 32 chars)* | Shared internal secret sent via `X-Internal-Token` |
 | `AI_ENV` | `production` | Set to `development` to enable `/docs`, `/redoc`, and `/openapi.json` |
-| `AI_PORT` | `8000` | Port used by uvicorn and `smoke-day15.ps1` |
+| `AI_PORT` | `8000` | Port used by uvicorn and smoke scripts |
+| `AI_PROVIDER` | *(required, `gemini`)* | LLM provider identifier |
+| `AI_API_KEY` | *(required)* | Provider API key (never committed or logged) |
+| `AI_MODEL` | *(required)* | Model name (e.g. `gemini-2.5-flash`) |
+| `AI_LLM_TIMEOUT_SECONDS` | `20` | Provider request timeout in seconds (`1..120`) |
+| `AI_LLM_MAX_OUTPUT_TOKENS` | `512` | Max output tokens per reply (`1..8192`) |

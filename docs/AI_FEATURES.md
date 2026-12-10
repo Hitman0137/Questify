@@ -43,6 +43,13 @@ Provide an interactive **AI Guide** that helps learners understand JavaScript co
   4. FastAPI builds a structured JavaScript-tutor system prompt, calls the LLM API, and returns a clear explanation of lexical scope + a short counter/multiplier closure example.
   5. If the LLM API is unavailable or rate-limited, FastAPI returns a clean fallback response (`source: "fallback"`) with HTTP 200/503 handling so the UI never crashes.
 
+### AI Guide chat contract (Day 16)
+- **Endpoint:** `POST /internal/ai-guide/chat` (internal `X-Internal-Token` required)
+- **Request:** `{ "message": string, "history"?: [{ "role": "user" | "assistant", "content": string }] }`
+  - Limits: `message` 1–2000 non-whitespace chars; `history` max 10 turns, each `content` 1–2000 non-whitespace chars (`"system"` role rejected).
+- **Response (`200`):** `{ "success": true, "data": { "reply": string, "model": string, "usage": { "inputTokens": number, "outputTokens": number } } }`
+- **Error Codes:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `504 AI_TIMEOUT`, `502 AI_UNAVAILABLE`, `502 AI_BAD_RESPONSE` (uniform `{ success: false, error: { code, message } }` with generic messages).
+
 ---
 
 ## Feature 2: Adaptive Learning (Difficulty Adjustment)

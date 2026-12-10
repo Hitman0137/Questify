@@ -83,7 +83,7 @@ npm run dev
 
 - Internal-only Python 3.12 FastAPI service bound to `127.0.0.1:8000` (no CORS; called only by Express with `X-Internal-Token`).
 - Setup & run instructions: see [ai-service/README.md](./ai-service/README.md).
-- Quick start: `cd ai-service`, activate/use `.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`, tests: `ai-service\.venv\Scripts\python.exe -m pytest -q ai-service/tests`, smoke: `powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day15.ps1`.
+- Quick start: `cd ai-service`, activate/use `.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload`, tests: `ai-service\.venv\Scripts\python.exe -m pytest -q ai-service/tests`, smoke: `powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day15.ps1` (and `smoke-day16.ps1` for live AI Guide chat).
 - **JWT Env Variables:** `JWT_SECRET` (required, minimum 32 characters), `JWT_EXPIRES_IN` (optional, defaults to `2h`)
 - **Auth Header:** Send `Authorization: Bearer <token>` on protected `/api/*` requests
 
