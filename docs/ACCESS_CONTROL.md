@@ -44,7 +44,7 @@
 | `GET /api/worlds` | List Worlds with missions and unlock status | Authenticated user (deny by default) | Implemented (Day 9) |
 | `GET /api/missions/:id` | Quest lesson & exercise (`403 QUEST_LOCKED` when locked) | Authenticated + **Unlocked Quest** (deny by default) | Implemented (Day 9) |
 | `GET /api/admin/ping` | Temporary admin guard check | **Admin only** | Temporary (Day 5; remove Day 27) |
-| `POST /api/quizzes/:missionId/start` | Start Boss Battle quiz (`403 QUEST_LOCKED`, `404 QUIZ_NOT_AVAILABLE`) | Authenticated + **Unlocked Quest** (deny by default) | Implemented (Day 13) |
+| `POST /api/quizzes/:missionId/start` | Start Boss Battle quiz (`403 QUEST_LOCKED`, `404 QUIZ_NOT_AVAILABLE`; exposes `alreadyCompleted` from server `UserProgress`) | Authenticated + **Unlocked Quest** (deny by default) | Implemented (Day 13–14) |
 | `POST /api/quizzes/:missionId/submit` | Submit quiz, score server-side, store `QuizAttempt`, & complete quest atomically once | Authenticated + **Unlocked Quest** (owner, deny by default) | Implemented (Day 13–14) |
 | `GET /api/progress/dashboard` *(planned)* | Hero HQ analytics & stats | **Owner only** | Planned |
 | `GET /api/recommendations` *(planned)* | Personalized AI/fallback tips | **Owner only** | Planned |

@@ -113,3 +113,4 @@ To ship all 18 features on schedule, build core functionality first using clean 
 ## 10. Day 14 UI Decisions (Quest Completion, XP & Unlocking)
 
 - **Completion & Unlock Feedback (`QuizResultView.jsx` & `QuizPage.jsx`):** On a passing result, `QuizResultView` renders `"Quest complete!"` with `+{xpAwarded} XP` on first completion (or `"Already completed, no extra XP"` on replay) and a `"Continue to Next Quest"` link when `completion.nextMission` is returned by the server. When `xpAwarded > 0`, `QuizPage` refreshes `AuthContext` via `refreshUser()` (`/api/auth/me`) so the Navbar HUD XP updates immediately.
+- **Replay Notice Modal (`ReplayNoticeModal.jsx`):** When `/start` returns `alreadyCompleted: true`, `QuizPage` shows an accessible `role="dialog"` `"Replay mode"` modal (focus-trapped, `Escape` returns to the quest page, `"Start quiz anyway"` or `"View my progress"` to `/learning-path`) before rendering any question.
