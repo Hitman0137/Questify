@@ -41,12 +41,27 @@ With `AI_API_KEY` set in `ai-service/.env` and the service running:
 powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day16.ps1
 ```
 
+## Run Day 17 Smoke Test (Live LLM)
+
+With `AI_API_KEY` set in `ai-service/.env` and the service running:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day17.ps1
+```
+
 ## AI Guide Chat Endpoint (Day 16)
 
 - `POST /internal/ai-guide/chat` (requires `X-Internal-Token`)
 - Request: `{ "message": string (1..2000 chars), "history"?: [{ "role": "user" | "assistant", "content": string (1..2000 chars) }] (max 10) }`
 - Response (`200`): `{ "success": true, "data": { "reply": string, "model": string, "usage": { "inputTokens": number, "outputTokens": number } } }`
 - Errors: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `504 AI_TIMEOUT`, `502 AI_UNAVAILABLE`, `502 AI_BAD_RESPONSE`
+
+## AI Guide Task Endpoints (Day 17)
+
+All three require `X-Internal-Token`, reject unknown fields (`extra="forbid"`), wrap learner data in neutralized delimiter blocks, and return the same `200` / error shape as `/chat`:
+- `POST /internal/ai-guide/hint`: `{ "missionTitle" (1..200), "missionDescription" (1..2000), "learnerCode" (1..5000), "hintLevel" (integer 1..3) }`
+- `POST /internal/ai-guide/explain`: `{ "code"?: string (<=3000), "topic"?: string (<=3000) }` (at least one required)
+- `POST /internal/ai-guide/analyze-mistake`: `{ "missionTitle" (1..200), "missionDescription" (1..2000), "learnerCode" (1..5000), "errorOutput"?: string (<=2000) }`
 
 ## Environment Variables
 

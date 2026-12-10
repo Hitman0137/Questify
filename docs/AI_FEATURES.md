@@ -50,6 +50,15 @@ Provide an interactive **AI Guide** that helps learners understand JavaScript co
 - **Response (`200`):** `{ "success": true, "data": { "reply": string, "model": string, "usage": { "inputTokens": number, "outputTokens": number } } }`
 - **Error Codes:** `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `504 AI_TIMEOUT`, `502 AI_UNAVAILABLE`, `502 AI_BAD_RESPONSE` (uniform `{ success: false, error: { code, message } }` with generic messages).
 
+### AI Guide task contract (Day 17)
+- **Endpoints:** `POST /internal/ai-guide/hint`, `POST /internal/ai-guide/explain`, `POST /internal/ai-guide/analyze-mistake` (internal `X-Internal-Token` required; `extra="forbid"`).
+- **Requests & Limits:**
+  - `/hint`: `{ missionTitle (1..200), missionDescription (1..2000), learnerCode (1..5000), hintLevel (strict integer 1..3) }`
+  - `/explain`: `{ code? (<=3000), topic? (<=3000) }` (at least one non-empty required)
+  - `/analyze-mistake`: `{ missionTitle (1..200), missionDescription (1..2000), learnerCode (1..5000), errorOutput? (<=2000) }`
+- **Hint Levels:** `1` = gentle nudge/question (no code); `2` = stronger pointer to concept/area (no full solution); `3` = tiny fragment/pseudocode for one step (never the complete solution).
+- **Response (`200`) & Errors:** Same shape and error codes as `/internal/ai-guide/chat`.
+
 ---
 
 ## Feature 2: Adaptive Learning (Difficulty Adjustment)
