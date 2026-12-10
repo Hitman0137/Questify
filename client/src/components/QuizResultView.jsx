@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { normalizeCompletion } from '../utils/quizUtils'
 import { InlineText, LessonBlocks } from './LessonText'
 
 export default function QuizResultView({
@@ -14,6 +15,7 @@ export default function QuizResultView({
   const percent = Number.isFinite(result?.percent) ? result.percent : 0
   const requiredScore = Number.isFinite(result?.requiredScore) ? result.requiredScore : 60
   const resultsList = Array.isArray(result?.results) ? result.results : []
+  const completion = normalizeCompletion(result?.completion)
 
   const questionById = new Map(questions.map((q) => [String(q.id ?? q._id), q]))
 
@@ -69,11 +71,39 @@ export default function QuizResultView({
           </div>
         </div>
 
-        {/* TEMP (remove in Day 14) */}
-        {passed && (
-          <p className="font-body text-xs sm:text-sm text-neon-gold bg-neon-gold/10 border border-neon-gold/40 rounded-md px-4 py-2.5 inline-block">
-            Quest unlock and XP rewards arrive in the next update.
-          </p>
+        {passed && completion && (
+          <div className="rounded-lg border border-neon-emerald/40 bg-neon-emerald/10 px-4 py-3 space-y-2 max-w-md mx-auto">
+            <p className="font-headline text-lg text-neon-emerald">Quest complete!</p>
+
+            {completion.xpAwarded > 0 ? (
+              <p className="font-label text-xs uppercase tracking-wider text-neon-gold tabular-nums">
+                +{completion.xpAwarded} XP
+              </p>
+            ) : completion.alreadyCompleted ? (
+              <p className="font-body text-xs sm:text-sm text-text-secondary">
+                Already completed, no extra XP
+              </p>
+            ) : null}
+
+            {completion.nextMission && (
+              <div className="pt-1 space-y-2">
+                <p className="font-body text-xs sm:text-sm text-text-primary break-words">
+                  Unlocked next quest:{' '}
+                  <span className="text-neon-cyan font-semibold">
+                    {completion.nextMission.gameName
+                      ? `${completion.nextMission.gameName} — ${completion.nextMission.title}`
+                      : completion.nextMission.title}
+                  </span>
+                </p>
+                <Link
+                  to={`/missions/${encodeURIComponent(completion.nextMission.id)}`}
+                  className="inline-flex items-center justify-center min-h-[44px] arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base"
+                >
+                  Continue to Next Quest
+                </Link>
+              </div>
+            )}
+          </div>
         )}
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

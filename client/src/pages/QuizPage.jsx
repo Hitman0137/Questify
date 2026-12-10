@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { InlineText, LessonBlocks } from '../components/LessonText'
 import QuizResultView from '../components/QuizResultView'
+import { useAuth } from '../hooks/useAuth'
 import { startQuiz, submitQuiz } from '../services/quizService'
 import { parseAuthError } from '../utils/authError'
 import { buildSubmitPayload, classifyQuizError, countAnswered } from '../utils/quizUtils'
 
 export default function QuizPage() {
   const { id } = useParams()
+  const { refreshUser } = useAuth()
   const [status, setStatus] = useState('loading') // loading | inProgress | submitting | result | error
   const [mission, setMission] = useState(null)
   const [questions, setQuestions] = useState([])
@@ -100,6 +102,9 @@ export default function QuizPage() {
       const data = await submitQuiz(id, payload)
       setResult(data)
       setStatus('result')
+      if (Number.isInteger(data?.completion?.xpAwarded) && data.completion.xpAwarded > 0) {
+        refreshUser()
+      }
     } catch (err) {
       const parsed = parseAuthError(err)
       setSubmitError(parsed.banner || 'Unable to submit your answers. Please try again.')

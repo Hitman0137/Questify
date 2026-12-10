@@ -78,8 +78,18 @@ export function AuthProvider({ children }) {
     clearSession()
   }, [clearSession])
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const response = await api.get('/auth/me')
+      setUser(response.data.data.user)
+      return response.data.data.user
+    } catch {
+      return null
+    }
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, status, login, logout }}>
+    <AuthContext.Provider value={{ user, status, login, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   )

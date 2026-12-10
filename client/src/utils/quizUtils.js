@@ -52,3 +52,42 @@ export function countAnswered(questions, answersMap) {
 
   return count
 }
+
+export function normalizeCompletion(rawCompletion) {
+  if (!rawCompletion || typeof rawCompletion !== 'object' || Array.isArray(rawCompletion)) {
+    return null
+  }
+
+  if (
+    typeof rawCompletion.newlyCompleted !== 'boolean' ||
+    typeof rawCompletion.alreadyCompleted !== 'boolean' ||
+    !Number.isInteger(rawCompletion.xpAwarded) ||
+    rawCompletion.xpAwarded < 0
+  ) {
+    return null
+  }
+
+  let nextMission = null
+  const rawNext = rawCompletion.nextMission
+  if (
+    rawNext &&
+    typeof rawNext === 'object' &&
+    !Array.isArray(rawNext) &&
+    typeof rawNext.id === 'string' &&
+    rawNext.id.trim().length > 0
+  ) {
+    nextMission = {
+      id: rawNext.id.trim(),
+      slug: typeof rawNext.slug === 'string' ? rawNext.slug : '',
+      title: typeof rawNext.title === 'string' ? rawNext.title : '',
+      gameName: typeof rawNext.gameName === 'string' ? rawNext.gameName : '',
+    }
+  }
+
+  return {
+    newlyCompleted: rawCompletion.newlyCompleted,
+    alreadyCompleted: rawCompletion.alreadyCompleted,
+    xpAwarded: rawCompletion.xpAwarded,
+    nextMission,
+  }
+}

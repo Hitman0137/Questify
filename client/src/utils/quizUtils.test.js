@@ -4,6 +4,7 @@ import {
   classifyQuizError,
   buildSubmitPayload,
   countAnswered,
+  normalizeCompletion,
 } from './quizUtils.js'
 
 test('classifyQuizError handles QUIZ_NOT_AVAILABLE and delegates others', () => {
@@ -48,4 +49,45 @@ test('countAnswered counts valid integer selections for given questions', () => 
   assert.equal(countAnswered(questions, { q1: 2, q2: null, q3: 0, extra: 1 }), 2)
   assert.equal(countAnswered([], { q1: 0 }), 0)
   assert.equal(countAnswered(questions, null), 0)
+})
+
+test('normalizeCompletion normalizes valid completion and returns null for missing/malformed', () => {
+  assert.equal(normalizeCompletion(null), null)
+  assert.equal(normalizeCompletion(undefined), null)
+  assert.equal(normalizeCompletion([]), null)
+  assert.equal(normalizeCompletion({ newlyCompleted: 'yes' }), null)
+  assert.equal(
+    normalizeCompletion({ newlyCompleted: true, alreadyCompleted: false, xpAwarded: -5 }),
+    null
+  )
+
+  assert.deepEqual(
+    normalizeCompletion({
+      newlyCompleted: true,
+      alreadyCompleted: false,
+      xpAwarded: 100,
+      nextMission: { id: 'm2', slug: 'operators', title: 'Operators', gameName: 'Logic Gates' },
+    }),
+    {
+      newlyCompleted: true,
+      alreadyCompleted: false,
+      xpAwarded: 100,
+      nextMission: { id: 'm2', slug: 'operators', title: 'Operators', gameName: 'Logic Gates' },
+    }
+  )
+
+  assert.deepEqual(
+    normalizeCompletion({
+      newlyCompleted: false,
+      alreadyCompleted: true,
+      xpAwarded: 0,
+      nextMission: null,
+    }),
+    {
+      newlyCompleted: false,
+      alreadyCompleted: true,
+      xpAwarded: 0,
+      nextMission: null,
+    }
+  )
 })

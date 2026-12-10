@@ -37,6 +37,41 @@ const PASSED_RESULT = {
     { questionId: 'demo-q1', correct: true },
     { questionId: 'demo-q2', correct: true },
   ],
+  completion: {
+    newlyCompleted: true,
+    alreadyCompleted: false,
+    xpAwarded: 100,
+    nextMission: {
+      id: 'demo-mission-2',
+      slug: 'operators',
+      title: 'Operators',
+      gameName: 'Logic Gates',
+    },
+  },
+}
+
+const PASSED_REPLAY_RESULT = {
+  attemptId: 'demo-attempt-replay',
+  score: 2,
+  total: 2,
+  percent: 100,
+  requiredScore: 60,
+  passed: true,
+  results: [
+    { questionId: 'demo-q1', correct: true },
+    { questionId: 'demo-q2', correct: true },
+  ],
+  completion: {
+    newlyCompleted: false,
+    alreadyCompleted: true,
+    xpAwarded: 0,
+    nextMission: {
+      id: 'demo-mission-2',
+      slug: 'operators',
+      title: 'Operators',
+      gameName: 'Logic Gates',
+    },
+  },
 }
 
 const FAILED_RESULT = {
@@ -54,6 +89,12 @@ const FAILED_RESULT = {
       explanation: 'Because `score` is declared with `let`, it can be reassigned. Adding `8` to `42` produces `50`.',
     },
   ],
+  completion: {
+    newlyCompleted: false,
+    alreadyCompleted: false,
+    xpAwarded: 0,
+    nextMission: null,
+  },
 }
 
 export default function QuizDemo() {
@@ -73,7 +114,8 @@ export default function QuizDemo() {
         </span>
         {[
           { key: 'question', label: 'Question Screen' },
-          { key: 'passed', label: 'Passed Result' },
+          { key: 'passed', label: 'Passed (+XP)' },
+          { key: 'replay', label: 'Passed (Replay)' },
           { key: 'failed', label: 'Failed Result' },
         ].map((item) => (
           <button
@@ -155,6 +197,16 @@ export default function QuizDemo() {
         <QuizResultView
           mission={DEMO_MISSION}
           result={PASSED_RESULT}
+          questions={DEMO_QUESTIONS}
+          onRetry={() => setMode('question')}
+          backToQuestPath="/dev/mission-demo"
+        />
+      )}
+
+      {mode === 'replay' && (
+        <QuizResultView
+          mission={DEMO_MISSION}
+          result={PASSED_REPLAY_RESULT}
           questions={DEMO_QUESTIONS}
           onRetry={() => setMode('question')}
           backToQuestPath="/dev/mission-demo"
