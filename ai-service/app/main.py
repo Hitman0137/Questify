@@ -1,10 +1,13 @@
 import logging
 import sys
+import time
 from fastapi import FastAPI, Request
 from app.config import Settings, load_settings
 from app.errors import register_exception_handlers
+from app.routes.ai_guide import router as ai_guide_router
 from app.routes.health import router as health_router
 from app.routes.internal import router as internal_router
+from app.services.llm.base import LLMProvider, create_llm_provider
 
 logger = logging.getLogger("questify.ai")
 
@@ -12,9 +15,11 @@ logger = logging.getLogger("questify.ai")
 def create_app(
     settings: Settings | None = None,
     *,
+    llm_provider: LLMProvider | None = None,
     load_env_file: bool = True,
 ) -> FastAPI:
     resolved_settings = settings or load_settings(load_env_file=load_env_file)
+    resolved_provider = llm_provider or create_llm_provider(resolved_settings)
     is_dev = resolved_settings.ai_env == "development"
 
     application = FastAPI(
@@ -25,16 +30,26 @@ def create_app(
         openapi_url="/openapi.json" if is_dev else None,
     )
     application.state.settings = resolved_settings
+    application.state.llm_provider = resolved_provider
 
     @application.middleware("http")
     async def log_request_summary(request: Request, call_next):
+        start = time.perf_counter()
         response = await call_next(request)
-        logger.info("%s %s -> %s", request.method, request.url.path, response.status_code)
+        duration_ms = round((time.perf_counter() - start) * 1000, 2)
+        logger.info(
+            "%s %s -> %s (%.2fms)",
+            request.method,
+            request.url.path,
+            response.status_code,
+            duration_ms,
+        )
         return response
 
     register_exception_handlers(application)
     application.include_router(health_router)
     application.include_router(internal_router)
+    application.include_router(ai_guide_router)
 
     return application
 

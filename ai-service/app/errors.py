@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from app.services.llm.base import LLMBadResponse, LLMTimeout, LLMUnavailable
 
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
@@ -48,6 +49,22 @@ def register_exception_handlers(app: FastAPI) -> None:
         _request: Request, _exc: RequestValidationError
     ) -> JSONResponse:
         return error_response(400, "VALIDATION_ERROR", "Invalid request payload")
+
+    @app.exception_handler(LLMTimeout)
+    async def llm_timeout_handler(_request: Request, _exc: LLMTimeout) -> JSONResponse:
+        return error_response(504, "AI_TIMEOUT", "AI Guide request timed out")
+
+    @app.exception_handler(LLMUnavailable)
+    async def llm_unavailable_handler(
+        _request: Request, _exc: LLMUnavailable
+    ) -> JSONResponse:
+        return error_response(502, "AI_UNAVAILABLE", "AI Guide is currently unavailable")
+
+    @app.exception_handler(LLMBadResponse)
+    async def llm_bad_response_handler(
+        _request: Request, _exc: LLMBadResponse
+    ) -> JSONResponse:
+        return error_response(502, "AI_BAD_RESPONSE", "AI Guide returned an invalid response")
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(
