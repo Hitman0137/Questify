@@ -194,9 +194,9 @@ $correctSubmit = Invoke-ApiJson -Method "POST" -Url "$BaseUrl/api/quizzes/$q1Id/
 $correctOk = ($correctSubmit.StatusCode -eq 200 -and $correctSubmit.Body.data.passed -eq $true -and $correctSubmit.Body.data.score -eq 5)
 Add-Result "(7) submit all-correct -> 200 passed=true score=5" $correctOk "HTTP $($correctSubmit.StatusCode), score=$($correctSubmit.Body.data.score), passed=$($correctSubmit.Body.data.passed)"
 
-# (8) after passing, GET /api/missions/<quest 2 id> is STILL 403
+# (8) after passing, GET /api/missions/<quest 2 id> is now 200 unlocked (Day 14)
 $q2After = Invoke-ApiJson -Method "GET" -Url "$BaseUrl/api/missions/$q2Id" -Headers $authHeaders
-Add-Result "(8) quest 2 still 403 after passing" ($q2After.StatusCode -eq 403 -and $q2After.Body.error.code -eq "QUEST_LOCKED") "HTTP $($q2After.StatusCode) $($q2After.Body.error.code)"
+Add-Result "(8) quest 2 unlocked (200) after passing" ($q2After.StatusCode -eq 200 -and $q2After.Body.data.mission.unlocked -eq $true) "HTTP $($q2After.StatusCode)"
 
 # (9) no response contains correctIndex, __v or passwordHash
 $leaked = $false
