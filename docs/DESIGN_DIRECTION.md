@@ -107,3 +107,9 @@ To ship all 18 features on schedule, build core functionality first using clean 
 
 - **Quiz Flow (`QuizPage.jsx` & `QuizResultView.jsx`):** Implemented at `/missions/:id/quiz` (plus dev-only `/dev/quiz-demo` under `import.meta.env.DEV`), linked from `MissionDetailView`'s enabled `Start quiz` button. Renders one question per screen with a progress bar (`Question X of Y`), real `<input type="radio">` options inside `<fieldset>`/`<legend>` with `44px` touch targets, keyboard arrow/Tab navigation, and React-state-only answers.
 - **Result & Review:** Displays server-returned `score`, `percent`, `requiredScore`, pass/fail status, per-question review with `explanation` only for incorrect or unanswered items, and `Retry quiz` / `Back to Quest` / `Back to World Map` actions. Handles `403 QUEST_LOCKED`, `404 QUIZ_NOT_AVAILABLE` (`"Quiz coming soon for this quest"`), `404`/`400`, and network errors with `aria-live` status updates.
+
+---
+
+## 10. Day 14 UI Decisions (Quest Completion, XP & Unlocking)
+
+- **Completion & Unlock Feedback (`QuizResultView.jsx` & `QuizPage.jsx`):** On a passing result, `QuizResultView` renders `"Quest complete!"` with `+{xpAwarded} XP` on first completion (or `"Already completed, no extra XP"` on replay) and a `"Continue to Next Quest"` link when `completion.nextMission` is returned by the server. When `xpAwarded > 0`, `QuizPage` refreshes `AuthContext` via `refreshUser()` (`/api/auth/me`) so the Navbar HUD XP updates immediately.

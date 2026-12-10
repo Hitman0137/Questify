@@ -77,6 +77,7 @@ npm run dev
 - **Curriculum seed:** Run `npm --prefix server run seed:curriculum` (or `-- --dry-run` to validate) to upsert and update World/Mission `lessonSections` and `exercise` fields in MongoDB without deleting existing records.
 - **Quiz seed:** Run `npm --prefix server run seed:quizzes` (or `node server/scripts/seedQuizzes.js --dry-run` to validate) to upsert World 1 quiz questions by `{ mission, key }` after curriculum is seeded.
 - **Day 13 smoke test:** With the server running and both seeds applied, run `powershell -ExecutionPolicy Bypass -File server/scripts/smoke-day13.ps1`.
+- **Day 14 smoke test:** With the server running and both seeds applied, run `powershell -ExecutionPolicy Bypass -File server/scripts/smoke-day14.ps1`.
 - **JWT Env Variables:** `JWT_SECRET` (required, minimum 32 characters), `JWT_EXPIRES_IN` (optional, defaults to `2h`)
 - **Auth Header:** Send `Authorization: Bearer <token>` on protected `/api/*` requests
 
@@ -89,7 +90,7 @@ npm run dev
 - `GET /api/worlds` — Protected (`authenticate`); returns `{ worlds, finalProjectUnlocked, nextMissionId }` for all published worlds with missions and unlock status
 - `GET /api/missions/:id` — Protected (`authenticate`); returns mission with lesson sections, exercise, and unlock status (`403 QUEST_LOCKED` when locked)
 - `POST /api/quizzes/:missionId/start` — Protected (`authenticate`); returns published quiz questions without `correctIndex` or `explanation` (`403 QUEST_LOCKED` when locked, `404 QUIZ_NOT_AVAILABLE` when unpopulated)
-- `POST /api/quizzes/:missionId/submit` — Protected (`authenticate`); validates and scores answers server-side, stores a `QuizAttempt`, and returns score, pass status, and explanations for incorrect/unanswered questions
+- `POST /api/quizzes/:missionId/submit` — Protected (`authenticate`); validates and scores answers server-side, stores a `QuizAttempt`, atomically marks `UserProgress` completed on first pass (awarding `xpReward` once and unlocking the next mission), and returns score, pass status, explanations for incorrect/unanswered questions, and `completion` info
 - `GET /api/admin/ping` — Protected (`authenticate` + `requireRole("admin")`); temporary Day 5 guard check (to be removed on Day 27)
 
 ### Client Auth Flow (Login & Register)

@@ -298,9 +298,9 @@ Stores multiple-choice quiz questions linked to a `Mission`.
 
 ---
 
-### 2.6 `UserProgress` (`userprogresses` collection — **Implemented Day 8**)
+### 2.6 `UserProgress` (`userprogresses` collection — **Implemented Day 8; Written Day 14**)
 
-Server-side source of truth for sequential unlocking (`403 Forbidden` enforcement). One document per (user, mission) pair.
+Server-side source of truth for sequential unlocking (`403 QUEST_LOCKED` enforcement). Written **only** by the server during atomic quest completion on a passing `POST /api/quizzes/:missionId/submit` (never from client input). One document per (user, mission) pair.
 
 | Field | Type | Constraints / Default | Notes |
 | --- | --- | --- | --- |

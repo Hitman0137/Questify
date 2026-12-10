@@ -45,7 +45,7 @@
 | `GET /api/missions/:id` | Quest lesson & exercise (`403 QUEST_LOCKED` when locked) | Authenticated + **Unlocked Quest** (deny by default) | Implemented (Day 9) |
 | `GET /api/admin/ping` | Temporary admin guard check | **Admin only** | Temporary (Day 5; remove Day 27) |
 | `POST /api/quizzes/:missionId/start` | Start Boss Battle quiz (`403 QUEST_LOCKED`, `404 QUIZ_NOT_AVAILABLE`) | Authenticated + **Unlocked Quest** (deny by default) | Implemented (Day 13) |
-| `POST /api/quizzes/:missionId/submit` | Submit quiz, score server-side & store `QuizAttempt` | Authenticated + **Unlocked Quest** (owner, deny by default) | Implemented (Day 13) |
+| `POST /api/quizzes/:missionId/submit` | Submit quiz, score server-side, store `QuizAttempt`, & complete quest atomically once | Authenticated + **Unlocked Quest** (owner, deny by default) | Implemented (Day 13–14) |
 | `GET /api/progress/dashboard` *(planned)* | Hero HQ analytics & stats | **Owner only** | Planned |
 | `GET /api/recommendations` *(planned)* | Personalized AI/fallback tips | **Owner only** | Planned |
 | `POST /api/ai/assist` *(planned)* | AI Guide chat, hints, mistake analysis | Authenticated user | Planned |
@@ -126,6 +126,7 @@ All error responses use `{ "success": false, "error": { "code": "<CODE>", "messa
 | End-to-end Auth UI + API integration | Day 7 | Implemented (Day 7) |
 | Sequential `UserProgress` unlock (`403 QUEST_LOCKED`) & router-level `authenticate` on `/api/worlds` and `/api/missions/:id` | Day 9 | Implemented (Day 9) |
 | Server-side quiz scoring (`POST /api/quizzes/:missionId/start`, `/submit`), `correctIndex` exclusion, `QUIZ_NOT_AVAILABLE` | Day 13 | Implemented (Day 13) |
+| Server-only atomic quest completion (`UserProgress`), one-time `User.xp` award, and sequential unlocking | Day 14 | Implemented (Day 14) |
 | Ownership checks on progress, attempts, recommendations | Day 13–20 | Planned |
 | Socket.IO handshake auth, room membership, server-side duel validation | Day 21–22 | Planned |
 | Admin CRUD routes (`requireRole('admin')`) | Day 24 | Planned |
