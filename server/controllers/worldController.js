@@ -9,7 +9,7 @@ import { computeUnlockState } from '../utils/unlock.js';
  */
 export async function getWorlds(req, res, next) {
   try {
-    const userId = req.user._id;
+    const userId = req.user.id;
 
     const [worlds, missions, completedProgress] = await Promise.all([
       World.find({ isPublished: true })

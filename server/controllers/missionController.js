@@ -20,7 +20,7 @@ export async function getMission(req, res, next) {
       });
     }
 
-    const userId = req.user._id;
+    const userId = req.user.id;
 
     const mission = await Mission.findOne({ _id: id, isPublished: true })
       .select('_id title slug description order gameName world isBoss xpReward requiredScore topicTags lessonSections exercise')
