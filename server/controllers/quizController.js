@@ -47,7 +47,7 @@ export async function startQuiz(req, res, next) {
   try {
     const resolved = await resolveUnlockedMission(req, res);
     if (!resolved) return undefined;
-    const { mission } = resolved;
+    const { mission, unlockState } = resolved;
 
     const questions = await Question.find({ mission: mission._id, isPublished: true })
       .select('_id order prompt options')
@@ -57,6 +57,8 @@ export async function startQuiz(req, res, next) {
     if (questions.length === 0) {
       return sendError(res, 404, 'QUIZ_NOT_AVAILABLE', 'Quiz is not available for this quest yet');
     }
+
+    const alreadyCompleted = unlockState.completedMissionIds.has(String(mission._id));
 
     return res.status(200).json({
       success: true,
@@ -69,6 +71,7 @@ export async function startQuiz(req, res, next) {
           isBoss: Boolean(mission.isBoss),
           requiredScore: mission.requiredScore,
         },
+        alreadyCompleted,
         totalQuestions: questions.length,
         questions: questions.map((q) => ({
           id: q._id,

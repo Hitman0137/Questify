@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { InlineText, LessonBlocks } from '../components/LessonText'
 import QuizResultView from '../components/QuizResultView'
+import ReplayNoticeModal from '../components/ReplayNoticeModal'
 import { useAuth } from '../hooks/useAuth'
 import { startQuiz, submitQuiz } from '../services/quizService'
 import { parseAuthError } from '../utils/authError'
-import { buildSubmitPayload, classifyQuizError, countAnswered } from '../utils/quizUtils'
+import {
+  buildSubmitPayload,
+  classifyQuizError,
+  countAnswered,
+  shouldShowReplayNotice,
+} from '../utils/quizUtils'
 
 export default function QuizPage() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { refreshUser } = useAuth()
   const [status, setStatus] = useState('loading') // loading | inProgress | submitting | result | error
   const [mission, setMission] = useState(null)
   const [questions, setQuestions] = useState([])
+  const [showReplayNotice, setShowReplayNotice] = useState(false)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState({})
   const [result, setResult] = useState(null)
@@ -35,6 +43,7 @@ export default function QuizPage() {
       setStatus('loading')
       setMission(null)
       setQuestions([])
+      setShowReplayNotice(false)
       setCurrentIndex(0)
       setAnswers({})
       setResult(null)
@@ -48,6 +57,7 @@ export default function QuizPage() {
         if (cancelled) return
         setMission(data?.mission || null)
         setQuestions(Array.isArray(data?.questions) ? data.questions : [])
+        setShowReplayNotice(shouldShowReplayNotice(data))
         setStatus('inProgress')
       } catch (err) {
         if (cancelled) return
@@ -69,10 +79,10 @@ export default function QuizPage() {
   }, [id, reloadCount])
 
   useEffect(() => {
-    if (status === 'inProgress' && questionHeadingRef.current) {
+    if (status === 'inProgress' && !showReplayNotice && questionHeadingRef.current) {
       questionHeadingRef.current.focus()
     }
-  }, [status, currentIndex])
+  }, [status, showReplayNotice, currentIndex])
 
   const currentQuestion = questions[currentIndex] || null
   const totalQuestions = questions.length
@@ -260,6 +270,15 @@ export default function QuizPage() {
         questions={questions}
         onRetry={handleRetryLoad}
         backToQuestPath={`/missions/${encodeURIComponent(id)}`}
+      />
+    )
+  }
+
+  if (status === 'inProgress' && showReplayNotice) {
+    return (
+      <ReplayNoticeModal
+        onConfirm={() => setShowReplayNotice(false)}
+        onCancel={() => navigate(`/missions/${encodeURIComponent(id)}`)}
       />
     )
   }

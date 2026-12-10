@@ -91,3 +91,10 @@ export function normalizeCompletion(rawCompletion) {
     nextMission,
   }
 }
+
+export function shouldShowReplayNotice(startData) {
+  if (!startData || typeof startData !== 'object' || Array.isArray(startData)) {
+    return false
+  }
+  return startData.alreadyCompleted === true
+}

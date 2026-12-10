@@ -5,6 +5,7 @@ import {
   buildSubmitPayload,
   countAnswered,
   normalizeCompletion,
+  shouldShowReplayNotice,
 } from './quizUtils.js'
 
 test('classifyQuizError handles QUIZ_NOT_AVAILABLE and delegates others', () => {
@@ -90,4 +91,13 @@ test('normalizeCompletion normalizes valid completion and returns null for missi
       nextMission: null,
     }
   )
+})
+
+test('shouldShowReplayNotice returns true only when alreadyCompleted === true', () => {
+  assert.equal(shouldShowReplayNotice({ alreadyCompleted: true }), true)
+  assert.equal(shouldShowReplayNotice({ alreadyCompleted: false }), false)
+  assert.equal(shouldShowReplayNotice({}), false)
+  assert.equal(shouldShowReplayNotice({ alreadyCompleted: 'true' }), false)
+  assert.equal(shouldShowReplayNotice(null), false)
+  assert.equal(shouldShowReplayNotice(undefined), false)
 })

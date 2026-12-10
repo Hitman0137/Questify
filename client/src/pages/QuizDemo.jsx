@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { InlineText, LessonBlocks } from '../components/LessonText'
 import QuizResultView from '../components/QuizResultView'
+import ReplayNoticeModal from '../components/ReplayNoticeModal'
 
 const DEMO_MISSION = {
   id: 'demo-mission-1',
@@ -114,6 +115,7 @@ export default function QuizDemo() {
         </span>
         {[
           { key: 'question', label: 'Question Screen' },
+          { key: 'replayModal', label: 'Replay Modal' },
           { key: 'passed', label: 'Passed (+XP)' },
           { key: 'replay', label: 'Passed (Replay)' },
           { key: 'failed', label: 'Failed Result' },
@@ -191,6 +193,13 @@ export default function QuizDemo() {
             </div>
           </fieldset>
         </section>
+      )}
+
+      {mode === 'replayModal' && (
+        <ReplayNoticeModal
+          onConfirm={() => setMode('question')}
+          onCancel={() => setMode('question')}
+        />
       )}
 
       {mode === 'passed' && (
