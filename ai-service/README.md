@@ -72,6 +72,18 @@ All three require `X-Internal-Token`, reject unknown fields (`extra="forbid"`), 
 | `AI_PORT` | `8000` | Port used by uvicorn and smoke scripts |
 | `AI_PROVIDER` | *(required, `gemini`)* | LLM provider identifier |
 | `AI_API_KEY` | *(required)* | Provider API key (never committed or logged) |
-| `AI_MODEL` | *(required)* | Model name (e.g. `gemini-2.5-flash`) |
+| `AI_MODEL` | *(required)* | Model name (e.g. `gemini-3.5-flash-lite`) |
 | `AI_LLM_TIMEOUT_SECONDS` | `20` | Provider request timeout in seconds (`1..120`) |
 | `AI_LLM_MAX_OUTPUT_TOKENS` | `512` | Max output tokens per reply (`1..8192`) |
+
+## Troubleshooting
+
+| Status / Error | Likely Cause & Action |
+| --- | --- |
+| `401 UNAUTHORIZED` | `X-Internal-Token` mismatch or service not restarted after editing `.env` |
+| `400 VALIDATION_ERROR` | Request violates our input limits (missing/empty field, length limit, or extra field) |
+| `502 AI_UNAVAILABLE` | See service log line `"Gemini API error ... status=N"`: `400` with `INVALID_ARGUMENT` = request field rejected for this model; `FAILED_PRECONDITION` = region or billing; `403` = key permission; `404` = model name retired or unavailable (check `AI_MODEL` against Google's current model list); `429` = quota |
+| `504 AI_TIMEOUT` | Slow provider or low `AI_LLM_TIMEOUT_SECONDS` |
+| `502 AI_BAD_RESPONSE` | Empty or blocked reply (see logged reason; consider raising `AI_LLM_MAX_OUTPUT_TOKENS`) |
+
+After editing `.env`, stop the old service with `Ctrl+C` and start it again; a port `8000` bind error (`10048`) means an old instance is still running.
