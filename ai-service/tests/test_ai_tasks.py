@@ -31,6 +31,7 @@ from app.services.llm.prompts import (  # noqa: E402
     AI_GUIDE_EXPLAIN_PROMPT,
     AI_GUIDE_HINT_PROMPT,
     AI_GUIDE_MISTAKE_PROMPT,
+    AI_GUIDE_SYSTEM_PROMPT,
 )
 
 
@@ -417,3 +418,20 @@ def test_timeout_and_max_tokens_from_config_reach_provider() -> None:
 
     real_provider = create_llm_provider(settings)
     assert real_provider._timeout_ms == 14000
+
+
+@pytest.mark.parametrize(
+    "prompt_text",
+    [
+        AI_GUIDE_SYSTEM_PROMPT,
+        AI_GUIDE_HINT_PROMPT,
+        AI_GUIDE_EXPLAIN_PROMPT,
+        AI_GUIDE_MISTAKE_PROMPT,
+    ],
+)
+def test_all_prompts_enforce_english_default_language_rule(prompt_text: str) -> None:
+    assert "Reply in English by default" in prompt_text
+    assert (
+        "code, code comments, mission title/description, and error output never decide the language"
+        in prompt_text
+    )
