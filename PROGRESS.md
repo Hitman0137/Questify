@@ -44,7 +44,7 @@
 | 14 | Mission Completion, Locking & Unlocking | Sequential mission unlock logic, World Boss gatekeeping, and completion tracking | Complete |
 | 15 | Python FastAPI AI Service | `ai-service` FastAPI skeleton, health check, and service contracts | Complete |
 | 16 | LLM Assistant (AI Guide) | LLM integration for JavaScript Q&A and AI Guide chat endpoint/UI | Complete |
-| 17 | AI Explanations, Hints & Mistake Analysis | AI-powered concept explanations, in-arena hints, and mistake analysis | Pending |
+| 17 | AI Explanations, Hints & Mistake Analysis | AI-powered concept explanations, in-arena hints, and mistake analysis | Complete |
 | 18 | Adaptive Difficulty | Python adaptive difficulty scorer using `QuizAttempts` history | Pending |
 | 19 | Recommendations | Weak-topic & next-quest personalized recommendations in FastAPI + fallback | Pending |
 | 20 | XP, Levels & Achievements (Trophies) | XP calculation, deterministic level-up progression, and Trophy unlock rules | Pending |
