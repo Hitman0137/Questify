@@ -292,6 +292,7 @@ def test_timeout_and_max_tokens_passed_from_config() -> None:
 
 def test_gemini_provider_sets_thinking_budget_zero_and_maps_assistant_to_model() -> None:
     from types import SimpleNamespace
+    from google.genai import types
 
     settings = _make_settings(timeout_seconds=17, max_output_tokens=300)
     provider = create_llm_provider(settings)
@@ -322,7 +323,7 @@ def test_gemini_provider_sets_thinking_budget_zero_and_maps_assistant_to_model()
 
     assert result.text == "Use let for reassignable variables."
     config = captured["config"]
-    assert config.thinking_config.thinking_budget == 0
+    assert config.thinking_config.thinking_level == types.ThinkingLevel.MINIMAL
     assert config.http_options.timeout == 17000
     assert config.max_output_tokens == 300
     assert config.system_instruction == "SYS"

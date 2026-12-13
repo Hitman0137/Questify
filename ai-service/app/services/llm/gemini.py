@@ -14,6 +14,8 @@ from app.services.llm.base import (
 logger = logging.getLogger("questify.ai.llm")
 
 
+DEFAULT_THINKING_LEVEL = types.ThinkingLevel.MINIMAL
+
 class GeminiProvider:
     def __init__(self, *, api_key: str, model: str, timeout_seconds: int) -> None:
         self._model = model
@@ -40,7 +42,7 @@ class GeminiProvider:
         config = types.GenerateContentConfig(
             system_instruction=system,
             max_output_tokens=max_tokens,
-            thinking_config=types.ThinkingConfig(thinking_budget=0),
+            thinking_config=types.ThinkingConfig(thinking_level=DEFAULT_THINKING_LEVEL),
             http_options=types.HttpOptions(timeout=self._timeout_ms),
         )
 
