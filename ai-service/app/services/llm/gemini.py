@@ -13,8 +13,51 @@ from app.services.llm.base import (
 
 logger = logging.getLogger("questify.ai.llm")
 
-
 DEFAULT_THINKING_LEVEL = types.ThinkingLevel.MINIMAL
+ALLOWED_API_ERROR_STATUSES = frozenset(
+    {
+        "INVALID_ARGUMENT",
+        "FAILED_PRECONDITION",
+        "PERMISSION_DENIED",
+        "NOT_FOUND",
+        "RESOURCE_EXHAUSTED",
+        "UNAVAILABLE",
+        "DEADLINE_EXCEEDED",
+    }
+)
+
+
+def _extract_finish_reason_name(response: object) -> str | None:
+    candidates = getattr(response, "candidates", None)
+    if not isinstance(candidates, (list, tuple)) or not candidates:
+        return None
+    finish_reason = getattr(candidates[0], "finish_reason", None)
+    name = getattr(finish_reason, "name", None)
+    return str(name) if isinstance(name, str) and name else None
+
+
+def _classify_bad_response(response: object, text_error: bool) -> tuple[str, str | None]:
+    if text_error:
+        return "unexpected_shape", None
+
+    finish_reason_name = _extract_finish_reason_name(response)
+    prompt_feedback = getattr(response, "prompt_feedback", None)
+    if getattr(prompt_feedback, "block_reason", None) is not None:
+        return "blocked_or_no_candidates", finish_reason_name
+
+    candidates = getattr(response, "candidates", None)
+    if not isinstance(candidates, (list, tuple)) or not candidates:
+        return "blocked_or_no_candidates", finish_reason_name
+
+    if finish_reason_name is not None and finish_reason_name != "STOP":
+        return "blocked_or_no_candidates", finish_reason_name
+
+    text = getattr(response, "text", None)
+    if text is None or isinstance(text, str):
+        return "empty_text", finish_reason_name
+
+    return "unexpected_shape", finish_reason_name
+
 
 class GeminiProvider:
     def __init__(self, *, api_key: str, model: str, timeout_seconds: int) -> None:
@@ -57,10 +100,13 @@ class GeminiProvider:
             raise LLMTimeout("AI provider timed out") from None
         except APIError as exc:
             status_code = getattr(exc, "code", None)
+            raw_status = getattr(exc, "status", None)
+            api_status = raw_status if raw_status in ALLOWED_API_ERROR_STATUSES else "other"
             logger.warning(
-                "Gemini API error: %s status=%s",
+                "Gemini API error: %s status=%s api_status=%s",
                 type(exc).__name__,
                 status_code,
+                api_status,
             )
             if status_code in (408, 504):
                 raise LLMTimeout("AI provider timed out") from None
@@ -69,11 +115,19 @@ class GeminiProvider:
             logger.warning("Gemini client error: %s", type(exc).__name__)
             raise LLMUnavailable("AI provider unavailable") from None
 
+        text_error = False
         try:
             text = getattr(response, "text", None)
         except Exception:
             text = None
-        if not isinstance(text, str) or not text.strip():
+            text_error = True
+        if text_error or not isinstance(text, str) or not text.strip():
+            reason, finish_reason_name = _classify_bad_response(response, text_error)
+            logger.warning(
+                "Gemini bad response: reason=%s finish_reason=%s",
+                reason,
+                finish_reason_name or "none",
+            )
             raise LLMBadResponse("AI provider returned an empty response")
 
         usage = getattr(response, "usage_metadata", None)

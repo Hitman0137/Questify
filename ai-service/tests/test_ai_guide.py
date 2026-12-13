@@ -329,3 +329,122 @@ def test_gemini_provider_sets_thinking_budget_zero_and_maps_assistant_to_model()
     assert config.system_instruction == "SYS"
     contents = captured["contents"]
     assert [c.role for c in contents] == ["user", "model", "user"]
+
+
+@pytest.mark.parametrize(
+    "status_value,expected_logged",
+    [
+        ("INVALID_ARGUMENT", "INVALID_ARGUMENT"),
+        ("FAILED_PRECONDITION", "FAILED_PRECONDITION"),
+        ("PERMISSION_DENIED", "PERMISSION_DENIED"),
+        ("NOT_FOUND", "NOT_FOUND"),
+        ("RESOURCE_EXHAUSTED", "RESOURCE_EXHAUSTED"),
+        ("UNAVAILABLE", "UNAVAILABLE"),
+        ("DEADLINE_EXCEEDED", "DEADLINE_EXCEEDED"),
+        ("WEIRD_CUSTOM_STATUS", "other"),
+        (None, "other"),
+    ],
+)
+def test_gemini_api_error_logs_closed_set_status_without_message_or_secrets(
+    caplog: pytest.LogCaptureFixture,
+    status_value: str | None,
+    expected_logged: str,
+) -> None:
+    from google.genai.errors import APIError
+
+    class FakeAPIError(APIError):
+        def __init__(self, code: int, status: str | None, message: str) -> None:
+            Exception.__init__(self, message)
+            self.code = code
+            self.status = status
+
+    caplog.set_level(logging.WARNING)
+    provider = create_llm_provider(_make_settings())
+    secret_prompt = "SECRET_PROMPT_DO_NOT_LOG_111"
+    leaked_msg = f"upstream failure with {TEST_API_KEY} and {secret_prompt}"
+
+    def fake_generate_content(*, model, contents, config):
+        raise FakeAPIError(400, status_value, leaked_msg)
+
+    provider._client.models.generate_content = fake_generate_content
+
+    with pytest.raises(LLMUnavailable):
+        provider.generate(
+            system="SYS",
+            messages=[ChatMessage(role="user", content=secret_prompt)],
+            max_tokens=200,
+        )
+
+    assert "FakeAPIError" in caplog.text
+    assert "status=400" in caplog.text
+    assert f"api_status={expected_logged}" in caplog.text
+    assert TEST_API_KEY not in caplog.text
+    assert secret_prompt not in caplog.text
+    assert leaked_msg not in caplog.text
+
+
+def test_gemini_bad_response_logs_closed_set_reasons_and_finish_reason_name(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from types import SimpleNamespace
+
+    caplog.set_level(logging.WARNING)
+    provider = create_llm_provider(_make_settings())
+    secret_prompt = "PROMPT_TEXT_SECRET_222"
+    secret_reply = "REPLY_TEXT_SECRET_333"
+
+    # 1. empty_text
+    caplog.clear()
+    provider._client.models.generate_content = lambda **_: SimpleNamespace(
+        text="   ",
+        candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name="STOP"))],
+    )
+    with pytest.raises(LLMBadResponse):
+        provider.generate(
+            system="SYS",
+            messages=[ChatMessage(role="user", content=secret_prompt)],
+            max_tokens=100,
+        )
+    assert "reason=empty_text" in caplog.text
+    assert "finish_reason=STOP" in caplog.text
+    assert secret_prompt not in caplog.text
+    assert TEST_API_KEY not in caplog.text
+
+    # 2. blocked_or_no_candidates
+    caplog.clear()
+    provider._client.models.generate_content = lambda **_: SimpleNamespace(
+        text=None,
+        candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name="SAFETY"))],
+        prompt_feedback=SimpleNamespace(block_reason="SAFETY"),
+    )
+    with pytest.raises(LLMBadResponse):
+        provider.generate(
+            system="SYS",
+            messages=[ChatMessage(role="user", content=secret_prompt)],
+            max_tokens=100,
+        )
+    assert "reason=blocked_or_no_candidates" in caplog.text
+    assert "finish_reason=SAFETY" in caplog.text
+    assert secret_prompt not in caplog.text
+    assert TEST_API_KEY not in caplog.text
+
+    # 3. unexpected_shape
+    class BrokenResponse:
+        @property
+        def text(self):
+            raise ValueError(f"bad shape {secret_reply} {TEST_API_KEY}")
+
+    caplog.clear()
+    provider._client.models.generate_content = lambda **_: BrokenResponse()
+    with pytest.raises(LLMBadResponse):
+        provider.generate(
+            system="SYS",
+            messages=[ChatMessage(role="user", content=secret_prompt)],
+            max_tokens=100,
+        )
+    assert "reason=unexpected_shape" in caplog.text
+    assert secret_prompt not in caplog.text
+    assert secret_reply not in caplog.text
+    assert TEST_API_KEY not in caplog.text
+
+
