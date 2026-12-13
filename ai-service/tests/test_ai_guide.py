@@ -448,3 +448,45 @@ def test_gemini_bad_response_logs_closed_set_reasons_and_finish_reason_name(
     assert TEST_API_KEY not in caplog.text
 
 
+@pytest.mark.parametrize(
+    "var_name,bad_value",
+    [
+        ("AI_INTERNAL_TOKEN", "replace-with-a-random-64-char-hex-secret-token-never-commit-real"),
+        ("AI_INTERNAL_TOKEN", "Your-Api-Key-must-be-changed-here-0123456789"),
+        ("AI_INTERNAL_TOKEN", "changeme-please-0123456789abcdef0123456789"),
+        ("AI_API_KEY", "replace-with-your-gemini-api-key-never-commit-real"),
+        ("AI_API_KEY", "YOUR-API-KEY-HERE"),
+        ("AI_API_KEY", "ChangeMe123"),
+    ],
+)
+def test_config_rejects_placeholder_secrets_without_leaking_value(
+    monkeypatch: pytest.MonkeyPatch,
+    var_name: str,
+    bad_value: str,
+) -> None:
+    monkeypatch.setenv("AI_INTERNAL_TOKEN", TEST_TOKEN)
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("AI_API_KEY", TEST_API_KEY)
+    monkeypatch.setenv("AI_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv(var_name, bad_value)
+
+    with pytest.raises(RuntimeError) as exc_info:
+        load_settings(load_env_file=False)
+
+    msg = str(exc_info.value)
+    assert var_name in msg
+    assert "placeholder" in msg.lower()
+    assert bad_value not in msg
+
+
+def test_config_accepts_existing_fake_test_secrets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AI_INTERNAL_TOKEN", TEST_TOKEN)
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("AI_API_KEY", TEST_API_KEY)
+    monkeypatch.setenv("AI_MODEL", "gemini-3.5-flash-lite")
+
+    loaded = load_settings(load_env_file=False)
+    assert loaded.ai_internal_token == TEST_TOKEN
+    assert loaded.ai_api_key == TEST_API_KEY

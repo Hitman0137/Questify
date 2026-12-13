@@ -11,7 +11,13 @@ MAX_TIMEOUT_SECONDS = 120
 DEFAULT_MAX_OUTPUT_TOKENS = 512
 MAX_OUTPUT_TOKENS_LIMIT = 8192
 SUPPORTED_PROVIDERS = frozenset({"gemini"})
+PLACEHOLDER_MARKERS = ("replace-with", "your-api-key", "changeme")
 ENV_FILE_PATH = Path(__file__).resolve().parent.parent / ".env"
+
+
+def _looks_like_placeholder(value: str) -> bool:
+    lowered = value.lower()
+    return any(marker in lowered for marker in PLACEHOLDER_MARKERS)
 
 
 @dataclass(frozen=True)
@@ -47,6 +53,10 @@ def load_settings(*, load_env_file: bool = True) -> Settings:
     ai_port = _parse_bounded_int("AI_PORT", DEFAULT_PORT, 1, 65535)
 
     token = os.getenv("AI_INTERNAL_TOKEN", "").strip()
+    if _looks_like_placeholder(token):
+        raise RuntimeError(
+            "AI_INTERNAL_TOKEN still looks like a placeholder; set a real secret"
+        )
     if len(token) < MIN_TOKEN_LENGTH:
         raise RuntimeError(
             f"AI_INTERNAL_TOKEN must be set and at least {MIN_TOKEN_LENGTH} characters long"
@@ -60,6 +70,10 @@ def load_settings(*, load_env_file: bool = True) -> Settings:
     ai_api_key = os.getenv("AI_API_KEY", "").strip()
     if not ai_api_key:
         raise RuntimeError("AI_API_KEY must be set and non-empty")
+    if _looks_like_placeholder(ai_api_key):
+        raise RuntimeError(
+            "AI_API_KEY still looks like a placeholder; set a real key"
+        )
 
     ai_model = os.getenv("AI_MODEL", "").strip()
     if not ai_model:
