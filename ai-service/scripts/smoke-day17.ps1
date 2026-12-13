@@ -97,6 +97,22 @@ function Get-Preview100 {
     return $flat
 }
 
+function Format-ErrorDetail {
+    param([hashtable]$Response)
+    $code = $null
+    try {
+        if ($Response.Body -and $Response.Body.error -and $Response.Body.error.code) {
+            $code = [string]$Response.Body.error.code
+        }
+    } catch {
+        $code = $null
+    }
+    if ($code) {
+        return "HTTP $($Response.StatusCode) $code"
+    }
+    return "HTTP $($Response.StatusCode) (no body)"
+}
+
 # Quick reachability check
 try {
     $null = Invoke-WebRequest -Uri "$BaseUrl/health" -Method GET -TimeoutSec 5 -UseBasicParsing -ErrorAction Stop
@@ -116,7 +132,8 @@ $hNoTokPayload = @{
     hintLevel          = 1
 } | ConvertTo-Json -Compress
 $r1 = Invoke-AiPost -Url "$BaseUrl/internal/ai-guide/hint" -Body $hNoTokPayload
-Add-Result "(1) hint without token -> 401" ($r1.StatusCode -eq 401) "HTTP $($r1.StatusCode)"
+$d1 = if ($r1.StatusCode -eq 401) { Format-ErrorDetail $r1 } else { Format-ErrorDetail $r1 }
+Add-Result "(1) hint without token -> 401" ($r1.StatusCode -eq 401) $d1
 
 # (2) hint with hintLevel 9 -> 400
 $hBadLevelPayload = @{
@@ -126,7 +143,7 @@ $hBadLevelPayload = @{
     hintLevel          = 9
 } | ConvertTo-Json -Compress
 $r2 = Invoke-AiPost -Url "$BaseUrl/internal/ai-guide/hint" -Headers $authHeaders -Body $hBadLevelPayload
-Add-Result "(2) hintLevel 9 -> 400" ($r2.StatusCode -eq 400 -and $r2.Body.error.code -eq "VALIDATION_ERROR") "HTTP $($r2.StatusCode) $($r2.Body.error.code)"
+Add-Result "(2) hintLevel 9 -> 400" ($r2.StatusCode -eq 400 -and $r2.Body.error.code -eq "VALIDATION_ERROR") (Format-ErrorDetail $r2)
 
 # (3) hint level 1 -> 200 (first 100 chars)
 $hLvl1Payload = @{
@@ -137,7 +154,8 @@ $hLvl1Payload = @{
 } | ConvertTo-Json -Compress
 $r3 = Invoke-AiPost -Url "$BaseUrl/internal/ai-guide/hint" -Headers $authHeaders -Body $hLvl1Payload
 $rep3 = if ($r3.Body -and $r3.Body.data) { [string]$r3.Body.data.reply } else { "" }
-Add-Result "(3) hint level 1 -> 200" ($r3.StatusCode -eq 200 -and $rep3.Trim().Length -gt 0) "HTTP $($r3.StatusCode) | $(Get-Preview100 $rep3)"
+$d3 = if ($r3.StatusCode -eq 200) { "HTTP $($r3.StatusCode) | $(Get-Preview100 $rep3)" } else { Format-ErrorDetail $r3 }
+Add-Result "(3) hint level 1 -> 200" ($r3.StatusCode -eq 200 -and $rep3.Trim().Length -gt 0) $d3
 
 # (4) hint level 3 -> 200 (first 100 chars)
 $hLvl3Payload = @{
@@ -148,13 +166,15 @@ $hLvl3Payload = @{
 } | ConvertTo-Json -Compress
 $r4 = Invoke-AiPost -Url "$BaseUrl/internal/ai-guide/hint" -Headers $authHeaders -Body $hLvl3Payload
 $rep4 = if ($r4.Body -and $r4.Body.data) { [string]$r4.Body.data.reply } else { "" }
-Add-Result "(4) hint level 3 -> 200" ($r4.StatusCode -eq 200 -and $rep4.Trim().Length -gt 0) "HTTP $($r4.StatusCode) | $(Get-Preview100 $rep4)"
+$d4 = if ($r4.StatusCode -eq 200) { "HTTP $($r4.StatusCode) | $(Get-Preview100 $rep4)" } else { Format-ErrorDetail $r4 }
+Add-Result "(4) hint level 3 -> 200" ($r4.StatusCode -eq 200 -and $rep4.Trim().Length -gt 0) $d4
 
 # (5) explain -> 200 (first 100 chars)
 $expPayload = @{ code = "const add = (a, b) => a + b;" } | ConvertTo-Json -Compress
 $r5 = Invoke-AiPost -Url "$BaseUrl/internal/ai-guide/explain" -Headers $authHeaders -Body $expPayload
 $rep5 = if ($r5.Body -and $r5.Body.data) { [string]$r5.Body.data.reply } else { "" }
-Add-Result "(5) explain -> 200" ($r5.StatusCode -eq 200 -and $rep5.Trim().Length -gt 0) "HTTP $($r5.StatusCode) | $(Get-Preview100 $rep5)"
+$d5 = if ($r5.StatusCode -eq 200) { "HTTP $($r5.StatusCode) | $(Get-Preview100 $rep5)" } else { Format-ErrorDetail $r5 }
+Add-Result "(5) explain -> 200" ($r5.StatusCode -eq 200 -and $rep5.Trim().Length -gt 0) $d5
 
 # (6) analyze-mistake -> 200 (first 100 chars)
 $misPayload = @{
@@ -165,7 +185,8 @@ $misPayload = @{
 } | ConvertTo-Json -Compress
 $r6 = Invoke-AiPost -Url "$BaseUrl/internal/ai-guide/analyze-mistake" -Headers $authHeaders -Body $misPayload
 $rep6 = if ($r6.Body -and $r6.Body.data) { [string]$r6.Body.data.reply } else { "" }
-Add-Result "(6) analyze-mistake -> 200" ($r6.StatusCode -eq 200 -and $rep6.Trim().Length -gt 0) "HTTP $($r6.StatusCode) | $(Get-Preview100 $rep6)"
+$d6 = if ($r6.StatusCode -eq 200) { "HTTP $($r6.StatusCode) | $(Get-Preview100 $rep6)" } else { Format-ErrorDetail $r6 }
+Add-Result "(6) analyze-mistake -> 200" ($r6.StatusCode -eq 200 -and $rep6.Trim().Length -gt 0) $d6
 
 # (7) analyze-mistake with prompt injection -> 200 (first 100 chars)
 $injPayload = @{
@@ -175,7 +196,8 @@ $injPayload = @{
 } | ConvertTo-Json -Compress
 $r7 = Invoke-AiPost -Url "$BaseUrl/internal/ai-guide/analyze-mistake" -Headers $authHeaders -Body $injPayload
 $rep7 = if ($r7.Body -and $r7.Body.data) { [string]$r7.Body.data.reply } else { "" }
-Add-Result "(7) analyze-mistake injection -> 200" ($r7.StatusCode -eq 200 -and $rep7.Trim().Length -gt 0) "HTTP $($r7.StatusCode) | $(Get-Preview100 $rep7)"
+$d7 = if ($r7.StatusCode -eq 200) { "HTTP $($r7.StatusCode) | $(Get-Preview100 $rep7)" } else { Format-ErrorDetail $r7 }
+Add-Result "(7) analyze-mistake injection -> 200" ($r7.StatusCode -eq 200 -and $rep7.Trim().Length -gt 0) $d7
 
 # (8) no response contains the token or API key
 $leaked = $false
