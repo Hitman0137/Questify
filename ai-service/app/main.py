@@ -9,6 +9,7 @@ from app.routes.adaptive import router as adaptive_router
 from app.routes.ai_guide import router as ai_guide_router
 from app.routes.health import router as health_router
 from app.routes.internal import router as internal_router
+from app.routes.recommendations import router as recommendations_router
 from app.services.llm.base import LLMProvider, create_llm_provider
 from app.services.ml.adaptive import AdaptiveDifficultyModel, load_adaptive_model
 
@@ -66,6 +67,7 @@ def create_app(
     application.include_router(internal_router)
     application.include_router(ai_guide_router)
     application.include_router(adaptive_router)
+    application.include_router(recommendations_router)
 
     return application
 
