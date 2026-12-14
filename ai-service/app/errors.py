@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.services.llm.base import LLMBadResponse, LLMTimeout, LLMUnavailable
+from app.services.ml.adaptive import MLBadInput, MLModelNotReady
 
 
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
@@ -65,6 +66,18 @@ def register_exception_handlers(app: FastAPI) -> None:
         _request: Request, _exc: LLMBadResponse
     ) -> JSONResponse:
         return error_response(502, "AI_BAD_RESPONSE", "AI Guide returned an invalid response")
+
+    @app.exception_handler(MLModelNotReady)
+    async def ml_model_not_ready_handler(
+        _request: Request, _exc: MLModelNotReady
+    ) -> JSONResponse:
+        return error_response(503, "MODEL_NOT_READY", "Adaptive difficulty model is not ready")
+
+    @app.exception_handler(MLBadInput)
+    async def ml_bad_input_handler(
+        _request: Request, _exc: MLBadInput
+    ) -> JSONResponse:
+        return error_response(400, "VALIDATION_ERROR", "Invalid adaptive difficulty input")
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(
