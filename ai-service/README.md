@@ -49,6 +49,22 @@ With `AI_API_KEY` set in `ai-service/.env` and the service running:
 powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day17.ps1
 ```
 
+## Run Day 18 Smoke Test (Adaptive Difficulty)
+
+With the service running in another terminal (no LLM call):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ai-service/scripts/smoke-day18.ps1
+```
+
+## Train Adaptive Difficulty Model (Day 18)
+
+Regenerates `app/services/ml/adaptive_model.json` deterministically (`seed=42`, pure JSON weights):
+
+```powershell
+ai-service\.venv\Scripts\python.exe ai-service/scripts/train_adaptive_model.py
+```
+
 ## AI Guide Chat Endpoint (Day 16)
 
 - `POST /internal/ai-guide/chat` (requires `X-Internal-Token`)
@@ -62,6 +78,13 @@ All three require `X-Internal-Token`, reject unknown fields (`extra="forbid"`), 
 - `POST /internal/ai-guide/hint`: `{ "missionTitle" (1..200), "missionDescription" (1..2000), "learnerCode" (1..5000), "hintLevel" (integer 1..3) }`
 - `POST /internal/ai-guide/explain`: `{ "code"?: string (<=3000), "topic"?: string (<=3000) }` (at least one required)
 - `POST /internal/ai-guide/analyze-mistake`: `{ "missionTitle" (1..200), "missionDescription" (1..2000), "learnerCode" (1..5000), "errorOutput"?: string (<=2000) }`
+
+## Adaptive Difficulty Endpoint (Day 18)
+
+- `POST /internal/adaptive/next-difficulty` (requires `X-Internal-Token`, `extra="forbid"`)
+- Request: `{ "userId": string (1..64), "missionId": string (1..64), "recentAttempts": [{ "questionId": string (1..64), "topicTag": string (1..64), "difficulty": "easy"|"medium"|"hard", "isCorrect": bool, "timeTakenSec": number (0..3600), "createdAt"?: ISO datetime }] (max 50, ordered oldest first, newest last), "currentDifficulty"?: "easy"|"medium"|"hard" }`
+- Response (`200`): `{ "success": true, "data": { "recommendedDifficulty": "easy"|"medium"|"hard", "confidence": float (0..1), "topicWeights": { "<topicTag>": float }, "reason": string } }`
+- Errors: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `503 MODEL_NOT_READY`
 
 ## Environment Variables
 
