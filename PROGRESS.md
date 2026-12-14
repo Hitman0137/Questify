@@ -46,18 +46,27 @@
 | 16 | LLM Assistant (AI Guide) | LLM integration for JavaScript Q&A and AI Guide chat endpoint/UI | Complete |
 | 17 | AI Explanations, Hints & Mistake Analysis | AI-powered concept explanations, in-arena hints, and mistake analysis | Complete |
 | 18 | Adaptive Difficulty | Python adaptive difficulty scorer using `QuizAttempts` history | Complete |
-| 19 | Recommendations | Weak-topic & next-quest personalized recommendations in FastAPI + fallback | Pending |
-| 20 | XP, Levels & Achievements (Trophies) | XP calculation, deterministic level-up progression, and Trophy unlock rules | Pending |
-| 21 | Connect AI with MERN Backend | Node-to-FastAPI bridge wiring adaptive difficulty, hints, and recommendations | Pending |
-| 22 | Progress Dashboard & Recharts (Hero HQ) | Hero HQ analytics backend + Recharts topic accuracy & XP charts | Pending |
-| 23 | Profile Page | Hero profile view, stats summary, and earned Trophies showcase | Pending |
-| 24 | Socket.IO & Challenge Rooms | Socket.IO handshake auth, challenge room creation, and join-code matchmaking | Pending |
-| 25 | Timed Quizzes & Real-Time Answers | Synchronized duel timers, live answer submission, and server-side validation | Pending |
-| 26 | Live Scores & Leaderboard (Arena Rankings) | Real-time duel scores and global/weekly Arena Rankings leaderboard | Pending |
-| 27 | Admin Module | Admin mission/question/user management CRUD and UI (remove temp `/api/admin/ping`) | Pending |
-| 28 | Testing & Deployment | Rate limiting, end-to-end verification, production env configs & deployment | Pending |
-| 29 | Responsive UI, Bugs & Docs | Mobile/responsive polish, bug fixes, and documentation updates | Pending |
-| 30 | Final Testing, README & Presentation | Final end-to-end testing, README polish, and demo/presentation prep | Pending |
+| 19 | Recommendations | Weak-topic & next-quest personalized recommendations in FastAPI + fallback; expose weak-concept weights for the boss question mix; easy-difficulty filter if the data allows | Pending |
+| 20 | Game Foundation & Warp Transition | Pixel canvas engine (480x270, integer scaling), art style rules, asset manifest with placeholder sprites, scene state machine, pixel hyperspace page transition (route guards untouched) | Pending |
+| 21 | Connect AI with MERN Backend | Node-to-FastAPI bridge wiring adaptive difficulty, hints, mistake analysis and recommendations (service token stays server-side) | Pending |
+| 22 | Guide-First Quest Flow (World 1) | lessonSections as skippable guide cards, fill-in-the-blank then free typing, test cases for World 1's 6 quests + boss, guide-skip tracking and re-recommendation on defeat | Pending |
+| 23 | Code Sandbox, Run vs Attack & Lives | Web Worker sandbox with time limit, tests-based judging, free Run vs life-costing Attack, server-side battle session with 3 lives, restart only the failed quest/boss round | Pending |
+| 24 | Battle Screen (Quest Arena) | Canvas battle scene with placeholder hero/enemy sprites, health bars, hit-stop and particles, enemy question pause overlay (code mode and multiple-choice mode), mouse-shooting reward phase | Pending |
+| 25 | XP, Levels, Stars & Trophies | Server-side XP (accuracy x capped speed bonus minus hint cost, diminishing repeats), mastery stars, Special ability meter (fills on correct Attacks, easy related question to fire it, no life lost on a wrong answer), levels and Trophy unlock rules | Pending |
+| 26 | World 1 Boss Fight | 3-phase boss with mixed concepts via the adaptive scorer, final combo code, pre-written taunts, AI mentor hints after 2 lost lives, weak-concept recap on defeat | Pending |
+| 27 | Worlds 2-5 on the Engine | Multiple-choice battle mode for the 4 other seeded worlds, per-world hero, theme palette and boss placeholders, hero unlock after each boss, World Map update | Pending |
+| 28 | Hero HQ & Profile (Light) | Replace dashboardPlaceholder with real data, Recharts topic accuracy and XP charts, profile page with stats and Trophies | Pending |
+| 29 | Testing, Hardening & Deployment | Per-user rate limiting, abuse-case audit, end-to-end verification, production env configs and deployment | Pending |
+| 30 | Responsive UI, Docs & Final Demo | Mobile/responsive polish, art swap-in, bug fixes, README, final testing and presentation prep | Pending |
+
+## Backlog after Day 30
+
+- Socket.IO challenge rooms, timed duels, live scores and Arena Rankings leaderboard (old Days 24–26)
+- Admin module with removal of the temporary `/api/admin/ping` (old Day 27)
+- World 6 (Almighty) content and the final project
+- Code-mode tests for Worlds 2–5
+- Custom art beyond World 1
+- Extra animations and gestures
 
 ---
 
