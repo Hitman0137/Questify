@@ -141,3 +141,14 @@ Guide learners on what to do next in **Hero HQ** and the **World Map** by surfac
      2) **Next Mission:** *Continue Quest 4: Arrays & Loops*
      3) **Ask AI Guide:** *Get a quick refresher on `for` vs `while` loops*
   5. Hero HQ displays these cards with one-click navigation into the Quest Arena or AI Guide.
+
+### Day 19 contract (Recommendations & Boss-Mix Weights)
+- **Endpoints (both require `X-Internal-Token`, `extra="forbid"`):**
+  - `POST /internal/recommendations` — personalized `weakTopics` (`accuracy < 0.70`, `attempts >= 2`) and top-3 `recommendations` (`review_topic`, `next_mission`, `retry_mission`), blending Day 18 recency-weighted `recentAttempts` when available (`source: "ml" | "fallback"`).
+    - Example request: `{ "userId": "u1", "completedMissions": ["m1"], "unlockedMissions": ["m1","m2"], "topicStats": [{ "topicTag": "loops", "accuracy": 0.4, "attempts": 5 }], "missionScores": [{ "missionId": "m1", "score": 65 }], "recentAttempts": [...], "difficultyFilter": "easy" }`
+    - Example response (`200`): `{ "success": true, "data": { "recommendations": [...], "weakTopics": [...], "source": "ml" } }`
+  - `POST /internal/recommendations/boss-mix` — returns deterministic non-negative `{ concept, weight }` pairs summing to `1.0` (floor `0.05` before normalization; higher weight = weaker concept). Equal weights when no attempts exist or model is unavailable (`source: "fallback"`).
+    - Example request: `{ "concepts": [{ "concept": "variables", "attempts": 5, "accuracy": 1.0 }, { "concept": "loops", "attempts": 6, "accuracy": 0.2 }], "recentAttempts": [...], "difficultyFilter": "easy" }`
+    - Example response (`200`): `{ "success": true, "data": { "weights": [{ "concept": "loops", "weight": 0.89473684 }, { "concept": "variables", "weight": 0.10526316 }], "source": "ml" } }`
+- **Easy Filter:** `difficultyFilter="easy"` filters `recentAttempts` (which carry `difficulty`); aggregate `topicStats`/`concepts` and `Question` bank filtering remain a **Day 25 follow-up**.
+- **Privacy & Fallback:** `/boss-mix` accepts only concept IDs and aggregate stats (no `userId`/PII); neither endpoint logs secrets or request bodies, and both degrade cleanly to `source: "fallback"` (`200`) if the ML model is unavailable. Error codes: `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`.
