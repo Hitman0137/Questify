@@ -45,7 +45,7 @@
 | 15 | Python FastAPI AI Service | `ai-service` FastAPI skeleton, health check, and service contracts | Complete |
 | 16 | LLM Assistant (AI Guide) | LLM integration for JavaScript Q&A and AI Guide chat endpoint/UI | Complete |
 | 17 | AI Explanations, Hints & Mistake Analysis | AI-powered concept explanations, in-arena hints, and mistake analysis | Complete |
-| 18 | Adaptive Difficulty | Python adaptive difficulty scorer using `QuizAttempts` history | Pending |
+| 18 | Adaptive Difficulty | Python adaptive difficulty scorer using `QuizAttempts` history | Complete |
 | 19 | Recommendations | Weak-topic & next-quest personalized recommendations in FastAPI + fallback | Pending |
 | 20 | XP, Levels & Achievements (Trophies) | XP calculation, deterministic level-up progression, and Trophy unlock rules | Pending |
 | 21 | Connect AI with MERN Backend | Node-to-FastAPI bridge wiring adaptive difficulty, hints, and recommendations | Pending |
