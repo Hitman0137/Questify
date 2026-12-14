@@ -46,7 +46,7 @@
 | 16 | LLM Assistant (AI Guide) | LLM integration for JavaScript Q&A and AI Guide chat endpoint/UI | Complete |
 | 17 | AI Explanations, Hints & Mistake Analysis | AI-powered concept explanations, in-arena hints, and mistake analysis | Complete |
 | 18 | Adaptive Difficulty | Python adaptive difficulty scorer using `QuizAttempts` history | Complete |
-| 19 | Recommendations | Weak-topic & next-quest personalized recommendations in FastAPI + fallback; expose weak-concept weights for the boss question mix; easy-difficulty filter if the data allows (`POST /internal/recommendations`, `POST /internal/recommendations/boss-mix`; `recentAttempts` easy filter, question-level filter is Day 25 follow-up) | Pending |
+| 19 | Recommendations | Weak-topic & next-quest personalized recommendations in FastAPI + fallback; expose weak-concept weights for the boss question mix; easy-difficulty filter if the data allows (`POST /internal/recommendations`, `POST /internal/recommendations/boss-mix`; `recentAttempts` easy filter, question-level filter is Day 25 follow-up) | Complete |
 | 20 | Game Foundation & Warp Transition | Pixel canvas engine (480x270, integer scaling), art style rules, asset manifest with placeholder sprites, scene state machine, pixel hyperspace page transition (route guards untouched) | Pending |
 | 21 | Connect AI with MERN Backend | Node-to-FastAPI bridge wiring adaptive difficulty, hints, mistake analysis and recommendations (service token stays server-side) | Pending |
 | 22 | Guide-First Quest Flow (World 1) | lessonSections as skippable guide cards, fill-in-the-blank then free typing, test cases for World 1's 6 quests + boss, guide-skip tracking and re-recommendation on defeat | Pending |
