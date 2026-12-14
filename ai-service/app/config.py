@@ -31,6 +31,7 @@ class Settings:
     ai_model: str
     ai_llm_timeout_seconds: int
     ai_llm_max_output_tokens: int
+    ai_adaptive_model_path: str | None = None
 
 
 def _parse_bounded_int(name: str, default: int, min_val: int, max_val: int) -> int:
@@ -85,6 +86,8 @@ def load_settings(*, load_env_file: bool = True) -> Settings:
     max_output_tokens = _parse_bounded_int(
         "AI_LLM_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS, 1, MAX_OUTPUT_TOKENS_LIMIT
     )
+    raw_model_path = os.getenv("AI_ADAPTIVE_MODEL_PATH", "").strip()
+    ai_adaptive_model_path = raw_model_path or None
 
     return Settings(
         ai_env=ai_env,
@@ -96,4 +99,5 @@ def load_settings(*, load_env_file: bool = True) -> Settings:
         ai_model=ai_model,
         ai_llm_timeout_seconds=timeout_seconds,
         ai_llm_max_output_tokens=max_output_tokens,
+        ai_adaptive_model_path=ai_adaptive_model_path,
     )
