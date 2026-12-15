@@ -19,3 +19,8 @@ venv/
 # Logs & OS files
 *.log
 .DS_Store
+
+# Raw & intermediate asset prep folders
+client/public/assets/_incoming/
+client/public/assets/_reference/
+client/public/assets/_prep/
