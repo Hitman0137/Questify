@@ -1,0 +1,38 @@
+{
+  "file": "hero_w1_sergeant.png",
+  "frameWidth": 80,
+  "frameHeight": 112,
+  "frameCount": 25,
+  "pivot": {
+    "x": 40,
+    "y": 106
+  },
+  "fps": 10,
+  "layoutStatus": "UNVERIFIED",
+  "animations": {
+    "idle": {
+      "start": 0,
+      "count": 4
+    },
+    "run": {
+      "start": 4,
+      "count": 5
+    },
+    "attack": {
+      "start": 9,
+      "count": 4
+    },
+    "ultimate": {
+      "start": 13,
+      "count": 5
+    },
+    "hurt": {
+      "start": 18,
+      "count": 2
+    },
+    "die": {
+      "start": 20,
+      "count": 5
+    }
+  }
+}

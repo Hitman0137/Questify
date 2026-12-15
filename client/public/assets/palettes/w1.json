@@ -1,0 +1,26 @@
+{
+  "world": "w1",
+  "sprite": {
+    "outline": "#1B1F1A",
+    "dark_olive": "#2F3A25",
+    "olive": "#4F5E32",
+    "light_olive": "#7C8C4A",
+    "sand": "#C9B77A",
+    "cream": "#EFE6C0",
+    "orange": "#E8742A",
+    "light_orange": "#F5A04A",
+    "dark_orange": "#A8481B",
+    "steel_dark": "#3A4048",
+    "steel": "#6B7480",
+    "steel_light": "#A5AEB8",
+    "skin": "#E0A97A",
+    "skin_shade": "#B87C55",
+    "visor_cyan": "#5FD3E8",
+    "white": "#FFFFFF"
+  },
+  "heartExtra": {
+    "red": "#D9344A",
+    "dark_red": "#8E1F34",
+    "highlight": "#FF8FA3"
+  }
+}

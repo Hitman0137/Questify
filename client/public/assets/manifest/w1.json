@@ -1,0 +1,114 @@
+{
+  "world": "w1",
+  "palette": "palettes/w1.json",
+  "assets": [
+    {
+      "path": "heroes/hero_w1_sergeant.png",
+      "width": 2000,
+      "height": 112,
+      "sidecar": "manifest/hero_w1_sergeant.json"
+    },
+    {
+      "path": "bosses/boss_w1_syntax_golem.png",
+      "width": 1456,
+      "height": 112,
+      "sidecar": "manifest/boss_w1_syntax_golem.json"
+    },
+    {
+      "path": "enemies/enemy_w1_nan_slime.png",
+      "width": 672,
+      "height": 48,
+      "sidecar": "manifest/enemy_w1_nan_slime.json"
+    },
+    {
+      "path": "enemies/enemy_w1_typo_bug.png",
+      "width": 672,
+      "height": 64,
+      "sidecar": "manifest/enemy_w1_typo_bug.json"
+    },
+    {
+      "path": "backgrounds/bg_w1_far.png",
+      "width": 480,
+      "height": 270,
+      "sidecar": null
+    },
+    {
+      "path": "backgrounds/bg_w1_mid.png",
+      "width": 480,
+      "height": 270,
+      "sidecar": null
+    },
+    {
+      "path": "backgrounds/bg_w1_near.png",
+      "width": 480,
+      "height": 270,
+      "sidecar": null
+    },
+    {
+      "path": "ui/ui_meter.png",
+      "width": 512,
+      "height": 16,
+      "sidecar": "manifest/ui_meter.json"
+    },
+    {
+      "path": "ui/ui_special_button.png",
+      "width": 192,
+      "height": 24,
+      "sidecar": "manifest/ui_special_button.json"
+    },
+    {
+      "path": "ui/ui_question_panel.png",
+      "width": 48,
+      "height": 48,
+      "sidecar": "manifest/ui_question_panel.json"
+    },
+    {
+      "path": "ui/ui_heart.png",
+      "width": 32,
+      "height": 16,
+      "sidecar": "manifest/ui_heart.json"
+    },
+    {
+      "path": "fx/fx_special_byte_proj.png",
+      "width": 96,
+      "height": 12,
+      "sidecar": "manifest/fx_special_byte_proj.json"
+    },
+    {
+      "path": "fx/fx_special_byte_hit.png",
+      "width": 384,
+      "height": 64,
+      "sidecar": "manifest/fx_special_byte_hit.json"
+    },
+    {
+      "path": "fx/fx_hit_spark.png",
+      "width": 128,
+      "height": 32,
+      "sidecar": "manifest/fx_hit_spark.json"
+    },
+    {
+      "path": "fx/fx_smoke_puff.png",
+      "width": 128,
+      "height": 32,
+      "sidecar": "manifest/fx_smoke_puff.json"
+    },
+    {
+      "path": "fx/fx_shockwave.png",
+      "width": 256,
+      "height": 32,
+      "sidecar": "manifest/fx_shockwave.json"
+    },
+    {
+      "path": "backgrounds/tile_w1_ground.png",
+      "width": 32,
+      "height": 32,
+      "sidecar": "manifest/tile_w1_ground.json"
+    },
+    {
+      "path": "backgrounds/bg_w1_ground.png",
+      "width": 480,
+      "height": 70,
+      "sidecar": "manifest/bg_w1_ground.json"
+    }
+  ]
+}

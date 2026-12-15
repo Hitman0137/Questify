@@ -1,0 +1,34 @@
+{
+  "file": "boss_w1_syntax_golem.png",
+  "frameWidth": 112,
+  "frameHeight": 112,
+  "frameCount": 13,
+  "pivot": {
+    "x": 56,
+    "y": 106
+  },
+  "fps": 10,
+  "layoutStatus": "UNVERIFIED",
+  "animations": {
+    "idle": {
+      "start": 0,
+      "count": 3
+    },
+    "attack": {
+      "start": 3,
+      "count": 2
+    },
+    "hurt": {
+      "start": 5,
+      "count": 2
+    },
+    "die": {
+      "start": 7,
+      "count": 3
+    },
+    "taunt": {
+      "start": 10,
+      "count": 3
+    }
+  }
+}
