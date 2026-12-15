@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import FormMessage from '../components/FormMessage'
 import GameButton from '../components/GameButton'
 import GameInput from '../components/GameInput'
+import { useWarpNavigate } from '../game/transition/useWarpNavigate'
 import { useAuth } from '../hooks/useAuth'
 import { SESSION_ENDED_KEY } from '../services/api'
 import { login as loginRequest } from '../services/authService'
@@ -23,7 +24,7 @@ function getInitialLoginMessage(locationState) {
 
 export default function Login() {
   const location = useLocation()
-  const navigate = useNavigate()
+  const warpNavigate = useWarpNavigate()
   const { login } = useAuth()
 
   const redirectTarget = getSafeRedirectPath(location.state?.from)
@@ -68,7 +69,7 @@ export default function Login() {
     try {
       const data = await loginRequest(email, password)
       await login(data.token)
-      navigate(redirectTarget, { replace: true })
+      warpNavigate(redirectTarget, { replace: true, world: 'w1' })
     } catch (err) {
       const parsed = parseAuthError(err)
       if (parsed.clearPassword) {
