@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { WarpProvider } from './game/transition/WarpContext'
 import ProtectedRoute from './layouts/ProtectedRoute'
 import PublicOnlyRoute from './layouts/PublicOnlyRoute'
 import TempLayout from './layouts/TempLayout'
@@ -18,48 +19,61 @@ import WorldMapDemo from './pages/WorldMapDemo'
 
 // TEMPORARY dev-only demo page
 const QuizDemo = import.meta.env.DEV ? lazy(() => import('./pages/QuizDemo')) : null
+const GameDemo = import.meta.env.DEV ? lazy(() => import('./pages/GameDemo')) : null
 
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          <Route element={<TempLayout />}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <WarpProvider>
+          <Routes>
+            <Route element={<TempLayout />}>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-            <Route element={<PublicOnlyRoute />}>
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
+              <Route element={<PublicOnlyRoute />}>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+              </Route>
+
+              <Route element={<ProtectedRoute />}>
+                <Route path="/dashboard" element={<HeroHQ />} />
+                <Route path="/learning-path" element={<WorldMap />} />
+                <Route path="/quest-arena" element={<QuestArenaEntry />} />
+                <Route path="/missions/:id" element={<QuestArena />} />
+                <Route path="/missions/:id/quiz" element={<QuizPage />} />
+                <Route path="/ai-assistant" element={<AIGuide />} />
+                {import.meta.env.DEV && GameDemo && (
+                  <Route
+                    path="/dev/game-demo"
+                    element={
+                      <Suspense fallback={null}>
+                        <GameDemo />
+                      </Suspense>
+                    }
+                  />
+                )}
+              </Route>
+
+              {/* TEMPORARY route — development only */}
+              {import.meta.env.DEV && <Route path="/theme-preview" element={<ThemePreview />} />}
+              {/* TEMPORARY route — development only */}
+              {import.meta.env.DEV && <Route path="/dev/world-map-demo" element={<WorldMapDemo />} />}
+              {/* TEMPORARY route — development only */}
+              {import.meta.env.DEV && <Route path="/dev/mission-demo" element={<MissionDemo />} />}
+              {/* TEMPORARY route — development only */}
+              {import.meta.env.DEV && QuizDemo && (
+                <Route
+                  path="/dev/quiz-demo"
+                  element={
+                    <Suspense fallback={null}>
+                      <QuizDemo />
+                    </Suspense>
+                  }
+                />
+              )}
             </Route>
-
-            <Route element={<ProtectedRoute />}>
-              <Route path="/dashboard" element={<HeroHQ />} />
-              <Route path="/learning-path" element={<WorldMap />} />
-              <Route path="/quest-arena" element={<QuestArenaEntry />} />
-              <Route path="/missions/:id" element={<QuestArena />} />
-              <Route path="/missions/:id/quiz" element={<QuizPage />} />
-              <Route path="/ai-assistant" element={<AIGuide />} />
-            </Route>
-
-            {/* TEMPORARY route — development only */}
-            {import.meta.env.DEV && <Route path="/theme-preview" element={<ThemePreview />} />}
-            {/* TEMPORARY route — development only */}
-            {import.meta.env.DEV && <Route path="/dev/world-map-demo" element={<WorldMapDemo />} />}
-            {/* TEMPORARY route — development only */}
-            {import.meta.env.DEV && <Route path="/dev/mission-demo" element={<MissionDemo />} />}
-            {/* TEMPORARY route — development only */}
-            {import.meta.env.DEV && QuizDemo && (
-              <Route
-                path="/dev/quiz-demo"
-                element={
-                  <Suspense fallback={null}>
-                    <QuizDemo />
-                  </Suspense>
-                }
-              />
-            )}
-          </Route>
-        </Routes>
+          </Routes>
+        </WarpProvider>
       </BrowserRouter>
     </AuthProvider>
   )
