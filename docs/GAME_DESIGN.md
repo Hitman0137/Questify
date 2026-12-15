@@ -73,6 +73,8 @@ Display names below apply to the game UI layer only; existing database mission t
 - `objects` = hero stats
 - `async` = charge attack
 
+Specials (proposed names, final names decided with the art): W1 Semicolon Barrage; W2 Page Storm; W3 Override Slash; W4 Await Strike; W5 Element Surge; W6 Root Access. Each reuses the hero's ULTIMATE animation plus code particles.
+
 ---
 
 ## 8. Security
@@ -98,6 +100,8 @@ Display names below apply to the game UI layer only; existing database mission t
   - Muzzle flash, smoke, sparks, dust, and shockwaves are rendered as code particles.
 - **World 1 Palette (16 colors):**
   `#1B1F1A` (outline), `#2F3A25` (dark olive), `#4F5E32` (olive), `#7C8C4A` (light olive), `#C9B77A` (sand), `#EFE6C0` (cream), `#E8742A` (orange), `#F5A04A` (light orange), `#A8481B` (dark orange), `#3A4048` (steel dark), `#6B7480` (steel), `#A5AEB8` (steel light), `#E0A97A` (skin), `#B87C55` (skin shade), `#5FD3E8` (visor cyan), `#FFFFFF` (white).
+
+Actual World 1 asset sizes and frame counts are read from `client/public/assets/manifest/*.json` (see `docs/ART_STYLE.md`); the sizes above are nominal.
 
 ---
 

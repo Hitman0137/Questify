@@ -1,0 +1,44 @@
+# Questify — Art Style & World 1 Asset Reference
+
+This document summarizes the pixel-art rules from [GAME_DESIGN.md](GAME_DESIGN.md) (Section 9) and records the **actual** World 1 asset metrics read at runtime from `client/public/assets/manifest/*.json`. The sizes in `GAME_DESIGN.md` Section 9 are nominal; the sidecar JSON files are the source of truth.
+
+## Stage & Ground Rules
+- **Internal resolution:** `480×270`, integer-scaled (`image-rendering: pixelated`), whole-pixel coordinates only.
+- **Walking line:** `y = 200` across all `480×270` layers. Character pivots sit on `y = 200`, placing each sprite's lowest opaque row at `y = 199` directly on top of the ground band's `y = 200` outline row.
+- **Backgrounds (World 1):**
+  - `backgrounds/bg_w1_far.png` (`480×270`, opaque, shifted up `56 px` with `3 px` dark contact strip at `y = 197..199`)
+  - `backgrounds/bg_w1_mid.png` (`480×270`, transparent)
+  - `backgrounds/bg_w1_near.png` (`480×270`, transparent)
+  - `backgrounds/bg_w1_ground.png` (`480×70`, opaque ground band at `y = 200..269`)
+  - `backgrounds/tile_w1_ground.png` (`32×32`, horizontally tileable ground tile with period `32 px`)
+
+## World 1 Palette (`client/public/assets/palettes/w1.json`)
+`#1B1F1A` (outline), `#2F3A25` (dark_olive), `#4F5E32` (olive), `#7C8C4A` (light_olive), `#C9B77A` (sand), `#EFE6C0` (cream), `#E8742A` (orange), `#F5A04A` (light_orange), `#A8481B` (dark_orange), `#3A4048` (steel_dark), `#6B7480` (steel), `#A5AEB8` (steel_light), `#E0A97A` (skin), `#B87C55` (skin_shade), `#5FD3E8` (visor_cyan), `#FFFFFF` (white).
+*(Heart UI may also use `#D9344A`, `#8E1F34`, `#FF8FA3`.)*
+
+## World 1 Character Sheets (from Sidecar JSON)
+All four character sheets currently have `layoutStatus: "UNVERIFIED"` and `fps: 10`.
+
+| Asset | Cell Size | Frames | Pivot `(x, y)` | Animations |
+| :--- | :--- | :--- | :--- | :--- |
+| `heroes/hero_w1_sergeant.png` | `80×112` | 25 | `(40, 106)` | `idle` 4, `run` 5, `attack` 4, `ultimate` 5, `hurt` 2, `die` 5 |
+| `bosses/boss_w1_syntax_golem.png` | `112×112` | 13 | `(56, 106)` | `idle` 3, `attack` 2, `hurt` 2, `die` 3, `taunt` 3 |
+| `enemies/enemy_w1_nan_slime.png` | `48×48` | 14 | `(24, 44)` | `idle` 4, `attack` 4, `hurt` 2, `die` 4 |
+| `enemies/enemy_w1_typo_bug.png` | `48×64` | 14 | `(24, 60)` | `idle` 4, `attack` 4, `hurt` 2, `die` 4 |
+
+### Code-Driven Enemy Movement Rule
+Enemies and the World 1 boss do not have `run` frames in their sprite sheets. Missing animations fall back to `idle` at runtime, and horizontal/vertical movement is driven in code (whole-pixel offsets, facing left):
+- **NaN Slime:** hop cycle (`y` offsets `0, -3, -5, -3, 0` per hop + 1-frame landing pause on `idle` frame 0).
+- **Typo Bug:** fast scuttle (`2x` slime speed, `0/-1 px` vertical jitter every second frame).
+- **Syntax Golem:** slow heavy stomp (`0.5x` slime speed; every 6th logical frame a `1 px` drop and `1 px` stage shake for 2 frames, disabled under `prefers-reduced-motion`).
+
+## Code-Drawn UI & FX (`client/public/assets/manifest/*.json`)
+- `ui/ui_meter.png`: `64×16`, 8 frames (0–5 filled, 6–7 ready blink)
+- `ui/ui_special_button.png`: `64×24`, 3 frames (disabled, ready, pressed)
+- `ui/ui_question_panel.png`: `48×48`, 1 frame (9-slice, 8 px border)
+- `ui/ui_heart.png`: `16×16`, 2 frames (full, empty)
+- `fx/fx_special_byte_proj.png`: `24×12`, 4 frames
+- `fx/fx_special_byte_hit.png`: `64×64`, 6 frames
+- `fx/fx_hit_spark.png`: `32×32`, 4 frames
+- `fx/fx_smoke_puff.png`: `32×32`, 4 frames
+- `fx/fx_shockwave.png`: `64×32`, 4 frames
