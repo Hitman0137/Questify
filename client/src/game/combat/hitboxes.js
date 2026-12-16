@@ -1,5 +1,11 @@
-import { computeGroundedY, roundPos, WALKING_LINE_Y } from '../engine/scaling.js'
-import { DEFLECT_BOX_WIDTH, HURTBOX_INSET_PX } from './combatConfig.js'
+import { computeGroundedY, roundPos, STAGE_WIDTH, WALKING_LINE_Y } from '../engine/scaling.js'
+import {
+  DEFLECT_BOX_WIDTH,
+  ENGAGE_DISTANCE_BY_ENEMY,
+  HERO_SCREEN_X,
+  HURTBOX_INSET_PX,
+  MUZZLE_OFFSET_X,
+} from './combatConfig.js'
 
 /**
  * Compute tight opaque bounding box from plain RGBA pixel data of a single frame.
@@ -86,4 +92,20 @@ export function deriveDeflectBox(hurtbox, width = DEFLECT_BOX_WIDTH) {
     width: w,
     height: hurtbox.height,
   }
+}
+
+/**
+ * Resolve per-enemy engage distance (px from muzzle to enemy hurtbox left edge),
+ * automatically reducing it if heroX + muzzleOffset + distance + hurtboxWidth >= STAGE_WIDTH.
+ */
+export function resolveSafeEngageDistance(
+  kind,
+  hurtboxWidth,
+  muzzleScreenX = HERO_SCREEN_X + MUZZLE_OFFSET_X,
+  stageWidth = STAGE_WIDTH
+) {
+  const desired = ENGAGE_DISTANCE_BY_ENEMY[kind] ?? 200
+  const hw = Number.isFinite(hurtboxWidth) && hurtboxWidth > 0 ? hurtboxWidth : 24
+  const maxAllowed = Math.max(24, stageWidth - muzzleScreenX - hw - 2)
+  return Math.min(desired, maxAllowed)
 }
