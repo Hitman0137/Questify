@@ -15,6 +15,16 @@ export const HERO_ATTACK_FRAME = 1
 export const SPECIAL_FIRE_FRAME = 2
 export const SPECIAL_ULTIMATE_FPS_SCALE = 0.6
 
+// Hero hurt & hit-feedback constants
+export const HERO_HURT_FPS_SCALE = 0.6
+export const HERO_HURT_MIN_MS = 450
+export const HERO_KNOCKBACK_PX = 2
+export const HERO_KNOCKBACK_RETURN_MS = 200
+export const HERO_HURT_FLASH_FRAMES = 3
+export const HERO_HIT_STOP_FRAMES = 3
+export const HERO_HIT_SHAKE_PX = 1
+export const HERO_MINUS_ONE_MS = 700
+
 // Special ability style: 'beam' (default) | 'barrage'
 export const SPECIAL_STYLE = 'beam'
 

@@ -6,10 +6,16 @@ import {
   ADVANCE_SPEED,
   BULLET_SPEED,
   ENEMY_ATTACK_FRAME_BY_ENEMY,
-  ENEMY_HIT_SHAKE_PX,
   ENEMY_PROJECTILE_SPEED_BY_ENEMY,
   FAIL_RESTART_SCOPE,
   HERO_ATTACK_FRAME,
+  HERO_HIT_SHAKE_PX,
+  HERO_HIT_STOP_FRAMES,
+  HERO_HURT_FLASH_FRAMES,
+  HERO_HURT_MIN_MS,
+  HERO_KNOCKBACK_PX,
+  HERO_KNOCKBACK_RETURN_MS,
+  HERO_MINUS_ONE_MS,
   HERO_SCREEN_X,
   HIT_SHAKE_FRAMES,
   HIT_SHAKE_PX,
@@ -45,6 +51,13 @@ import { createEnemyMotionState, stepCombatEnemyMotion } from './enemyMotion.js'
 import { applyDeflectToEnemy, applyHitToEnemy, createEnemyState, stepEnemyState } from './enemyState.js'
 import { deriveDeflectBox, deriveHurtboxFromSidecar, resolveSafeEngageDistance } from './hitboxes.js'
 import { createBulletPool, despawnBullet, getActiveBullets, getBulletRects, spawnBullet, stepBulletPool } from './projectiles.js'
+
+export function resolveHeroHurtAnim(heroSidecar) {
+  const anims = heroSidecar?.animations
+  if (!anims) return { anim: 'hurt', fellBack: false }
+  if (anims.hurt) return { anim: 'hurt', fellBack: false }
+  return { anim: 'idle', fellBack: true }
+}
 
 export function resolveHeroSpecialAnim(heroSidecar) {
   const anims = heroSidecar?.animations
@@ -116,6 +129,12 @@ export function createEncounterDirector({
     holdTimerMs: 0,
     retaliateTimerMs: 0,
     retaliateImpactDone: false,
+    heroHurtHoldMs: 0,
+    heroHurtFlashFrames: 0,
+    heroKnockbackX: 0,
+    heroKnockbackTimerMs: 0,
+    heroMinusOneTimerMs: 0,
+    heroHurtMissingWarning: false,
     failTimerMs: 0,
     bannerText: '',
     bannerTimerMs: 0,
@@ -282,6 +301,24 @@ export function createEncounterDirector({
         state.specialDimFadeOutMs = -1
         state.specialDimActive = false
       }
+    }
+    if (state.heroHurtFlashFrames > 0) {
+      state.heroHurtFlashFrames -= 1
+    }
+    if (state.heroMinusOneTimerMs > 0) {
+      state.heroMinusOneTimerMs = Math.max(0, state.heroMinusOneTimerMs - dt * 1000)
+    }
+    if (state.heroKnockbackTimerMs > 0) {
+      state.heroKnockbackTimerMs = Math.max(0, state.heroKnockbackTimerMs - dt * 1000)
+      if (state.heroKnockbackTimerMs === 0) {
+        state.heroKnockbackX = 0
+      } else {
+        const ratio = state.heroKnockbackTimerMs / HERO_KNOCKBACK_RETURN_MS
+        state.heroKnockbackX = state.reducedMotion ? 0 : -Math.round(HERO_KNOCKBACK_PX * ratio)
+      }
+    }
+    if (state.heroHurtHoldMs > 0) {
+      state.heroHurtHoldMs = Math.max(0, state.heroHurtHoldMs - dt * 1000)
     }
 
     if (state.shakeFrames > 0) {
@@ -517,7 +554,20 @@ export function createEncounterDirector({
           state.enemyAnim = 'attack'
           state.enemyAttackElapsed = 0
           state.enemyProjectileSpawned = false
-          state.heroAnim = 'idle'
+
+          // Guaranteed hero HURT trigger from the wrong-answer outcome (never waiting on collision)
+          const hurtResolved = resolveHeroHurtAnim(state.sidecars.hero_w1_sergeant)
+          state.heroAnim = hurtResolved.anim
+          if (hurtResolved.fellBack) state.heroHurtMissingWarning = true
+          state.heroHurtHoldMs = HERO_HURT_MIN_MS
+          state.heroHurtFlashFrames = state.reducedMotion ? 0 : HERO_HURT_FLASH_FRAMES
+          state.heroKnockbackX = state.reducedMotion ? 0 : -HERO_KNOCKBACK_PX
+          state.heroKnockbackTimerMs = state.reducedMotion ? 0 : HERO_KNOCKBACK_RETURN_MS
+          state.heroMinusOneTimerMs = HERO_MINUS_ONE_MS
+          state.hitStopFrames = HERO_HIT_STOP_FRAMES
+          state.shakePx = HERO_HIT_SHAKE_PX
+          state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
+
           // Lives decrease comes strictly from the wrong-answer outcome, never from collision
           state.displayLives = Math.max(0, state.displayLives - 1)
           state.retaliateTimerMs = RETALIATE_TIMEOUT_MS
@@ -588,7 +638,7 @@ export function createEncounterDirector({
               : WALKING_LINE_Y - 24
         const flightTime = Math.max(0.2, Math.abs(targetX - startX) / speed)
         const slimeGravity = 120
-        const slimeArcVy = -0.5 * slimeGravity * flightTime
+        const slimeArcVy = (targetY - startY) / flightTime - 0.5 * slimeGravity * flightTime
         spawnBullet(state.pool, {
           owner: 'enemy',
           x: startX,
@@ -601,7 +651,7 @@ export function createEncounterDirector({
           width: kind === 'golem_wave' ? 16 : kind === 'bug_dart' ? 8 : 6,
           height: kind === 'golem_wave' ? 8 : kind === 'bug_dart' ? 3 : 6,
           kind,
-          lifetime: Math.max(1.6, flightTime + 0.5),
+          lifetime: Math.max(2.0, flightTime + 0.8),
         })
       }
 
@@ -614,9 +664,11 @@ export function createEncounterDirector({
         if (heroHb && sweptRectOverlap(prevRect, nextRect, heroHb)) {
           despawnBullet(b)
           state.retaliateImpactDone = true
-          state.heroAnim = 'hurt'
-          state.hitStopFrames = HIT_STOP_FRAMES
-          state.shakePx = ENEMY_HIT_SHAKE_PX
+          state.heroHurtFlashFrames = state.reducedMotion ? 0 : HERO_HURT_FLASH_FRAMES
+          state.heroKnockbackX = state.reducedMotion ? 0 : -HERO_KNOCKBACK_PX
+          state.heroKnockbackTimerMs = state.reducedMotion ? 0 : HERO_KNOCKBACK_RETURN_MS
+          state.hitStopFrames = HERO_HIT_STOP_FRAMES
+          state.shakePx = HERO_HIT_SHAKE_PX
           state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
           state.fxEvents.push({
             type: 'hit_spark',
@@ -628,11 +680,17 @@ export function createEncounterDirector({
       }
 
       state.retaliateTimerMs -= dt * 1000
-      const done =
-        (state.retaliateImpactDone && state.retaliateTimerMs <= RETALIATE_TIMEOUT_MS - 350) ||
-        state.retaliateTimerMs <= 0
-      if (done) {
-        // Clear any leftover enemy projectiles cleanly
+      const hurtHoldDone = state.heroHurtHoldMs <= 0
+      const projectileDone = state.retaliateImpactDone || state.retaliateTimerMs <= 0
+      if (hurtHoldDone && projectileDone) {
+        // Fallback spark at hero front edge if projectile never collided before timeout
+        if (!state.retaliateImpactDone) {
+          state.fxEvents.push({
+            type: 'hit_spark',
+            worldX: heroHb ? heroHb.x + heroHb.width : Math.round(state.cameraX + HERO_SCREEN_X + 16),
+            y: heroHb ? heroHb.y + Math.floor(heroHb.height / 2) : WALKING_LINE_Y - 24,
+          })
+        }
         for (const b of getActiveBullets(state.pool)) {
           if (b.owner === 'enemy') despawnBullet(b)
         }

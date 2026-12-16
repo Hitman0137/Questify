@@ -32,6 +32,9 @@ export function createCombatAnimPlayer(sprite, initialAnim = 'idle', options = {
     get finished() {
       return mode === 'loop' ? base.finished : oneShotDone
     },
+    hasAnimation(name) {
+      return Boolean(sprite?.animations?.[name])
+    },
     playLoop(name) {
       mode = 'loop'
       oneShotDone = false

@@ -19,6 +19,7 @@ import {
   ADVANCE_DISTANCE,
   BULLET_POOL_MAX,
   ENGAGE_DISTANCE_BY_ENEMY,
+  HERO_HURT_MIN_MS,
   HERO_SCREEN_X,
   MUZZLE_OFFSET_X,
   SPECIAL_BARRAGE_COUNT,
@@ -593,4 +594,111 @@ test('director with SPECIAL_STYLE beam follows charge -> extend -> sustain -> fa
   dirWrong.submitSpecialOutcome({ correct: false, specialMeter: 0 })
   assert.equal(dirWrong.state.phase, 'ENGAGED')
   assert.equal(dirWrong.state.beamLength, 0)
+})
+
+test('wrong outcome guarantees hero hurt for HERO_HURT_MIN_MS even without collision, and last life goes hurt -> die -> QUEST_FAILED', () => {
+  const dir = createEncounterDirector({
+    sidecars: {
+      hero_w1_sergeant: {
+        frameWidth: 80,
+        frameHeight: 112,
+        pivot: { x: 40, y: 106 },
+        fps: 10,
+        animations: { idle: { start: 0, count: 4 }, hurt: { start: 18, count: 2 }, die: { start: 20, count: 5 } },
+      },
+      enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+    },
+  })
+  for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
+
+  // Wrong answer -> immediately in RETALIATE with heroAnim === 'hurt' and hold >= HERO_HURT_MIN_MS
+  dir.submitOutcome({ correct: false })
+  for (let i = 0; i < 200 && dir.state.phase !== 'RETALIATE'; i++) dir.step(1 / 60)
+  assert.equal(dir.state.phase, 'RETALIATE')
+  assert.equal(dir.state.heroAnim, 'hurt')
+  assert.equal(dir.state.displayLives, 2)
+
+  // Even if projectile is removed (never collides), hurt stays held for at least HERO_HURT_MIN_MS
+  let heldMs = 0
+  for (let i = 0; i < 25; i++) {
+    for (const b of getActiveBullets(dir.state.pool)) {
+      if (b.owner === 'enemy') b.active = false
+    }
+    dir.step(1 / 60)
+    heldMs += (1 / 60) * 1000
+    if (heldMs < HERO_HURT_MIN_MS - 30 && dir.state.phase === 'RETALIATE') {
+      assert.equal(dir.state.heroAnim, 'hurt')
+    }
+  }
+
+  // Drain remaining RETALIATE timeout -> returns to ENGAGED & idle, fallback spark emitted
+  let sawFallbackSpark = false
+  for (let i = 0; i < 250 && dir.state.phase === 'RETALIATE'; i++) {
+    dir.step(1 / 60)
+    if (dir.state.fxEvents.some((e) => e.type === 'hit_spark')) sawFallbackSpark = true
+  }
+  assert.equal(dir.state.phase, 'ENGAGED')
+  assert.equal(dir.state.heroAnim, 'idle')
+  assert.equal(dir.state.displayLives, 2)
+  assert.equal(sawFallbackSpark, true)
+
+  // Last life: hurt first, then die, then QUEST_FAILED
+  dir.state.displayLives = 1
+  dir.submitOutcome({ correct: false })
+  for (let i = 0; i < 200 && dir.state.phase !== 'RETALIATE'; i++) dir.step(1 / 60)
+  assert.equal(dir.state.heroAnim, 'hurt')
+  for (let i = 0; i < 250 && dir.state.phase === 'RETALIATE'; i++) dir.step(1 / 60)
+  assert.equal(dir.state.phase, 'HERO_DYING')
+  assert.equal(dir.state.heroAnim, 'die')
+  for (let i = 0; i < 10 && dir.state.phase === 'HERO_DYING'; i++) dir.step(1 / 60, { heroDieFinished: true })
+  assert.equal(dir.state.phase, 'QUEST_FAILED')
+})
+
+test('enemy projectiles hit hero hurtbox for slime, bug, and golem with fake sidecar sizes; fallback and reduced motion work', () => {
+  for (const [qIdx, heroFw] of [[1, 64], [2, 80], [7, 96]]) {
+    const dir = createEncounterDirector({
+      sidecars: {
+        hero_w1_sergeant: { frameWidth: heroFw, frameHeight: 100, pivot: { x: heroFw / 2, y: 95 }, fps: 10 },
+        enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+        enemy_w1_typo_bug: { frameWidth: 52, frameHeight: 68, pivot: { x: 26, y: 64 }, fps: 10 },
+        boss_w1_syntax_golem: { frameWidth: 112, frameHeight: 112, pivot: { x: 56, y: 106 }, fps: 10 },
+      },
+    })
+    if (qIdx > 1) {
+      dir.state.questIndex = qIdx
+      const spec = qIdx === 2 ? 'enemy_w1_typo_bug' : 'boss_w1_syntax_golem'
+      dir.state.enemy.kind = qIdx === 2 ? 'typo_bug' : 'syntax_golem'
+      dir.state.enemy.spriteKey = spec
+      dir.state.enemy.isBoss = false
+    }
+    for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
+    dir.submitOutcome({ correct: false })
+    for (let i = 0; i < 200 && dir.state.phase !== 'RETALIATE'; i++) dir.step(1 / 60)
+    for (let i = 0; i < 250 && dir.state.phase === 'RETALIATE'; i++) dir.step(1 / 60)
+    assert.equal(dir.state.retaliateImpactDone, true)
+  }
+
+  // Fallback when hero sidecar has no 'hurt' animation + reducedMotion keeps hurt & -1 but disables knockback/shake/flash
+  const dirNoHurt = createEncounterDirector({
+    reducedMotion: true,
+    sidecars: {
+      hero_w1_sergeant: {
+        frameWidth: 80,
+        frameHeight: 112,
+        pivot: { x: 40, y: 106 },
+        fps: 10,
+        animations: { idle: { start: 0, count: 4 } },
+      },
+      enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+    },
+  })
+  for (let i = 0; i < 600 && dirNoHurt.state.phase === 'APPROACH'; i++) dirNoHurt.step(1 / 60)
+  dirNoHurt.submitOutcome({ correct: false })
+  for (let i = 0; i < 200 && dirNoHurt.state.phase !== 'RETALIATE'; i++) dirNoHurt.step(1 / 60)
+  assert.equal(dirNoHurt.state.heroAnim, 'idle')
+  assert.equal(dirNoHurt.state.heroHurtMissingWarning, true)
+  assert.equal(dirNoHurt.state.heroKnockbackX, 0)
+  assert.equal(dirNoHurt.state.heroHurtFlashFrames, 0)
+  assert.equal(dirNoHurt.state.shakeFrames, 0)
+  assert.ok(dirNoHurt.state.heroMinusOneTimerMs > 0)
 })

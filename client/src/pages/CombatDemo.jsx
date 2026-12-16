@@ -12,6 +12,8 @@ import {
   createBeamSustainSparks,
 } from '../game/combat/beamFx'
 import {
+  HERO_HURT_FPS_SCALE,
+  HERO_MINUS_ONE_MS,
   HERO_SCREEN_X,
   MAX_DISPLAY_LIVES,
   SPECIAL_BANNER_MS,
@@ -150,6 +152,7 @@ export default function CombatDemo() {
   const beamCracksRef = useRef([])
   const beamSmokeClockRef = useRef(0)
   const boltStateRef = useRef({ lastGenIdx: -1, lastSwitchMs: 0, prevSet: null, currSet: null, clockMs: 0 })
+  const heroTintCanvasRef = useRef(null)
   const propsRef = useRef(createWorldProps())
   const outcomeProviderRef = useRef(createDemoOutcomeProvider())
   const specialQuestionRef = useRef(null)
@@ -322,14 +325,19 @@ export default function CombatDemo() {
       triggerOutcome(true)
     }
 
-    if (st.heroAnim === 'die' || st.heroAnim === 'ultimate') {
+    if (st.heroAnim === 'die' || st.heroAnim === 'ultimate' || st.heroAnim === 'hurt') {
       players.hero.playOneShot(st.heroAnim, { holdLastFrame: true })
-    } else if (st.heroAnim === 'hurt' || st.heroAnim === 'attack') {
+    } else if (st.heroAnim === 'attack') {
       players.hero.playOneShot(st.heroAnim, { holdLastFrame: false, returnTo: 'idle' })
     } else {
       players.hero.playLoop(st.heroAnim)
     }
-    const heroDt = st.heroAnim === 'ultimate' ? dt * SPECIAL_ULTIMATE_FPS_SCALE : dt
+    const heroDt =
+      st.heroAnim === 'ultimate'
+        ? dt * SPECIAL_ULTIMATE_FPS_SCALE
+        : st.heroAnim === 'hurt'
+          ? dt * HERO_HURT_FPS_SCALE
+          : dt
     players.hero.step(heroDt)
 
     if (enemyPlayer) {
@@ -613,22 +621,65 @@ export default function CombatDemo() {
       }
     }
 
-    // 4. Hero (fixed screen x = 72 + recoil)
+    // 4. Hero (fixed screen x = 72 + recoil + knockback)
     const heroSp = bundle.getSprite('hero_w1_sergeant')
     if (heroSp?.image) {
-      const dx = roundPos(HERO_SCREEN_X + (st.heroRecoilX || 0) - heroSp.pivot.x) + shakeX
+      const dx = roundPos(HERO_SCREEN_X + (st.heroRecoilX || 0) + (st.heroKnockbackX || 0) - heroSp.pivot.x) + shakeX
       const dy = computeGroundedY(heroSp.pivot.y, WALKING_LINE_Y) + shakeY
-      ctx.drawImage(
-        heroSp.image,
-        players.hero.frameIndex * heroSp.frameWidth,
-        0,
-        heroSp.frameWidth,
-        heroSp.frameHeight,
-        dx,
-        dy,
-        heroSp.frameWidth,
-        heroSp.frameHeight
-      )
+      if (st.heroHurtFlashFrames > 0 && !st.reducedMotion && typeof document !== 'undefined') {
+        if (!heroTintCanvasRef.current) {
+          heroTintCanvasRef.current = document.createElement('canvas')
+        }
+        const scratch = heroTintCanvasRef.current
+        if (scratch.width !== heroSp.frameWidth || scratch.height !== heroSp.frameHeight) {
+          scratch.width = heroSp.frameWidth
+          scratch.height = heroSp.frameHeight
+        }
+        const sctx = scratch.getContext('2d')
+        if (sctx) {
+          sctx.clearRect(0, 0, heroSp.frameWidth, heroSp.frameHeight)
+          sctx.globalCompositeOperation = 'source-over'
+          sctx.globalAlpha = 1
+          sctx.drawImage(
+            heroSp.image,
+            players.hero.frameIndex * heroSp.frameWidth,
+            0,
+            heroSp.frameWidth,
+            heroSp.frameHeight,
+            0,
+            0,
+            heroSp.frameWidth,
+            heroSp.frameHeight
+          )
+          sctx.globalCompositeOperation = 'source-atop'
+          sctx.globalAlpha = 0.6
+          sctx.fillStyle = W1_PALETTE.white
+          sctx.fillRect(0, 0, heroSp.frameWidth, heroSp.frameHeight)
+          ctx.drawImage(scratch, dx, dy)
+        }
+      } else {
+        ctx.drawImage(
+          heroSp.image,
+          players.hero.frameIndex * heroSp.frameWidth,
+          0,
+          heroSp.frameWidth,
+          heroSp.frameHeight,
+          dx,
+          dy,
+          heroSp.frameWidth,
+          heroSp.frameHeight
+        )
+      }
+    }
+
+    // Floating "-1" heart text above hero for 700 ms
+    if (st.heroMinusOneTimerMs > 0) {
+      const rise = Math.round(((HERO_MINUS_ONE_MS - st.heroMinusOneTimerMs) / HERO_MINUS_ONE_MS) * 14)
+      ctx.fillStyle = W1_PALETTE.outline
+      ctx.font = '8px monospace'
+      ctx.fillText('-1', HERO_SCREEN_X - 5, WALKING_LINE_Y - 76 - rise + 1)
+      ctx.fillStyle = W1_PALETTE.orange
+      ctx.fillText('-1', HERO_SCREEN_X - 6, WALKING_LINE_Y - 76 - rise)
     }
 
     // 5. Current enemy
@@ -1021,11 +1072,15 @@ export default function CombatDemo() {
       ctx.fillStyle = W1_PALETTE.white
       ctx.font = '8px monospace'
       ctx.fillText(
-        `hero anim: ${players.hero.animName} f${players.hero.localFrame + 1}/${players.hero.animCount}`,
+        `hero anim: ${players.hero.animName} f${players.hero.localFrame + 1}/${players.hero.animCount} state: ${st.phase}`,
         8,
         32
       )
       ctx.fillText(`special style: ${st.specialStyle}`, 8, 42)
+      if (st.heroHurtMissingWarning) {
+        ctx.fillStyle = W1_PALETTE.light_orange
+        ctx.fillText('warn: hero sidecar missing hurt anim (using idle+flash)', 8, 52)
+      }
     }
   }, [])
 
