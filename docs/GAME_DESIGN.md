@@ -28,6 +28,8 @@ Questify is a **pixel-art action-coding game**, not a traditional learning platf
 - **Lives & failure:** Heroes start each quest/boss round with **3 lives**. Losing all 3 lives restarts **only that quest or boss round**; earlier quests keep their completion and XP.
 - **Reward phase:** After a correct answer, a short **mouse-shooting reward phase** plays out the attack visually (the skill tested is coding, not mouse aim).
 
+Hits are decided by the server's outcome; the client animates a hit (bullet reaches the hurtbox) or a deflect (no damage, life lost). Projectiles carry a direction vector so the mouse-shooting reward phase can reuse them.
+
 ---
 
 ## 5. XP, Stars & Special Ability (Server-Side Only)
