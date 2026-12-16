@@ -34,7 +34,7 @@ Hits are decided by the server's outcome; the client animates a hit (bullet reac
 
 ## 5. XP, Stars & Special Ability (Server-Side Only)
 - **XP formula:** `base × accuracy × capped_speed_bonus − hint_cost` (computed strictly on the server). Time only grants a capped bonus, never a penalty. Replaying completed quests yields diminishing XP.
-- **Mastery stars:** `1–3` stars per quest, tracked separately from XP. A failed Special question resets the meter but never costs a life.
+- **Mastery stars:** `1–3` stars per quest, tracked separately from XP. World 1's special ability (**Semicolon Barrage**) is a 5-bullet barrage; a failed special never costs a life.
 - **Special ability (meter):**
   - Gains `+1` per correct Attack (`+2` if no hint was used). **Run** never fills the meter. A wrong Attack breaks the streak and removes `1` point.
   - When full, the learner can fire the hero's **Special**, which presents **one easy question** about the current quest's concept (World 1: one-line code or fill-in-the-blank; Worlds 2–5: multiple choice).
