@@ -256,3 +256,107 @@ test('bridge routes enforce 401, validation, IDOR/404, rate limit, data minimisa
     server.close();
   }
 });
+
+test('bridge routes audit: 401 on every route, invalid/missing missionId, logger never prints sentinel token, rate limit per-user', async () => {
+  const userAId = new mongoose.Types.ObjectId().toString();
+  const userBId = new mongoose.Types.ObjectId().toString();
+  const validMissionId = new mongoose.Types.ObjectId().toString();
+  const missingMissionId = new mongoose.Types.ObjectId().toString();
+
+  const logCalls = [];
+  const origLog = console.log;
+  const origWarn = console.warn;
+  const origErr = console.error;
+  console.log = (...args) => logCalls.push(args.join(' '));
+  console.warn = (...args) => logCalls.push(args.join(' '));
+  console.error = (...args) => logCalls.push(args.join(' '));
+
+  const aiClient = createAiClient({
+    baseUrl: 'http://127.0.0.1:8000',
+    token: SENTINEL_TOKEN,
+    fetchImpl: async () => ({
+      ok: false,
+      status: 500,
+      async text() {
+        return `error ${SENTINEL_TOKEN}`;
+      },
+    }),
+  });
+
+  const service = createAiBridgeService({
+    aiClient,
+    MissionModel: {
+      findOne: (q) => ({
+        select: () => ({
+          lean: async () => (String(q._id) === validMissionId ? { _id: validMissionId, title: 'T', description: 'D' } : null),
+        }),
+      }),
+    },
+    QuizAttemptModel: {
+      find: () => ({
+        sort: () => ({
+          limit: () => ({
+            select: () => ({
+              lean: async () => [],
+            }),
+          }),
+        }),
+      }),
+      findOne: () => ({ select: () => ({ lean: async () => null }) }),
+    },
+    loadUnlockState: async () => ({
+      unlockState: {
+        currentQuestId: validMissionId,
+        completedMissionIds: new Set(),
+        unlockedMissionIds: new Set([validMissionId]),
+        isMissionUnlocked: (id) => String(id) === validMissionId,
+      },
+    }),
+  });
+
+  const { server, baseUrl } = await startTestApp({ service, maxRequests: 2 });
+
+  try {
+    // (a) 401 without token on EVERY bridge route
+    for (const [method, p] of [
+      ['POST', '/api/ai/adaptive-difficulty'],
+      ['POST', '/api/ai/hint'],
+      ['POST', '/api/ai/analyze-mistake'],
+      ['GET', '/api/ai/recommendations'],
+    ]) {
+      const r = await fetch(`${baseUrl}${p}`, { method });
+      assert.equal(r.status, 401, `Expected 401 for ${method} ${p}`);
+    }
+
+    // (b) invalid & missing missionId
+    const invalidMission = await fetch(`${baseUrl}/api/ai/adaptive-difficulty`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userAId}` },
+      body: JSON.stringify({ missionId: 'not-an-objectid' }),
+    });
+    assert.equal(invalidMission.status, 400);
+
+    const missingMission = await fetch(`${baseUrl}/api/ai/adaptive-difficulty`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userAId}` },
+      body: JSON.stringify({ missionId: missingMissionId }),
+    });
+    assert.equal(missingMission.status, 404);
+
+    // (f) userA hits rate limit (maxRequests=2), userB is unaffected
+    const a3 = await fetch(`${baseUrl}/api/ai/recommendations`, { headers: { Authorization: `Bearer ${userAId}` } });
+    assert.equal(a3.status, 429);
+    const b1 = await fetch(`${baseUrl}/api/ai/recommendations`, { headers: { Authorization: `Bearer ${userBId}` } });
+    assert.equal(b1.status, 200);
+
+    // (e) sentinel token never appears in any logger call or response body
+    assert.equal(logCalls.join('\n').includes(SENTINEL_TOKEN), false);
+    const bodyText = await b1.text();
+    assert.equal(bodyText.includes(SENTINEL_TOKEN), false);
+  } finally {
+    console.log = origLog;
+    console.warn = origWarn;
+    console.error = origErr;
+    server.close();
+  }
+});
