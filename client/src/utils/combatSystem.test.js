@@ -11,8 +11,20 @@ import {
   ENGAGE_DISTANCE_BY_ENEMY,
   HERO_SCREEN_X,
   MUZZLE_OFFSET_X,
+  SPECIAL_BARRAGE_COUNT,
+  SPECIAL_BARRAGE_INTERVAL_MS,
+  SPECIAL_BARRAGE_SPREAD_Y,
+  SPECIAL_BOLT_CROSSFADE_MS,
+  SPECIAL_BOLT_INTERVAL_MS,
+  SPECIAL_BOLT_MAX_HZ,
+  SPECIAL_DIM_MAX_ALPHA,
+  SPECIAL_DIM_REDUCED_ALPHA,
+  SPECIAL_EMBER_MAX_MS,
+  SPECIAL_EMBER_MIN_MS,
+  SPECIAL_IMPACT_SCALE,
+  SPECIAL_PROJECTILE_SCALE,
 } from '../game/combat/combatConfig.js'
-import { createEncounterDirector } from '../game/combat/encounterDirector.js'
+import { createEncounterDirector, resolveHeroSpecialAnim } from '../game/combat/encounterDirector.js'
 import { createEnemyMotionState, stepCombatEnemyMotion } from '../game/combat/enemyMotion.js'
 import {
   applyDeflectToEnemy,
@@ -29,6 +41,14 @@ import {
 } from '../game/combat/hitboxes.js'
 import { createDemoOutcomeProvider } from '../game/combat/outcomeProvider.js'
 import { createBulletPool, getActiveBullets, spawnBullet, stepBulletPool } from '../game/combat/projectiles.js'
+import {
+  computeSpecialDimAlpha,
+  createChargeAuraParticles,
+  createImpactShards,
+  createTrailEmbers,
+  generateSpecialBoltSet,
+  sampleChargeAuraParticle,
+} from '../game/combat/specialFx.js'
 import {
   createWorldProps,
   getGroundTileOffset,
@@ -355,18 +375,92 @@ test('special flow: provider owns meter & answers, UI question hides answer, dir
   assert.equal(dir.state.displayLives, livesBefore)
   assert.equal(dir.state.phase, 'ENGAGED')
 
-  // Correct special kills enemy and resets meter
+  // Correct special enters SPECIAL_CHARGE -> FIRE -> 5-bullet barrage -> kills enemy on 5th impact
   dir.setSpecialMeter(5)
   assert.equal(dir.enterSpecialQuestion(), true)
   dir.submitSpecialOutcome({ correct: true, specialMeter: 0 })
   assert.equal(dir.state.specialMeter, 0)
-  for (let i = 0; i < 400 && dir.state.phase !== 'IMPACT'; i++) dir.step(1 / 60)
+  assert.equal(dir.state.phase, 'SPECIAL_CHARGE')
+  for (let i = 0; i < 600 && dir.state.phase !== 'IMPACT'; i++) dir.step(1 / 60)
+  assert.equal(dir.state.specialBarrageFired, SPECIAL_BARRAGE_COUNT)
+  assert.equal(dir.state.specialBarrageHits, SPECIAL_BARRAGE_COUNT)
   assert.equal(dir.state.enemy.hp, 0)
 
-  // Grep checks: no meter arithmetic in director, old Fire special bypass gone
+  // Grep checks: no meter arithmetic or Math.random in director/specialFx, old Fire special bypass gone
   const directorSrc = fs.readFileSync(path.join(combatDir, 'encounterDirector.js'), 'utf-8')
   assert.equal(/specialMeter\s*[+-]=|specialMeter\s*[+-]{2}|specialMeter\s*[+-]\s*1/.test(directorSrc), false)
+  assert.equal(/Math\.random/.test(directorSrc), false)
+
+  const specialFxSrc = fs.readFileSync(path.join(combatDir, 'specialFx.js'), 'utf-8')
+  assert.equal(/Math\.random/.test(specialFxSrc), false)
 
   const demoSrc = fs.readFileSync(path.resolve(__dirname, '../pages/CombatDemo.jsx'), 'utf-8')
   assert.equal(/Fire special/.test(demoSrc), false)
+})
+
+test('special animation selects ultimate when present, falls back to attack, respects sidecar count, and holds last frame', () => {
+  const withUltimate = {
+    fps: 10,
+    animations: { idle: { start: 0, count: 4 }, attack: { start: 4, count: 4 }, ultimate: { start: 8, count: 7 } },
+  }
+  const withoutUltimate = {
+    fps: 10,
+    animations: { idle: { start: 0, count: 4 }, attack: { start: 4, count: 3 } },
+  }
+  assert.equal(resolveHeroSpecialAnim(withUltimate), 'ultimate')
+  assert.equal(resolveHeroSpecialAnim(withoutUltimate), 'attack')
+
+  const player = createCombatAnimPlayer(withUltimate, 'idle')
+  player.playOneShot('ultimate', { holdLastFrame: true })
+  assert.equal(player.animName, 'ultimate')
+  assert.equal(player.animCount, 7)
+  for (let i = 0; i < 8; i++) player.step(0.1)
+  assert.equal(player.finished, true)
+  assert.equal(player.frameIndex, 8 + 6)
+})
+
+test('specialFx generators are deterministic, whole-pixel inside stage, capped, and respect reduced motion', () => {
+  const auraA = createChargeAuraParticles(101, 72, 156)
+  const auraB = createChargeAuraParticles(101, 72, 156)
+  assert.deepEqual(auraA, auraB)
+  assert.ok(auraA.length >= 28 && auraA.length <= 40)
+  for (const p of auraA) {
+    const pt = sampleChargeAuraParticle(p, 0.5)
+    assert.equal(Number.isInteger(pt.x) && Number.isInteger(pt.y), true)
+    assert.ok(pt.x >= 0 && pt.x < STAGE_WIDTH && pt.y >= 0 && pt.y < 270)
+  }
+
+  const embers = createTrailEmbers(42, 150, 156, 3)
+  assert.ok(embers.length >= 2 && embers.length <= 3)
+  for (const e of embers) {
+    assert.ok(e.lifetimeMs >= SPECIAL_EMBER_MIN_MS && e.lifetimeMs <= SPECIAL_EMBER_MAX_MS)
+  }
+
+  const boltsA = generateSpecialBoltSet({ seed: 707, x0: 96, y0: 156, x1: 240, y1: 160 })
+  const boltsB = generateSpecialBoltSet({ seed: 707, x0: 96, y0: 156, x1: 240, y1: 160 })
+  assert.deepEqual(boltsA, boltsB)
+  assert.ok(boltsA.length >= 2 && boltsA.length <= 3)
+  for (const bolt of boltsA) {
+    for (const pt of bolt.points) {
+      assert.equal(Number.isInteger(pt.x) && Number.isInteger(pt.y), true)
+      assert.ok(pt.x >= 0 && pt.x < STAGE_WIDTH && pt.y >= 0 && pt.y < 270)
+    }
+  }
+
+  const shards = createImpactShards(909, 280, 170)
+  assert.ok(shards.length >= 10 && shards.length <= 14)
+
+  assert.ok(SPECIAL_BOLT_INTERVAL_MS >= 250 && SPECIAL_BOLT_MAX_HZ <= 4)
+  assert.equal(SPECIAL_BOLT_CROSSFADE_MS, 100)
+  assert.equal(Number.isInteger(SPECIAL_PROJECTILE_SCALE) && Number.isInteger(SPECIAL_IMPACT_SCALE), true)
+  assert.equal(SPECIAL_BARRAGE_INTERVAL_MS, 70)
+  assert.deepEqual(SPECIAL_BARRAGE_SPREAD_Y, [-8, -4, 0, 4, 8])
+
+  let prevDim = -1
+  for (let t = 0; t <= 150; t += 25) {
+    const a = computeSpecialDimAlpha({ active: true, elapsedMs: t, reducedMotion: false })
+    assert.ok(a >= prevDim && a <= SPECIAL_DIM_MAX_ALPHA)
+    prevDim = a
+  }
+  assert.equal(computeSpecialDimAlpha({ active: true, elapsedMs: 50, reducedMotion: true }), SPECIAL_DIM_REDUCED_ALPHA)
 })

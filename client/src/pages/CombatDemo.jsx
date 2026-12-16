@@ -4,12 +4,29 @@ import { createCombatAnimPlayer } from '../game/combat/combatAnim'
 import {
   HERO_SCREEN_X,
   MAX_DISPLAY_LIVES,
+  SPECIAL_BANNER_MS,
+  SPECIAL_BOLT_CROSSFADE_MS,
+  SPECIAL_BOLT_INTERVAL_MS,
+  SPECIAL_CHARGE_MS,
+  SPECIAL_IMPACT_SCALE,
+  SPECIAL_PROJECTILE_SCALE,
+  SPECIAL_ULTIMATE_FPS_SCALE,
   TOTAL_QUEST_COUNT,
 } from '../game/combat/combatConfig'
 import { createEncounterDirector } from '../game/combat/encounterDirector'
 import { computeOpaqueBoundsFromPixels } from '../game/combat/hitboxes'
 import { createDemoOutcomeProvider } from '../game/combat/outcomeProvider'
 import { drawEnemyProjectile, drawNormalBullet, getActiveBullets } from '../game/combat/projectiles'
+import {
+  computeChargeGroundEllipse,
+  computeSpecialDimAlpha,
+  createChargeAuraParticles,
+  createFizzleDots,
+  createImpactShards,
+  createTrailEmbers,
+  generateSpecialBoltSet,
+  sampleChargeAuraParticle,
+} from '../game/combat/specialFx'
 import {
   createWorldProps,
   drawWorldProp,
@@ -111,6 +128,9 @@ export default function CombatDemo() {
   const directorRef = useRef(null)
   const playersRef = useRef({})
   const fxListRef = useRef([])
+  const auraParticlesRef = useRef([])
+  const particleFxRef = useRef([])
+  const boltStateRef = useRef({ lastGenIdx: -1, lastSwitchMs: 0, prevSet: null, currSet: null, clockMs: 0 })
   const propsRef = useRef(createWorldProps())
   const outcomeProviderRef = useRef(createDemoOutcomeProvider())
   const specialQuestionRef = useRef(null)
@@ -167,6 +187,9 @@ export default function CombatDemo() {
       shockwave: createAnimPlayer(bundle.getSprite('fx_shockwave'), 'idle', { loop: true }),
     }
     fxListRef.current = []
+    auraParticlesRef.current = []
+    particleFxRef.current = []
+    boltStateRef.current = { lastGenIdx: -1, lastSwitchMs: 0, prevSet: null, currSet: null, clockMs: 0 }
     outcomeProviderRef.current.clear()
     specialQuestionRef.current = null
     outcomeArmedQuestRef.current = null
@@ -270,14 +293,15 @@ export default function CombatDemo() {
       triggerOutcome(true)
     }
 
-    if (st.heroAnim === 'die') {
-      players.hero.playOneShot('die', { holdLastFrame: true })
-    } else if (st.heroAnim === 'hurt' || st.heroAnim === 'attack' || st.heroAnim === 'ultimate') {
+    if (st.heroAnim === 'die' || st.heroAnim === 'ultimate') {
+      players.hero.playOneShot(st.heroAnim, { holdLastFrame: true })
+    } else if (st.heroAnim === 'hurt' || st.heroAnim === 'attack') {
       players.hero.playOneShot(st.heroAnim, { holdLastFrame: false, returnTo: 'idle' })
     } else {
       players.hero.playLoop(st.heroAnim)
     }
-    players.hero.step(dt)
+    const heroDt = st.heroAnim === 'ultimate' ? dt * SPECIAL_ULTIMATE_FPS_SCALE : dt
+    players.hero.step(heroDt)
 
     if (enemyPlayer) {
       if (st.enemyAnim === 'die') {
@@ -301,6 +325,36 @@ export default function CombatDemo() {
     for (const ev of st.fxEvents) {
       if (ev.type === 'deflect_spark') {
         fxListRef.current.push({ kind: 'deflect_spark', worldX: ev.worldX, y: ev.y, timer: 0.18 })
+      } else if (ev.type === 'special_charge_start') {
+        auraParticlesRef.current = createChargeAuraParticles(
+          101 + st.questIndex,
+          ev.worldX,
+          ev.y
+        )
+        boltStateRef.current = { lastGenIdx: -1, lastSwitchMs: 0, prevSet: null, currSet: null, clockMs: 0 }
+      } else if (ev.type === 'fizzle') {
+        const dots = createFizzleDots(505 + st.questIndex, ev.worldX, ev.y)
+        particleFxRef.current.push(...dots.map((d) => ({ ...d, size: 2 })))
+      } else if (ev.type === 'special_barrage_impact') {
+        fxListRef.current.push({
+          kind: 'sprite',
+          spriteKey: 'fx_special_byte_hit',
+          player: createAnimPlayer(bundle.getSprite('fx_special_byte_hit'), 'idle', { loop: false }),
+          worldX: ev.worldX,
+          y: ev.y,
+          scale: SPECIAL_IMPACT_SCALE,
+        })
+        fxListRef.current.push({
+          kind: 'shockwave_slide',
+          spriteKey: 'fx_shockwave',
+          player: createAnimPlayer(bundle.getSprite('fx_shockwave'), 'idle', { loop: true }),
+          worldX: ev.enemyWorldX || ev.worldX,
+          y: WALKING_LINE_Y,
+          vx: 85,
+          timer: 0.55,
+          scale: SPECIAL_IMPACT_SCALE,
+        })
+        particleFxRef.current.push(...createImpactShards(909 + st.questIndex, ev.worldX, ev.y))
       } else {
         const key =
           ev.type === 'special_hit'
@@ -314,13 +368,60 @@ export default function CombatDemo() {
           player: createAnimPlayer(bundle.getSprite(key), 'idle', { loop: false }),
           worldX: ev.worldX,
           y: ev.y,
+          scale: 1,
         })
       }
     }
 
+    // Fire trail embers & lightning bolt updates while special bullets are in flight
+    const activeSpecialBullets = getActiveBullets(st.pool).filter((b) => b.owner === 'hero' && b.kind === 'special')
+    if (activeSpecialBullets.length > 0) {
+      boltStateRef.current.clockMs += dt * 1000
+      const lead = activeSpecialBullets[0]
+      for (let i = 0; i < activeSpecialBullets.length; i++) {
+        const b = activeSpecialBullets[i]
+        const embers = createTrailEmbers(Math.floor(boltStateRef.current.clockMs) + i * 31, b.x, b.y, 2)
+        particleFxRef.current.push(...embers)
+      }
+      if (!st.reducedMotion) {
+        const genIdx = Math.floor(boltStateRef.current.clockMs / SPECIAL_BOLT_INTERVAL_MS)
+        if (genIdx !== boltStateRef.current.lastGenIdx) {
+          const muzzle = dir.getMuzzleWorldPos()
+          boltStateRef.current.prevSet = boltStateRef.current.currSet
+          boltStateRef.current.currSet = generateSpecialBoltSet({
+            seed: 707 + genIdx * 41,
+            x0: worldToScreenX(muzzle.x, st.cameraX),
+            y0: muzzle.y,
+            x1: worldToScreenX(lead.x, st.cameraX),
+            y1: lead.y,
+            groundY: WALKING_LINE_Y,
+          })
+          boltStateRef.current.lastGenIdx = genIdx
+          boltStateRef.current.lastSwitchMs = boltStateRef.current.clockMs
+        }
+      }
+    } else if (boltStateRef.current.currSet) {
+      boltStateRef.current.currSet = null
+      boltStateRef.current.prevSet = null
+    }
+
+    const dtMs = dt * 1000
+    particleFxRef.current = particleFxRef.current.filter((p) => {
+      p.ageMs += dtMs
+      p.x += p.vx * dt
+      p.y += p.vy * dt
+      return p.ageMs < p.lifetimeMs
+    })
+
     fxListRef.current = fxListRef.current.filter((fx) => {
       if (fx.kind === 'deflect_spark') {
         fx.timer -= dt
+        return fx.timer > 0
+      }
+      if (fx.kind === 'shockwave_slide') {
+        fx.timer -= dt
+        fx.worldX += fx.vx * dt
+        fx.player.step(dt)
         return fx.timer > 0
       }
       fx.player.step(dt)
@@ -379,6 +480,37 @@ export default function CombatDemo() {
     for (const prop of propsRef.current) {
       const sx = worldToScreenX(prop.worldX, st.cameraX) + shakeX
       drawWorldProp(ctx, prop, sx, WALKING_LINE_Y + shakeY)
+    }
+
+    // 3b. Special dim overlay + charge dithered ellipse on ground
+    const dimAlpha = computeSpecialDimAlpha({
+      active: st.specialDimActive,
+      elapsedMs: st.specialDimElapsedMs,
+      fadeOutElapsedMs: st.specialDimFadeOutMs,
+      reducedMotion: st.reducedMotion,
+    })
+    if (dimAlpha > 0) {
+      ctx.save()
+      ctx.globalAlpha = dimAlpha
+      ctx.fillStyle = '#000000'
+      ctx.fillRect(0, 0, STAGE_WIDTH, 270)
+      ctx.restore()
+    }
+
+    if (st.phase === 'SPECIAL_CHARGE' || (st.specialDimActive && st.phase === 'FIRE')) {
+      const chargeProg = Math.min(1, st.specialChargeElapsedMs / Math.max(1, SPECIAL_CHARGE_MS))
+      const el = computeChargeGroundEllipse(chargeProg)
+      for (let dy = -el.ry; dy <= el.ry; dy++) {
+        const rowY = WALKING_LINE_Y + dy
+        if (rowY < WALKING_LINE_Y - 2 || rowY > WALKING_LINE_Y + 4) continue
+        const halfW = Math.floor(el.rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (el.ry * el.ry + 0.1))))
+        for (let dx = -halfW; dx <= halfW; dx++) {
+          if ((dx + dy) % 2 === 0) {
+            ctx.fillStyle = (dx + dy) % 4 === 0 ? W1_PALETTE.light_orange : W1_PALETTE.orange
+            ctx.fillRect(HERO_SCREEN_X + dx, rowY, 1, 1)
+          }
+        }
+      }
     }
 
     // 4. Hero (fixed screen x = 72)
@@ -455,6 +587,8 @@ export default function CombatDemo() {
       if (b.kind === 'special') {
         const sp = bundle.getSprite('fx_special_byte_proj')
         if (sp?.image) {
+          const dw = sp.frameWidth * SPECIAL_PROJECTILE_SCALE
+          const dh = sp.frameHeight * SPECIAL_PROJECTILE_SCALE
           ctx.drawImage(
             sp.image,
             players.projSpecial.frameIndex * sp.frameWidth,
@@ -462,9 +596,9 @@ export default function CombatDemo() {
             sp.frameWidth,
             sp.frameHeight,
             worldToScreenX(b.x, st.cameraX),
-            roundPos(b.y - sp.pivot.y / 2),
-            sp.frameWidth,
-            sp.frameHeight
+            roundPos(b.y - dh / 2),
+            dw,
+            dh
           )
           continue
         }
@@ -472,7 +606,63 @@ export default function CombatDemo() {
       drawNormalBullet(ctx, b, st.cameraX)
     }
 
-    // 7. FX
+    // 7. FX (sprites, charge aura, embers, shards, fizzle, lightning bolts)
+    if (st.phase === 'SPECIAL_CHARGE' && auraParticlesRef.current.length > 0) {
+      const chargeProg = Math.min(1, st.specialChargeElapsedMs / Math.max(1, SPECIAL_CHARGE_MS))
+      if (st.reducedMotion) {
+        ctx.strokeStyle = W1_PALETTE.light_orange
+        ctx.strokeRect(HERO_SCREEN_X - 18, WALKING_LINE_Y - 62, 36, 36)
+      } else {
+        for (const p of auraParticlesRef.current) {
+          const pt = sampleChargeAuraParticle(p, chargeProg)
+          ctx.fillStyle = pt.color
+          ctx.fillRect(pt.x, pt.y, pt.size, pt.size)
+        }
+      }
+    }
+
+    for (const p of particleFxRef.current) {
+      const lifeRatio = 1 - p.ageMs / p.lifetimeMs
+      const sz = p.size && p.size > 1 && lifeRatio < 0.45 ? 1 : p.size || 1
+      ctx.fillStyle = p.color
+      ctx.fillRect(worldToScreenX(p.x, st.cameraX), roundPos(p.y), sz, sz)
+    }
+
+    if (!st.reducedMotion && boltStateRef.current.currSet) {
+      const elapsedSinceSwitch = boltStateRef.current.clockMs - boltStateRef.current.lastSwitchMs
+      const crossT = boltStateRef.current.prevSet
+        ? Math.min(1, elapsedSinceSwitch / SPECIAL_BOLT_CROSSFADE_MS)
+        : 1
+      const drawBoltSet = (set, alpha) => {
+        if (!set || alpha <= 0.05) return
+        ctx.save()
+        ctx.globalAlpha = alpha
+        for (const bolt of set) {
+          for (let i = 0; i < bolt.points.length - 1; i++) {
+            const a = bolt.points[i]
+            const b = bolt.points[i + 1]
+            ctx.strokeStyle = W1_PALETTE.visor_cyan
+            ctx.lineWidth = 1
+            ctx.beginPath()
+            ctx.moveTo(a.x + 1, a.y)
+            ctx.lineTo(b.x + 1, b.y)
+            ctx.stroke()
+
+            ctx.strokeStyle = W1_PALETTE.cream
+            ctx.beginPath()
+            ctx.moveTo(a.x, a.y)
+            ctx.lineTo(b.x, b.y)
+            ctx.stroke()
+          }
+        }
+        ctx.restore()
+      }
+      if (boltStateRef.current.prevSet && crossT < 1) {
+        drawBoltSet(boltStateRef.current.prevSet, 1 - crossT)
+      }
+      drawBoltSet(boltStateRef.current.currSet, crossT)
+    }
+
     for (const fx of fxListRef.current) {
       const sx = worldToScreenX(fx.worldX, st.cameraX)
       if (fx.kind === 'deflect_spark') {
@@ -482,16 +672,17 @@ export default function CombatDemo() {
       } else {
         const sp = bundle.getSprite(fx.spriteKey)
         if (sp?.image) {
+          const sc = fx.scale || 1
           ctx.drawImage(
             sp.image,
             fx.player.frameIndex * sp.frameWidth,
             0,
             sp.frameWidth,
             sp.frameHeight,
-            roundPos(sx - sp.pivot.x),
-            roundPos(fx.y - sp.pivot.y),
-            sp.frameWidth,
-            sp.frameHeight
+            roundPos(sx - sp.pivot.x * sc),
+            roundPos(fx.y - sp.pivot.y * sc),
+            sp.frameWidth * sc,
+            sp.frameHeight * sc
           )
         }
       }
@@ -521,6 +712,24 @@ export default function CombatDemo() {
       ctx.fillRect(px, 9, 8, 7)
     }
 
+    // Special name banner ("SEMICOLON BARRAGE") at top centre for 800 ms
+    if (st.specialBannerTimerMs > 0) {
+      const elapsedB = SPECIAL_BANNER_MS - st.specialBannerTimerMs
+      const bAlpha =
+        elapsedB < 150
+          ? elapsedB / 150
+          : st.specialBannerTimerMs < 200
+            ? st.specialBannerTimerMs / 200
+            : 1
+      ctx.save()
+      ctx.globalAlpha = Math.max(0, Math.min(1, bAlpha))
+      drawNineSlicePanel(ctx, bundle.getSprite('ui_question_panel'), 145, 28, 190, 24, 8)
+      ctx.fillStyle = W1_PALETTE.cream
+      ctx.font = '8px monospace'
+      ctx.fillText(st.specialBannerName || 'SEMICOLON BARRAGE', 184, 43)
+      ctx.restore()
+    }
+
     // Status banners
     if (st.phase === 'QUEST_FAILED') {
       ctx.fillStyle = W1_PALETTE.outline
@@ -537,12 +746,24 @@ export default function CombatDemo() {
       ctx.fillStyle = W1_PALETTE.light_orange
       ctx.fillText('BOSS INCOMING', 198, 98)
     } else if (st.bannerText) {
-      ctx.fillStyle = W1_PALETTE.outline
-      ctx.fillRect(175, 48, 130, 20)
-      ctx.fillStyle = st.bannerText === 'SPECIAL HIT!' ? W1_PALETTE.light_olive : W1_PALETTE.orange
-      ctx.fillRect(177, 50, 126, 16)
-      ctx.fillStyle = W1_PALETTE.white
-      ctx.fillText(st.bannerText, 198, 61)
+      if (st.bannerText === 'SPECIAL HIT!') {
+        ctx.save()
+        const ex = worldToScreenX(st.enemy.worldX, st.cameraX)
+        ctx.translate(Math.max(40, Math.min(340, ex - 48)), 76)
+        ctx.scale(2, 2)
+        ctx.fillStyle = W1_PALETTE.outline
+        ctx.fillText('SPECIAL HIT!', 1, 1)
+        ctx.fillStyle = W1_PALETTE.light_orange
+        ctx.fillText('SPECIAL HIT!', 0, 0)
+        ctx.restore()
+      } else {
+        ctx.fillStyle = W1_PALETTE.outline
+        ctx.fillRect(175, 48, 130, 20)
+        ctx.fillStyle = W1_PALETTE.orange
+        ctx.fillRect(177, 50, 126, 16)
+        ctx.fillStyle = W1_PALETTE.white
+        ctx.fillText(st.bannerText, 198, 61)
+      }
     }
 
     // Special question 9-slice overlay on canvas
@@ -601,6 +822,14 @@ export default function CombatDemo() {
         ctx.strokeStyle = W1_PALETTE.cream
         ctx.strokeRect(worldToScreenX(b.x, st.cameraX) + 0.5, roundPos(b.y) + 0.5, b.width, b.height)
       }
+
+      ctx.fillStyle = W1_PALETTE.white
+      ctx.font = '8px monospace'
+      ctx.fillText(
+        `hero anim: ${players.hero.animName} f${players.hero.localFrame + 1}/${players.hero.animCount}`,
+        8,
+        32
+      )
     }
   }, [])
 
