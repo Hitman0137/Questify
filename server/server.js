@@ -6,12 +6,14 @@ import { connectDB, sanitizeDbError } from './config/db.js';
 import { getJwtConfig } from './config/jwt.js';
 import { getMe } from './controllers/authController.js';
 import { authenticate } from './middleware/authenticate.js';
+import { createUserRateLimiter } from './middleware/rateLimitMiddleware.js';
 import { requireRole } from './middleware/requireRole.js';
 import healthRoutes from './routes/healthRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import worldRoutes from './routes/worldRoutes.js';
 import missionRoutes from './routes/missionRoutes.js';
 import quizRoutes from './routes/quizRoutes.js';
+import aiRoutes from './routes/aiRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -48,9 +50,11 @@ app.use('/api/auth', authRoutes);
 
 // Protected routes (router-level authenticate)
 app.get('/api/auth/me', authenticate, getMe);
+const aiRateLimiter = createUserRateLimiter({ windowMs: 60_000, maxRequests: 30 });
 app.use('/api/worlds', authenticate, worldRoutes);
 app.use('/api/missions', authenticate, missionRoutes);
 app.use('/api/quizzes', authenticate, quizRoutes);
+app.use('/api/ai', authenticate, aiRateLimiter, aiRoutes);
 
 // Admin routes (require admin role)
 app.use('/api/admin', authenticate, requireRole('admin'), adminRoutes);
