@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createAnimPlayer, loadWorldManifest, W1_PALETTE } from '../game/assets/manifestLoader'
 import { stepDemoEnemyMotion } from '../game/demo/demoMotion'
 import GameCanvas from '../game/engine/GameCanvas'
 import { computeGroundedY, GROUND_TILE_PERIOD, roundPos, STAGE_WIDTH, WALKING_LINE_Y } from '../game/engine/scaling'
+import { WarpContext } from '../game/transition/warpContextValue'
 import Hearts from '../game/ui/Hearts'
 import SpecialMeter from '../game/ui/SpecialMeter'
 import { drawHealthBar } from '../game/ui/visualHelpers'
@@ -13,6 +14,7 @@ import { drawHealthBar } from '../game/ui/visualHelpers'
  * Local counters and demoMotion are NOT game logic and must not be reused.
  */
 export default function GameDemo() {
+  const warpCtx = useContext(WarpContext)
   const [walkAll, setWalkAll] = useState(false)
   const [groundScroll, setGroundScroll] = useState(false)
   const [meterValue, setMeterValue] = useState(3)
@@ -271,6 +273,15 @@ export default function GameDemo() {
         </button>
         <button type="button" onClick={fireSpecialDemo} className="px-2 py-1 border border-neon-amber text-xs">
           Fire Special
+        </button>
+        <button type="button" onClick={() => warpCtx?.previewWarp?.('w1')} className="px-2 py-1 border border-neon-cyan text-xs">
+          Replay warp
+        </button>
+        <button type="button" onClick={() => warpCtx?.previewWarp?.('w1', { reducedMotion: true })} className="px-2 py-1 border border-neon-cyan text-xs">
+          Replay warp (reduced motion)
+        </button>
+        <button type="button" onClick={() => warpCtx?.previewWarp?.('w1', { variant: 'boss' })} className="px-2 py-1 border border-neon-cyan text-xs">
+          Replay boss warp
         </button>
       </div>
 
