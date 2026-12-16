@@ -17,6 +17,7 @@ export function createBulletPool(maxBullets = BULLET_POOL_MAX) {
   const cap = Math.max(1, Math.floor(maxBullets))
   const items = Array.from({ length: cap }, () => ({
     active: false,
+    owner: 'hero',
     x: 0,
     y: 0,
     prevX: 0,
@@ -24,6 +25,8 @@ export function createBulletPool(maxBullets = BULLET_POOL_MAX) {
     dirX: 1,
     dirY: 0,
     speed: BULLET_SPEED,
+    arcVy: 0,
+    gravity: 0,
     width: BULLET_WIDTH,
     height: BULLET_HEIGHT,
     damage: 1,
@@ -37,11 +40,14 @@ export function createBulletPool(maxBullets = BULLET_POOL_MAX) {
 export function spawnBullet(
   pool,
   {
+    owner = 'hero',
     x,
     y,
     dirX = 1,
     dirY = 0,
     speed = BULLET_SPEED,
+    arcVy = 0,
+    gravity = 0,
     width = BULLET_WIDTH,
     height = BULLET_HEIGHT,
     damage = 1,
@@ -55,6 +61,7 @@ export function spawnBullet(
 
   const mag = Math.hypot(dirX, dirY) || 1
   slot.active = true
+  slot.owner = owner === 'enemy' ? 'enemy' : 'hero'
   slot.x = x
   slot.y = y
   slot.prevX = x
@@ -62,6 +69,8 @@ export function spawnBullet(
   slot.dirX = dirX / mag
   slot.dirY = dirY / mag
   slot.speed = speed
+  slot.arcVy = arcVy
+  slot.gravity = gravity
   slot.width = width
   slot.height = height
   slot.damage = kind === 'special' ? damage * SPECIAL_DAMAGE_MULTIPLIER : damage
@@ -87,7 +96,10 @@ export function stepBulletPool(pool, dtSec, cameraX = 0) {
     b.prevX = b.x
     b.prevY = b.y
     b.x += b.dirX * b.speed * dt
-    b.y += b.dirY * b.speed * dt
+    b.y += b.dirY * b.speed * dt + b.arcVy * dt
+    if (b.gravity !== 0) {
+      b.arcVy += b.gravity * dt
+    }
     b.age += dt
 
     if (
@@ -145,4 +157,35 @@ export function drawNormalBullet(ctx, bullet, cameraX = 0) {
   // Cream core
   ctx.fillStyle = W1_PALETTE.cream
   ctx.fillRect(sx, sy, w, h)
+}
+
+/**
+ * Draw code-rendered enemy projectiles (whole pixels, W1 palette, 1px #1B1F1A outline).
+ */
+export function drawEnemyProjectile(ctx, bullet, cameraX = 0) {
+  if (!ctx || !bullet?.active) return
+  const sx = roundPos(bullet.x - cameraX)
+  const sy = roundPos(bullet.y)
+
+  if (bullet.kind === 'slime_glob') {
+    ctx.fillStyle = W1_PALETTE.outline
+    ctx.fillRect(sx - 1, sy - 1, 8, 8)
+    ctx.fillStyle = W1_PALETTE.olive
+    ctx.fillRect(sx, sy, 6, 6)
+    ctx.fillStyle = W1_PALETTE.light_olive
+    ctx.fillRect(sx + 1, sy + 1, 3, 2)
+  } else if (bullet.kind === 'bug_dart') {
+    ctx.fillStyle = W1_PALETTE.outline
+    ctx.fillRect(sx - 1, sy - 1, 10, 5)
+    ctx.fillStyle = W1_PALETTE.orange
+    ctx.fillRect(sx, sy, 8, 3)
+    ctx.fillStyle = W1_PALETTE.light_orange
+    ctx.fillRect(sx + 1, sy + 1, 4, 1)
+  } else {
+    // Fallback for golem_wave if sprite not loaded
+    ctx.fillStyle = W1_PALETTE.outline
+    ctx.fillRect(sx - 1, sy - 1, 18, 10)
+    ctx.fillStyle = W1_PALETTE.sand
+    ctx.fillRect(sx, sy, 16, 8)
+  }
 }

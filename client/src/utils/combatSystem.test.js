@@ -4,7 +4,14 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { rectsOverlap, sweptRectOverlap } from '../game/combat/aabb.js'
-import { ADVANCE_DISTANCE, BULLET_POOL_MAX } from '../game/combat/combatConfig.js'
+import { createCombatAnimPlayer } from '../game/combat/combatAnim.js'
+import {
+  ADVANCE_DISTANCE,
+  BULLET_POOL_MAX,
+  ENGAGE_DISTANCE_BY_ENEMY,
+  HERO_SCREEN_X,
+  MUZZLE_OFFSET_X,
+} from '../game/combat/combatConfig.js'
 import { createEncounterDirector } from '../game/combat/encounterDirector.js'
 import { createEnemyMotionState, stepCombatEnemyMotion } from '../game/combat/enemyMotion.js'
 import {
@@ -18,14 +25,16 @@ import {
   computeOpaqueBoundsFromPixels,
   deriveDeflectBox,
   deriveHurtboxFromSidecar,
+  resolveSafeEngageDistance,
 } from '../game/combat/hitboxes.js'
-import { createBulletPool, spawnBullet, stepBulletPool } from '../game/combat/projectiles.js'
+import { createDemoOutcomeProvider } from '../game/combat/outcomeProvider.js'
+import { createBulletPool, getActiveBullets, spawnBullet, stepBulletPool } from '../game/combat/projectiles.js'
 import {
   createWorldProps,
   getGroundTileOffset,
   worldToScreenX,
 } from '../game/combat/worldScroll.js'
-import { GROUND_TILE_PERIOD, WALKING_LINE_Y } from '../game/engine/scaling.js'
+import { GROUND_TILE_PERIOD, STAGE_WIDTH, WALKING_LINE_Y } from '../game/engine/scaling.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const combatDir = path.resolve(__dirname, '../game/combat')
@@ -128,13 +137,17 @@ test('encounterDirector handles correct hit -> advance by ADVANCE_DISTANCE, wron
   assert.equal(dir.state.phase, 'ENGAGED')
   assert.equal(dir.state.questIndex, 1)
 
-  // Answer wrong 3 times -> deflects, lives decrement, restarts quest 1
+  // Answer wrong 3 times -> deflects, lives decrement, HERO_DYING -> QUEST_FAILED -> restarts quest 1
   for (let w = 0; w < 3; w++) {
     assert.equal(dir.submitOutcome({ correct: false }), true)
-    for (let i = 0; i < 300 && dir.state.phase !== 'ENGAGED' && dir.state.phase !== 'QUEST_FAILED'; i++) {
+    for (let i = 0; i < 400 && dir.state.phase !== 'ENGAGED' && dir.state.phase !== 'HERO_DYING'; i++) {
       dir.step(1 / 60)
     }
     assert.equal(dir.state.enemy.hp, 1)
+  }
+  assert.equal(dir.state.phase, 'HERO_DYING')
+  for (let i = 0; i < 10 && dir.state.phase === 'HERO_DYING'; i++) {
+    dir.step(1 / 60, { heroDieFinished: true })
   }
   assert.equal(dir.state.phase, 'QUEST_FAILED')
   assert.equal(dir.state.displayLives, 0)
@@ -195,4 +208,165 @@ test('combat enemyMotion produces whole pixels, exact offsets, and disables gole
     assert.equal(golemReduced.stageShakeY, 0)
   }
   assert.equal(sawNormalShake, true)
+})
+
+test('combatAnim plays die once, holds last frame without restarting, and returns hurt to idle', () => {
+  const sprite = {
+    fps: 10,
+    animations: {
+      idle: { start: 0, count: 4 },
+      hurt: { start: 4, count: 2 },
+      die: { start: 6, count: 5 },
+    },
+  }
+  const player = createCombatAnimPlayer(sprite, 'idle')
+
+  player.playOneShot('hurt', { holdLastFrame: false, returnTo: 'idle' })
+  assert.equal(player.animName, 'hurt')
+  player.step(0.25)
+  assert.equal(player.animName, 'idle')
+
+  player.playOneShot('die', { holdLastFrame: true })
+  for (let i = 0; i < 6; i++) player.step(0.1)
+  assert.equal(player.finished, true)
+  assert.equal(player.frameIndex, 10)
+
+  // Calling playOneShot('die') again while held must not restart
+  player.playOneShot('die', { holdLastFrame: true })
+  assert.equal(player.finished, true)
+  assert.equal(player.frameIndex, 10)
+})
+
+test('restart scope quest keeps questIndex and resets lives; scope all resets to Q1', () => {
+  const fakeSidecars = {
+    hero_w1_sergeant: { frameWidth: 80, frameHeight: 112, pivot: { x: 40, y: 106 }, fps: 10 },
+    enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+    enemy_w1_typo_bug: { frameWidth: 48, frameHeight: 64, pivot: { x: 24, y: 60 }, fps: 10 },
+    boss_w1_syntax_golem: { frameWidth: 112, frameHeight: 112, pivot: { x: 56, y: 106 }, fps: 10 },
+  }
+
+  for (const scope of ['quest', 'all']) {
+    const dir = createEncounterDirector({ sidecars: fakeSidecars, failRestartScope: scope })
+    dir.state.questIndex = 3
+    dir.state.phase = 'QUEST_FAILED'
+    dir.state.displayLives = 0
+    dir.state.failTimerMs = 10
+    dir.step(0.05)
+    assert.equal(dir.state.displayLives, 3)
+    assert.equal(dir.state.questIndex, scope === 'all' ? 1 : 3)
+  }
+})
+
+test('per-enemy engage distances stay inside 480px stage and reduce automatically for wide sidecar', () => {
+  assert.deepEqual(ENGAGE_DISTANCE_BY_ENEMY, { nan_slime: 200, typo_bug: 210, syntax_golem: 270 })
+
+  const widths = { nan_slime: 24, typo_bug: 24, syntax_golem: 56 }
+  const muzzleScreenX = HERO_SCREEN_X + MUZZLE_OFFSET_X
+  for (const [kind, hw] of Object.entries(widths)) {
+    const d = resolveSafeEngageDistance(kind, hw)
+    assert.ok(muzzleScreenX + d + hw < STAGE_WIDTH)
+  }
+
+  // Fake wide sidecar hurtbox (220 px) triggers automatic reduction
+  const reduced = resolveSafeEngageDistance('syntax_golem', 220)
+  assert.ok(reduced < 270)
+  assert.ok(muzzleScreenX + reduced + 220 < STAGE_WIDTH)
+
+  // Enemies stop at engage point and never pass into hero
+  const dir = createEncounterDirector({
+    sidecars: {
+      hero_w1_sergeant: { frameWidth: 80, frameHeight: 112, pivot: { x: 40, y: 106 }, fps: 10 },
+      enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+    },
+  })
+  for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
+  assert.equal(dir.state.phase, 'ENGAGED')
+  const hb = dir.getEnemyHurtbox()
+  const muzzle = dir.getMuzzleWorldPos()
+  assert.equal(hb.x, muzzle.x + resolveSafeEngageDistance('nan_slime', hb.width))
+})
+
+test('enemy projectiles spawn on attack frame, hit hero hurtbox without leaking, and never change lives directly', () => {
+  const dir = createEncounterDirector({
+    sidecars: {
+      hero_w1_sergeant: { frameWidth: 80, frameHeight: 112, pivot: { x: 40, y: 106 }, fps: 10 },
+      enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+    },
+  })
+  for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
+  dir.submitOutcome({ correct: false })
+  for (let i = 0; i < 200 && dir.state.phase !== 'RETALIATE'; i++) dir.step(1 / 60)
+  assert.equal(dir.state.phase, 'RETALIATE')
+
+  let sawEnemyBullet = false
+  let sawHeroHit = false
+  for (let i = 0; i < 200 && dir.state.phase === 'RETALIATE'; i++) {
+    dir.step(1 / 60)
+    if (getActiveBullets(dir.state.pool).some((b) => b.owner === 'enemy')) sawEnemyBullet = true
+    if (dir.state.retaliateImpactDone) sawHeroHit = true
+  }
+  assert.equal(sawEnemyBullet, true)
+  assert.equal(sawHeroHit, true)
+  assert.equal(getActiveBullets(dir.state.pool).length, 0)
+  assert.equal(dir.state.displayLives, 2)
+})
+
+test('special flow: provider owns meter & answers, UI question hides answer, director has no meter arithmetic', async () => {
+  const provider = createDemoOutcomeProvider()
+  assert.equal(provider.getDemoMeter(), 0)
+
+  // +1 on correct up to 5, -1 on wrong
+  for (let i = 0; i < 3; i++) {
+    const p = provider.requestAttackOutcome(1)
+    assert.equal(provider.resolveDemoOutcome(1, true), true)
+    const res = await p
+    assert.equal(res.specialMeter, i + 1)
+  }
+  const wp = provider.requestAttackOutcome(1)
+  assert.equal(provider.resolveDemoOutcome(1, false), true)
+  const wrongRes = await wp
+  assert.equal(wrongRes.specialMeter, 2)
+
+  assert.equal(provider.debugFillMeter(), 5)
+  const q = provider.getSpecialQuestion(1)
+  assert.equal('correctIndex' in q, false)
+  assert.equal('answer' in q, false)
+  assert.ok(Array.isArray(q.options) && q.options.length >= 2)
+
+  // Director cannot enter SPECIAL_QUESTION below 5 or outside ENGAGED
+  const dir = createEncounterDirector({
+    sidecars: {
+      hero_w1_sergeant: { frameWidth: 80, frameHeight: 112, pivot: { x: 40, y: 106 }, fps: 10 },
+      enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+    },
+  })
+  assert.equal(dir.enterSpecialQuestion(), false) // in APPROACH
+  for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
+  assert.equal(dir.enterSpecialQuestion(), false) // meter 0 < 5
+
+  dir.setSpecialMeter(5)
+  assert.equal(dir.enterSpecialQuestion(), true)
+  assert.equal(dir.state.phase, 'SPECIAL_QUESTION')
+
+  // Wrong special resets meter, NO life lost
+  const livesBefore = dir.state.displayLives
+  dir.submitSpecialOutcome({ correct: false, specialMeter: 0 })
+  assert.equal(dir.state.specialMeter, 0)
+  assert.equal(dir.state.displayLives, livesBefore)
+  assert.equal(dir.state.phase, 'ENGAGED')
+
+  // Correct special kills enemy and resets meter
+  dir.setSpecialMeter(5)
+  assert.equal(dir.enterSpecialQuestion(), true)
+  dir.submitSpecialOutcome({ correct: true, specialMeter: 0 })
+  assert.equal(dir.state.specialMeter, 0)
+  for (let i = 0; i < 400 && dir.state.phase !== 'IMPACT'; i++) dir.step(1 / 60)
+  assert.equal(dir.state.enemy.hp, 0)
+
+  // Grep checks: no meter arithmetic in director, old Fire special bypass gone
+  const directorSrc = fs.readFileSync(path.join(combatDir, 'encounterDirector.js'), 'utf-8')
+  assert.equal(/specialMeter\s*[+-]=|specialMeter\s*[+-]{2}|specialMeter\s*[+-]\s*1/.test(directorSrc), false)
+
+  const demoSrc = fs.readFileSync(path.resolve(__dirname, '../pages/CombatDemo.jsx'), 'utf-8')
+  assert.equal(/Fire special/.test(demoSrc), false)
 })
