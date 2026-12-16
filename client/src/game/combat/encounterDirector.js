@@ -25,6 +25,7 @@ import {
   MUZZLE_OFFSET_Y,
   QUEST_FAIL_HOLD_MS,
   QUEST_HOLD_AFTER_DEAD_MS,
+  RETALIATE_CONTACT_DEADLINE_MS,
   RETALIATE_TIMEOUT_MS,
   SPECIAL_BANNER_MS,
   SPECIAL_BARRAGE_COUNT,
@@ -128,7 +129,13 @@ export function createEncounterDirector({
     stageShakeY: 0,
     holdTimerMs: 0,
     retaliateTimerMs: 0,
-    retaliateImpactDone: false,
+    retaliateElapsedMs: 0,
+    retaliateReactionFired: false,
+    retaliateSpawnMs: null,
+    retaliateContactMs: null,
+    retaliateFallbackUsed: false,
+    retaliateDeadlineMs: RETALIATE_CONTACT_DEADLINE_MS,
+    pendingLivesDelta: 0,
     heroHurtHoldMs: 0,
     heroHurtFlashFrames: 0,
     heroKnockbackX: 0,
@@ -554,24 +561,16 @@ export function createEncounterDirector({
           state.enemyAnim = 'attack'
           state.enemyAttackElapsed = 0
           state.enemyProjectileSpawned = false
-
-          // Guaranteed hero HURT trigger from the wrong-answer outcome (never waiting on collision)
-          const hurtResolved = resolveHeroHurtAnim(state.sidecars.hero_w1_sergeant)
-          state.heroAnim = hurtResolved.anim
-          if (hurtResolved.fellBack) state.heroHurtMissingWarning = true
-          state.heroHurtHoldMs = HERO_HURT_MIN_MS
-          state.heroHurtFlashFrames = state.reducedMotion ? 0 : HERO_HURT_FLASH_FRAMES
-          state.heroKnockbackX = state.reducedMotion ? 0 : -HERO_KNOCKBACK_PX
-          state.heroKnockbackTimerMs = state.reducedMotion ? 0 : HERO_KNOCKBACK_RETURN_MS
-          state.heroMinusOneTimerMs = HERO_MINUS_ONE_MS
-          state.hitStopFrames = HERO_HIT_STOP_FRAMES
-          state.shakePx = HERO_HIT_SHAKE_PX
-          state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
-
-          // Lives decrease comes strictly from the wrong-answer outcome, never from collision
-          state.displayLives = Math.max(0, state.displayLives - 1)
+          state.heroAnim = 'idle'
+          // Outcome decides the lives delta; visual drop happens at contact/fallback reaction
+          state.pendingLivesDelta = 1
           state.retaliateTimerMs = RETALIATE_TIMEOUT_MS
-          state.retaliateImpactDone = false
+          state.retaliateElapsedMs = 0
+          state.retaliateReactionFired = false
+          state.retaliateSpawnMs = null
+          state.retaliateContactMs = null
+          state.retaliateFallbackUsed = false
+          state.retaliateDeadlineMs = RETALIATE_CONTACT_DEADLINE_MS
           state.phase = 'RETALIATE'
           return state
         }
@@ -607,14 +606,38 @@ export function createEncounterDirector({
 
     if (state.phase === 'RETALIATE') {
       state.enemyAttackElapsed += dt
+      state.retaliateElapsedMs += dt * 1000
       const enemyFps = state.sidecars[state.enemy.spriteKey]?.fps || 10
       const enemyLocalFrame = Math.floor(state.enemyAttackElapsed * enemyFps)
       const spawnFrame = ENEMY_ATTACK_FRAME_BY_ENEMY[state.enemy.kind] ?? 1
+      const heroHb = getHeroHurtbox()
+
+      const triggerHeroHurtReaction = ({ contactX, contactY, isFallback }) => {
+        if (state.retaliateReactionFired) return
+        state.retaliateReactionFired = true
+        state.retaliateFallbackUsed = Boolean(isFallback)
+        state.retaliateContactMs = isFallback ? null : Math.round(state.retaliateElapsedMs)
+
+        const hurtResolved = resolveHeroHurtAnim(state.sidecars.hero_w1_sergeant)
+        state.heroAnim = hurtResolved.anim
+        if (hurtResolved.fellBack) state.heroHurtMissingWarning = true
+        state.heroHurtHoldMs = HERO_HURT_MIN_MS
+        state.heroHurtFlashFrames = state.reducedMotion ? 0 : HERO_HURT_FLASH_FRAMES
+        state.heroKnockbackX = state.reducedMotion ? 0 : -HERO_KNOCKBACK_PX
+        state.heroKnockbackTimerMs = state.reducedMotion ? 0 : HERO_KNOCKBACK_RETURN_MS
+        state.heroMinusOneTimerMs = HERO_MINUS_ONE_MS
+        state.hitStopFrames = HERO_HIT_STOP_FRAMES
+        state.shakePx = HERO_HIT_SHAKE_PX
+        state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
+        state.displayLives = Math.max(0, state.displayLives - state.pendingLivesDelta)
+        state.pendingLivesDelta = 0
+        state.fxEvents.push({ type: 'hit_spark', worldX: contactX, y: contactY })
+      }
 
       if (!state.enemyProjectileSpawned && enemyLocalFrame >= spawnFrame) {
         state.enemyProjectileSpawned = true
+        state.retaliateSpawnMs = Math.round(state.retaliateElapsedMs)
         const hb = getEnemyHurtbox()
-        const heroHb = getHeroHurtbox()
         const speed = ENEMY_PROJECTILE_SPEED_BY_ENEMY[state.enemy.kind] ?? 160
         const kind =
           state.enemy.kind === 'typo_bug'
@@ -637,6 +660,7 @@ export function createEncounterDirector({
               ? heroHb.y + Math.floor(heroHb.height * 0.5)
               : WALKING_LINE_Y - 24
         const flightTime = Math.max(0.2, Math.abs(targetX - startX) / speed)
+        state.retaliateDeadlineMs = Math.max(RETALIATE_CONTACT_DEADLINE_MS, Math.round(flightTime * 1000) + 250)
         const slimeGravity = 120
         const slimeArcVy = (targetY - startY) / flightTime - 0.5 * slimeGravity * flightTime
         spawnBullet(state.pool, {
@@ -657,40 +681,37 @@ export function createEncounterDirector({
 
       stepBulletPool(state.pool, dt, state.cameraX)
       const enemyBullets = getActiveBullets(state.pool).filter((b) => b.owner === 'enemy')
-      const heroHb = getHeroHurtbox()
-      for (let i = 0; i < enemyBullets.length; i++) {
-        const b = enemyBullets[i]
-        const { prevRect, nextRect } = getBulletRects(b)
-        if (heroHb && sweptRectOverlap(prevRect, nextRect, heroHb)) {
-          despawnBullet(b)
-          state.retaliateImpactDone = true
-          state.heroHurtFlashFrames = state.reducedMotion ? 0 : HERO_HURT_FLASH_FRAMES
-          state.heroKnockbackX = state.reducedMotion ? 0 : -HERO_KNOCKBACK_PX
-          state.heroKnockbackTimerMs = state.reducedMotion ? 0 : HERO_KNOCKBACK_RETURN_MS
-          state.hitStopFrames = HERO_HIT_STOP_FRAMES
-          state.shakePx = HERO_HIT_SHAKE_PX
-          state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
-          state.fxEvents.push({
-            type: 'hit_spark',
-            worldX: Math.round(b.x),
-            y: Math.round(b.y + b.height / 2),
+      if (!state.retaliateReactionFired) {
+        for (let i = 0; i < enemyBullets.length; i++) {
+          const b = enemyBullets[i]
+          const { prevRect, nextRect } = getBulletRects(b)
+          if (heroHb && sweptRectOverlap(prevRect, nextRect, heroHb)) {
+            despawnBullet(b)
+            triggerHeroHurtReaction({
+              contactX: Math.round(b.x),
+              contactY: Math.round(b.y + b.height / 2),
+              isFallback: false,
+            })
+            break
+          }
+        }
+      }
+
+      // Guaranteed fallback if projectile despawned or exceeded deadline without contact
+      if (!state.retaliateReactionFired && state.enemyProjectileSpawned) {
+        const sinceSpawnMs = state.retaliateElapsedMs - (state.retaliateSpawnMs ?? 0)
+        const projectileMissing = enemyBullets.length === 0
+        if (projectileMissing || sinceSpawnMs >= state.retaliateDeadlineMs) {
+          triggerHeroHurtReaction({
+            contactX: heroHb ? heroHb.x + heroHb.width : Math.round(state.cameraX + HERO_SCREEN_X + 16),
+            contactY: heroHb ? heroHb.y + Math.floor(heroHb.height / 2) : WALKING_LINE_Y - 24,
+            isFallback: true,
           })
-          break
         }
       }
 
       state.retaliateTimerMs -= dt * 1000
-      const hurtHoldDone = state.heroHurtHoldMs <= 0
-      const projectileDone = state.retaliateImpactDone || state.retaliateTimerMs <= 0
-      if (hurtHoldDone && projectileDone) {
-        // Fallback spark at hero front edge if projectile never collided before timeout
-        if (!state.retaliateImpactDone) {
-          state.fxEvents.push({
-            type: 'hit_spark',
-            worldX: heroHb ? heroHb.x + heroHb.width : Math.round(state.cameraX + HERO_SCREEN_X + 16),
-            y: heroHb ? heroHb.y + Math.floor(heroHb.height / 2) : WALKING_LINE_Y - 24,
-          })
-        }
+      if (state.retaliateReactionFired && state.heroHurtHoldMs <= 0) {
         for (const b of getActiveBullets(state.pool)) {
           if (b.owner === 'enemy') despawnBullet(b)
         }

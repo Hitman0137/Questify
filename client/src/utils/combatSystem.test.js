@@ -338,10 +338,11 @@ test('enemy projectiles spawn on attack frame, hit hero hurtbox without leaking,
   for (let i = 0; i < 200 && dir.state.phase === 'RETALIATE'; i++) {
     dir.step(1 / 60)
     if (getActiveBullets(dir.state.pool).some((b) => b.owner === 'enemy')) sawEnemyBullet = true
-    if (dir.state.retaliateImpactDone) sawHeroHit = true
+    if (dir.state.retaliateReactionFired) sawHeroHit = true
   }
   assert.equal(sawEnemyBullet, true)
   assert.equal(sawHeroHit, true)
+  assert.equal(dir.state.retaliateFallbackUsed, false)
   assert.equal(getActiveBullets(dir.state.pool).length, 0)
   assert.equal(dir.state.displayLives, 2)
 })
@@ -611,50 +612,57 @@ test('wrong outcome guarantees hero hurt for HERO_HURT_MIN_MS even without colli
   })
   for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
 
-  // Wrong answer -> immediately in RETALIATE with heroAnim === 'hurt' and hold >= HERO_HURT_MIN_MS
+  // Wrong answer -> enters RETALIATE with heroAnim === 'idle' until contact or fallback
   dir.submitOutcome({ correct: false })
   for (let i = 0; i < 200 && dir.state.phase !== 'RETALIATE'; i++) dir.step(1 / 60)
   assert.equal(dir.state.phase, 'RETALIATE')
+  assert.equal(dir.state.heroAnim, 'idle')
+  assert.equal(dir.state.displayLives, 3)
+
+  // Step until enemy projectile spawns, then remove it (collision disabled) -> fallback fires once
+  for (let i = 0; i < 30 && !dir.state.enemyProjectileSpawned; i++) dir.step(1 / 60)
+  assert.equal(dir.state.enemyProjectileSpawned, true)
+  for (const b of getActiveBullets(dir.state.pool)) {
+    if (b.owner === 'enemy') b.active = false
+  }
+  dir.step(1 / 60)
+  assert.equal(dir.state.retaliateReactionFired, true)
+  assert.equal(dir.state.retaliateFallbackUsed, true)
   assert.equal(dir.state.heroAnim, 'hurt')
   assert.equal(dir.state.displayLives, 2)
 
-  // Even if projectile is removed (never collides), hurt stays held for at least HERO_HURT_MIN_MS
+  // Hurt stays held for HERO_HURT_MIN_MS without resetting to idle
   let heldMs = 0
-  for (let i = 0; i < 25; i++) {
-    for (const b of getActiveBullets(dir.state.pool)) {
-      if (b.owner === 'enemy') b.active = false
-    }
+  while (dir.state.phase === 'RETALIATE' && heldMs < HERO_HURT_MIN_MS - 30) {
+    assert.equal(dir.state.heroAnim, 'hurt')
     dir.step(1 / 60)
     heldMs += (1 / 60) * 1000
-    if (heldMs < HERO_HURT_MIN_MS - 30 && dir.state.phase === 'RETALIATE') {
-      assert.equal(dir.state.heroAnim, 'hurt')
-    }
   }
 
-  // Drain remaining RETALIATE timeout -> returns to ENGAGED & idle, fallback spark emitted
-  let sawFallbackSpark = false
-  for (let i = 0; i < 250 && dir.state.phase === 'RETALIATE'; i++) {
+  for (let i = 0; i < 120 && dir.state.phase === 'RETALIATE'; i++) {
     dir.step(1 / 60)
-    if (dir.state.fxEvents.some((e) => e.type === 'hit_spark')) sawFallbackSpark = true
   }
   assert.equal(dir.state.phase, 'ENGAGED')
   assert.equal(dir.state.heroAnim, 'idle')
   assert.equal(dir.state.displayLives, 2)
-  assert.equal(sawFallbackSpark, true)
 
-  // Last life: hurt first, then die, then QUEST_FAILED
+  // Last life: hurt first on contact, then die, then QUEST_FAILED
   dir.state.displayLives = 1
   dir.submitOutcome({ correct: false })
   for (let i = 0; i < 200 && dir.state.phase !== 'RETALIATE'; i++) dir.step(1 / 60)
-  assert.equal(dir.state.heroAnim, 'hurt')
-  for (let i = 0; i < 250 && dir.state.phase === 'RETALIATE'; i++) dir.step(1 / 60)
+  let sawHurtBeforeDie = false
+  for (let i = 0; i < 250 && dir.state.phase === 'RETALIATE'; i++) {
+    dir.step(1 / 60)
+    if (dir.state.heroAnim === 'hurt') sawHurtBeforeDie = true
+  }
+  assert.equal(sawHurtBeforeDie, true)
   assert.equal(dir.state.phase, 'HERO_DYING')
   assert.equal(dir.state.heroAnim, 'die')
   for (let i = 0; i < 10 && dir.state.phase === 'HERO_DYING'; i++) dir.step(1 / 60, { heroDieFinished: true })
   assert.equal(dir.state.phase, 'QUEST_FAILED')
 })
 
-test('enemy projectiles hit hero hurtbox for slime, bug, and golem with fake sidecar sizes; fallback and reduced motion work', () => {
+test('enemy projectiles hit hero hurtbox at contact tick for slime, bug, golem; post-special wrong answer still hurts', () => {
   for (const [qIdx, heroFw] of [[1, 64], [2, 80], [7, 96]]) {
     const dir = createEncounterDirector({
       sidecars: {
@@ -672,10 +680,48 @@ test('enemy projectiles hit hero hurtbox for slime, bug, and golem with fake sid
       dir.state.enemy.isBoss = false
     }
     for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
+    let tick = 0
+    let contactTick = -1
+    let hurtStartTick = -1
+    dir.submitOutcome({ correct: false })
+    for (let i = 0; i < 200 && dir.state.phase !== 'RETALIATE'; i++) {
+      tick += 1
+      dir.step(1 / 60)
+      assert.notEqual(dir.state.heroAnim, 'hurt')
+    }
+    for (let i = 0; i < 300 && dir.state.phase === 'RETALIATE'; i++) {
+      tick += 1
+      dir.step(1 / 60)
+      if (dir.state.retaliateReactionFired && contactTick === -1) contactTick = tick
+      if (dir.state.heroAnim === 'hurt' && hurtStartTick === -1) hurtStartTick = tick
+    }
+    assert.ok(contactTick > 0)
+    assert.equal(hurtStartTick, contactTick)
+    assert.equal(dir.state.retaliateFallbackUsed, false)
+    assert.ok(dir.state.retaliateContactMs > dir.state.retaliateSpawnMs)
+  }
+
+  // Regression: failed special in beam or barrage mode never blocks subsequent wrong-answer hurt
+  for (const style of ['beam', 'barrage']) {
+    const dir = createEncounterDirector({
+      specialStyle: style,
+      sidecars: {
+        hero_w1_sergeant: { frameWidth: 80, frameHeight: 112, pivot: { x: 40, y: 106 }, fps: 10 },
+        enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+      },
+    })
+    for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
+    dir.setSpecialMeter(5)
+    assert.equal(dir.enterSpecialQuestion(), true)
+    dir.submitSpecialOutcome({ correct: false, specialMeter: 0 })
+    assert.equal(dir.state.heroAnim, 'idle')
+
     dir.submitOutcome({ correct: false })
     for (let i = 0; i < 200 && dir.state.phase !== 'RETALIATE'; i++) dir.step(1 / 60)
     for (let i = 0; i < 250 && dir.state.phase === 'RETALIATE'; i++) dir.step(1 / 60)
-    assert.equal(dir.state.retaliateImpactDone, true)
+    assert.equal(dir.state.retaliateReactionFired, true)
+    assert.equal(dir.state.retaliateFallbackUsed, false)
+    assert.equal(dir.state.displayLives, 2)
   }
 
   // Fallback when hero sidecar has no 'hurt' animation + reducedMotion keeps hurt & -1 but disables knockback/shake/flash
@@ -695,6 +741,7 @@ test('enemy projectiles hit hero hurtbox for slime, bug, and golem with fake sid
   for (let i = 0; i < 600 && dirNoHurt.state.phase === 'APPROACH'; i++) dirNoHurt.step(1 / 60)
   dirNoHurt.submitOutcome({ correct: false })
   for (let i = 0; i < 200 && dirNoHurt.state.phase !== 'RETALIATE'; i++) dirNoHurt.step(1 / 60)
+  for (let i = 0; i < 250 && !dirNoHurt.state.retaliateReactionFired; i++) dirNoHurt.step(1 / 60)
   assert.equal(dirNoHurt.state.heroAnim, 'idle')
   assert.equal(dirNoHurt.state.heroHurtMissingWarning, true)
   assert.equal(dirNoHurt.state.heroKnockbackX, 0)

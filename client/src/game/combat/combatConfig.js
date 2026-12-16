@@ -24,6 +24,7 @@ export const HERO_HURT_FLASH_FRAMES = 3
 export const HERO_HIT_STOP_FRAMES = 3
 export const HERO_HIT_SHAKE_PX = 1
 export const HERO_MINUS_ONE_MS = 700
+export const RETALIATE_CONTACT_DEADLINE_MS = 900
 
 // Special ability style: 'beam' (default) | 'barrage'
 export const SPECIAL_STYLE = 'beam'

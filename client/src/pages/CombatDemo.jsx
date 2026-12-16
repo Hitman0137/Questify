@@ -1077,9 +1077,14 @@ export default function CombatDemo() {
         32
       )
       ctx.fillText(`special style: ${st.specialStyle}`, 8, 42)
+      ctx.fillText(
+        `retaliate: spawn ${st.retaliateSpawnMs ?? 'none'} contact ${st.retaliateContactMs ?? 'none'} fallback ${st.retaliateFallbackUsed ? 'yes' : 'no'}`,
+        8,
+        52
+      )
       if (st.heroHurtMissingWarning) {
         ctx.fillStyle = W1_PALETTE.light_orange
-        ctx.fillText('warn: hero sidecar missing hurt anim (using idle+flash)', 8, 52)
+        ctx.fillText('warn: hero sidecar missing hurt anim (using idle+flash)', 8, 62)
       }
     }
   }, [])
