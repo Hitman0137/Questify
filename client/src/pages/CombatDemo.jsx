@@ -2,14 +2,30 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createAnimPlayer, loadWorldManifest, W1_PALETTE } from '../game/assets/manifestLoader'
 import { createCombatAnimPlayer } from '../game/combat/combatAnim'
 import {
+  computeBeamEdgeRipple,
+  computeBeamFadeProgress,
+  computeBeamFlowOffset,
+  computeBeamOrbDiameter,
+  computeBeamThicknessScale,
+  createBeamDustParticles,
+  createBeamGroundCracks,
+  createBeamSustainSparks,
+} from '../game/combat/beamFx'
+import {
   HERO_SCREEN_X,
   MAX_DISPLAY_LIVES,
   SPECIAL_BANNER_MS,
+  SPECIAL_BEAM_AURA_COUNT,
+  SPECIAL_BEAM_CHARGE_MS,
+  SPECIAL_BEAM_CHARGE_SMOKE_COUNT,
+  SPECIAL_BEAM_SMOKE_PER_100MS,
+  SPECIAL_BEAM_THICKNESS,
   SPECIAL_BOLT_CROSSFADE_MS,
   SPECIAL_BOLT_INTERVAL_MS,
   SPECIAL_CHARGE_MS,
   SPECIAL_IMPACT_SCALE,
   SPECIAL_PROJECTILE_SCALE,
+  SPECIAL_STYLE,
   SPECIAL_ULTIMATE_FPS_SCALE,
   TOTAL_QUEST_COUNT,
 } from '../game/combat/combatConfig'
@@ -123,6 +139,7 @@ export default function CombatDemo() {
   const [showHitboxes, setShowHitboxes] = useState(false)
   const [slowMotion, setSlowMotion] = useState(false)
   const [autoPlay, setAutoPlay] = useState(false)
+  const [specialStyle, setSpecialStyle] = useState(SPECIAL_STYLE)
 
   const bundleRef = useRef(null)
   const directorRef = useRef(null)
@@ -130,6 +147,8 @@ export default function CombatDemo() {
   const fxListRef = useRef([])
   const auraParticlesRef = useRef([])
   const particleFxRef = useRef([])
+  const beamCracksRef = useRef([])
+  const beamSmokeClockRef = useRef(0)
   const boltStateRef = useRef({ lastGenIdx: -1, lastSwitchMs: 0, prevSet: null, currSet: null, clockMs: 0 })
   const propsRef = useRef(createWorldProps())
   const outcomeProviderRef = useRef(createDemoOutcomeProvider())
@@ -189,6 +208,8 @@ export default function CombatDemo() {
     fxListRef.current = []
     auraParticlesRef.current = []
     particleFxRef.current = []
+    beamCracksRef.current = []
+    beamSmokeClockRef.current = 0
     boltStateRef.current = { lastGenIdx: -1, lastSwitchMs: 0, prevSet: null, currSet: null, clockMs: 0 }
     outcomeProviderRef.current.clear()
     specialQuestionRef.current = null
@@ -243,6 +264,14 @@ export default function CombatDemo() {
     const val = outcomeProviderRef.current.debugFillMeter()
     setSpecialMeter(val)
     if (dir) dir.setSpecialMeter(val)
+  }, [])
+
+  const handleToggleSpecialStyle = useCallback(() => {
+    setSpecialStyle((prev) => {
+      const next = prev === 'beam' ? 'barrage' : 'beam'
+      directorRef.current?.setSpecialStyle(next)
+      return next
+    })
   }, [])
 
   const handleReset = useCallback(() => {
@@ -325,6 +354,41 @@ export default function CombatDemo() {
     for (const ev of st.fxEvents) {
       if (ev.type === 'deflect_spark') {
         fxListRef.current.push({ kind: 'deflect_spark', worldX: ev.worldX, y: ev.y, timer: 0.18 })
+      } else if (ev.type === 'beam_charge_start') {
+        auraParticlesRef.current = createChargeAuraParticles(
+          101 + st.questIndex,
+          ev.worldX,
+          ev.y,
+          SPECIAL_BEAM_AURA_COUNT
+        )
+        particleFxRef.current.push(...createBeamDustParticles(202 + st.questIndex, ev.worldX, WALKING_LINE_Y))
+        beamCracksRef.current = []
+        beamSmokeClockRef.current = 0
+        for (let s = 0; s < SPECIAL_BEAM_CHARGE_SMOKE_COUNT; s++) {
+          fxListRef.current.push({
+            kind: 'smoke_rise',
+            spriteKey: 'fx_smoke_puff',
+            player: createAnimPlayer(bundle.getSprite('fx_smoke_puff'), 'idle', { loop: false }),
+            worldX: ev.worldX + (s - 3) * 5,
+            y: WALKING_LINE_Y,
+            vx: (s - 3) * 6,
+            vy: -22 - (s % 3) * 6,
+          })
+        }
+      } else if (ev.type === 'beam_sustain_start') {
+        beamCracksRef.current = createBeamGroundCracks(404 + st.questIndex, ev.worldX, WALKING_LINE_Y)
+        particleFxRef.current.push(...createBeamSustainSparks(303 + st.questIndex, ev.worldX, ev.y))
+        for (let s = 0; s < 2; s++) {
+          fxListRef.current.push({
+            kind: 'smoke_rise',
+            spriteKey: 'fx_smoke_puff',
+            player: createAnimPlayer(bundle.getSprite('fx_smoke_puff'), 'idle', { loop: false }),
+            worldX: ev.worldX - s * 8,
+            y: ev.y + 8,
+            vx: -24,
+            vy: -18,
+          })
+        }
       } else if (ev.type === 'special_charge_start') {
         auraParticlesRef.current = createChargeAuraParticles(
           101 + st.questIndex,
@@ -373,6 +437,27 @@ export default function CombatDemo() {
       }
     }
 
+    // Beam extend/sustain smoke puffs along beam bottom edge (2-3 per 100 ms)
+    if (st.phase === 'BEAM_EXTEND' || st.phase === 'BEAM_SUSTAIN') {
+      beamSmokeClockRef.current += dt * 1000
+      if (beamSmokeClockRef.current >= 100) {
+        beamSmokeClockRef.current -= 100
+        const muzzle = dir.getMuzzleWorldPos()
+        for (let s = 0; s < SPECIAL_BEAM_SMOKE_PER_100MS; s++) {
+          const frac = (s + 1) / (SPECIAL_BEAM_SMOKE_PER_100MS + 1)
+          fxListRef.current.push({
+            kind: 'smoke_rise',
+            spriteKey: 'fx_smoke_puff',
+            player: createAnimPlayer(bundle.getSprite('fx_smoke_puff'), 'idle', { loop: false }),
+            worldX: muzzle.x + Math.round(st.beamLength * frac),
+            y: muzzle.y + 8,
+            vx: -28,
+            vy: -20,
+          })
+        }
+      }
+    }
+
     // Fire trail embers & lightning bolt updates while special bullets are in flight
     const activeSpecialBullets = getActiveBullets(st.pool).filter((b) => b.owner === 'hero' && b.kind === 'special')
     if (activeSpecialBullets.length > 0) {
@@ -417,6 +502,12 @@ export default function CombatDemo() {
       if (fx.kind === 'deflect_spark') {
         fx.timer -= dt
         return fx.timer > 0
+      }
+      if (fx.kind === 'smoke_rise') {
+        fx.worldX += fx.vx * dt
+        fx.y += fx.vy * dt
+        fx.player.step(dt)
+        return !fx.player.finished
       }
       if (fx.kind === 'shockwave_slide') {
         fx.timer -= dt
@@ -497,8 +588,17 @@ export default function CombatDemo() {
       ctx.restore()
     }
 
-    if (st.phase === 'SPECIAL_CHARGE' || (st.specialDimActive && st.phase === 'FIRE')) {
-      const chargeProg = Math.min(1, st.specialChargeElapsedMs / Math.max(1, SPECIAL_CHARGE_MS))
+    if (
+      st.phase === 'SPECIAL_CHARGE' ||
+      st.phase === 'BEAM_CHARGE' ||
+      (st.specialDimActive && (st.phase === 'FIRE' || st.phase === 'BEAM_EXTEND' || st.phase === 'BEAM_SUSTAIN'))
+    ) {
+      const chargeProg =
+        st.phase === 'BEAM_CHARGE'
+          ? Math.min(1, st.beamElapsedMs / Math.max(1, SPECIAL_BEAM_CHARGE_MS))
+          : st.phase === 'SPECIAL_CHARGE'
+            ? Math.min(1, st.specialChargeElapsedMs / Math.max(1, SPECIAL_CHARGE_MS))
+            : 1
       const el = computeChargeGroundEllipse(chargeProg)
       for (let dy = -el.ry; dy <= el.ry; dy++) {
         const rowY = WALKING_LINE_Y + dy
@@ -513,10 +613,10 @@ export default function CombatDemo() {
       }
     }
 
-    // 4. Hero (fixed screen x = 72)
+    // 4. Hero (fixed screen x = 72 + recoil)
     const heroSp = bundle.getSprite('hero_w1_sergeant')
     if (heroSp?.image) {
-      const dx = roundPos(HERO_SCREEN_X - heroSp.pivot.x) + shakeX
+      const dx = roundPos(HERO_SCREEN_X + (st.heroRecoilX || 0) - heroSp.pivot.x) + shakeX
       const dy = computeGroundedY(heroSp.pivot.y, WALKING_LINE_Y) + shakeY
       ctx.drawImage(
         heroSp.image,
@@ -606,7 +706,102 @@ export default function CombatDemo() {
       drawNormalBullet(ctx, b, st.cameraX)
     }
 
-    // 7. FX (sprites, charge aura, embers, shards, fizzle, lightning bolts)
+    // 7. FX (sprites, charge aura, beam, embers, shards, fizzle, lightning bolts)
+    if (st.phase === 'BEAM_CHARGE') {
+      const chargeProg = Math.min(1, st.beamElapsedMs / Math.max(1, SPECIAL_BEAM_CHARGE_MS))
+      if (auraParticlesRef.current.length > 0) {
+        if (st.reducedMotion) {
+          ctx.strokeStyle = W1_PALETTE.light_orange
+          ctx.strokeRect(HERO_SCREEN_X - 18, WALKING_LINE_Y - 62, 36, 36)
+        } else {
+          for (const p of auraParticlesRef.current) {
+            const pt = sampleChargeAuraParticle(p, chargeProg)
+            ctx.fillStyle = pt.color
+            ctx.fillRect(pt.x, pt.y, pt.size, pt.size)
+          }
+        }
+      }
+      const muzzle = dir.getMuzzleWorldPos()
+      const mx = worldToScreenX(muzzle.x, st.cameraX)
+      const orbD = computeBeamOrbDiameter(chargeProg)
+      const half = Math.floor(orbD / 2)
+      ctx.fillStyle = W1_PALETTE.visor_cyan
+      ctx.fillRect(mx - half - 1, muzzle.y - half - 1, orbD + 2, orbD + 2)
+      ctx.fillStyle = W1_PALETTE.orange
+      ctx.fillRect(mx - half, muzzle.y - half, orbD, orbD)
+      ctx.fillStyle = W1_PALETTE.light_orange
+      ctx.fillRect(mx - Math.max(1, half - 2), muzzle.y - Math.max(1, half - 2), Math.max(2, orbD - 4), Math.max(2, orbD - 4))
+      ctx.fillStyle = W1_PALETTE.cream
+      ctx.fillRect(mx - Math.max(1, Math.floor(half / 2)), muzzle.y - Math.max(1, Math.floor(half / 2)), Math.max(2, half), Math.max(2, half))
+    }
+
+    if (st.phase === 'BEAM_EXTEND' || st.phase === 'BEAM_SUSTAIN' || st.phase === 'BEAM_FADE') {
+      const muzzle = dir.getMuzzleWorldPos()
+      const mx = worldToScreenX(muzzle.x, st.cameraX) + (st.heroRecoilX || 0)
+      const my = muzzle.y + shakeY
+      const len = Math.max(0, st.beamLength)
+      const prog =
+        st.phase === 'BEAM_EXTEND'
+          ? Math.min(1, len / Math.max(1, st.beamTargetLength || 1))
+          : st.phase === 'BEAM_FADE'
+            ? computeBeamFadeProgress(st.beamElapsedMs)
+            : 1
+      const scaleT = computeBeamThicknessScale(st.phase, prog)
+      const outerH = Math.max(2, roundPos(SPECIAL_BEAM_THICKNESS.outer * scaleT))
+      const midH = Math.max(1, roundPos(SPECIAL_BEAM_THICKNESS.mid * scaleT))
+      const coreH = Math.max(1, roundPos(SPECIAL_BEAM_THICKNESS.core * scaleT))
+      const centreH = Math.max(1, roundPos(SPECIAL_BEAM_THICKNESS.centre * scaleT))
+      const flowOff = computeBeamFlowOffset(st.beamElapsedMs, st.reducedMotion)
+
+      if (len > 0 && outerH > 0) {
+        // 1px cyan edge lines + ripple
+        for (let xOff = 0; xOff < len; xOff += 4) {
+          const rip = computeBeamEdgeRipple(xOff, st.beamElapsedMs, st.reducedMotion)
+          const segW = Math.min(4, len - xOff)
+          ctx.fillStyle = W1_PALETTE.visor_cyan
+          ctx.fillRect(mx + xOff, my - Math.floor(outerH / 2) - 1 + rip, segW, 1)
+          ctx.fillRect(mx + xOff, my + Math.ceil(outerH / 2) + rip, segW, 1)
+        }
+        ctx.fillStyle = W1_PALETTE.orange
+        ctx.fillRect(mx, my - Math.floor(outerH / 2), len, outerH)
+        ctx.fillStyle = W1_PALETTE.light_orange
+        ctx.fillRect(mx, my - Math.floor(midH / 2), len, midH)
+
+        // Scrolling checker-dithered energy stripes inside mid band
+        for (let sx = 0; sx < len; sx += 2) {
+          if (((sx - flowOff) & 7) < 3) {
+            ctx.fillStyle = W1_PALETTE.cream
+            ctx.fillRect(mx + sx, my - Math.floor(midH / 2) + (sx % 4 === 0 ? 1 : 0), 1, Math.max(1, midH - 2))
+          }
+        }
+
+        ctx.fillStyle = W1_PALETTE.cream
+        ctx.fillRect(mx, my - Math.floor(coreH / 2), len, coreH)
+        ctx.fillStyle = W1_PALETTE.white
+        ctx.fillRect(mx, my - Math.floor(centreH / 2), len, centreH)
+
+        // Rounded tip orb at beam head
+        const tipR = Math.max(3, Math.floor(outerH / 2) + 1)
+        ctx.fillStyle = W1_PALETTE.visor_cyan
+        ctx.fillRect(mx + len - tipR - 1, my - tipR - 1, tipR * 2 + 2, tipR * 2 + 2)
+        ctx.fillStyle = W1_PALETTE.cream
+        ctx.fillRect(mx + len - tipR, my - tipR, tipR * 2, tipR * 2)
+        ctx.fillStyle = W1_PALETTE.white
+        ctx.fillRect(mx + len - Math.max(1, tipR - 2), my - Math.max(1, tipR - 2), Math.max(2, tipR), Math.max(2, tipR))
+      }
+
+      if (st.phase === 'BEAM_SUSTAIN' && beamCracksRef.current.length > 0) {
+        ctx.strokeStyle = W1_PALETTE.outline
+        ctx.lineWidth = 1
+        for (const cr of beamCracksRef.current) {
+          ctx.beginPath()
+          ctx.moveTo(worldToScreenX(cr.x0, st.cameraX), cr.y0)
+          ctx.lineTo(worldToScreenX(cr.x1, st.cameraX), cr.y1)
+          ctx.stroke()
+        }
+      }
+    }
+
     if (st.phase === 'SPECIAL_CHARGE' && auraParticlesRef.current.length > 0) {
       const chargeProg = Math.min(1, st.specialChargeElapsedMs / Math.max(1, SPECIAL_CHARGE_MS))
       if (st.reducedMotion) {
@@ -830,6 +1025,7 @@ export default function CombatDemo() {
         8,
         32
       )
+      ctx.fillText(`special style: ${st.specialStyle}`, 8, 42)
     }
   }, [])
 
@@ -892,6 +1088,13 @@ export default function CombatDemo() {
           className="px-2 py-1 border border-neon-amber/60 text-xs"
         >
           Debug: fill meter
+        </button>
+        <button
+          type="button"
+          onClick={handleToggleSpecialStyle}
+          className="px-2 py-1 border border-neon-cyan/60 text-xs"
+        >
+          Toggle special style ({specialStyle})
         </button>
         <button
           type="button"

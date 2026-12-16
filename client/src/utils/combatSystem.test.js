@@ -4,6 +4,16 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { rectsOverlap, sweptRectOverlap } from '../game/combat/aabb.js'
+import {
+  computeBeamEdgeRipple,
+  computeBeamFlowOffset,
+  computeBeamLength,
+  computeBeamOrbDiameter,
+  computeBeamThicknessScale,
+  createBeamDustParticles,
+  createBeamGroundCracks,
+  createBeamSustainSparks,
+} from '../game/combat/beamFx.js'
 import { createCombatAnimPlayer } from '../game/combat/combatAnim.js'
 import {
   ADVANCE_DISTANCE,
@@ -14,6 +24,9 @@ import {
   SPECIAL_BARRAGE_COUNT,
   SPECIAL_BARRAGE_INTERVAL_MS,
   SPECIAL_BARRAGE_SPREAD_Y,
+  SPECIAL_BEAM_CHARGE_SMOKE_COUNT,
+  SPECIAL_BEAM_RIPPLE_MAX_HZ,
+  SPECIAL_BEAM_THICKNESS,
   SPECIAL_BOLT_CROSSFADE_MS,
   SPECIAL_BOLT_INTERVAL_MS,
   SPECIAL_BOLT_MAX_HZ,
@@ -23,6 +36,7 @@ import {
   SPECIAL_EMBER_MIN_MS,
   SPECIAL_IMPACT_SCALE,
   SPECIAL_PROJECTILE_SCALE,
+  SPECIAL_STYLE,
 } from '../game/combat/combatConfig.js'
 import { createEncounterDirector, resolveHeroSpecialAnim } from '../game/combat/encounterDirector.js'
 import { createEnemyMotionState, stepCombatEnemyMotion } from '../game/combat/enemyMotion.js'
@@ -353,8 +367,9 @@ test('special flow: provider owns meter & answers, UI question hides answer, dir
   assert.equal('answer' in q, false)
   assert.ok(Array.isArray(q.options) && q.options.length >= 2)
 
-  // Director cannot enter SPECIAL_QUESTION below 5 or outside ENGAGED
+  // Director cannot enter SPECIAL_QUESTION below 5 or outside ENGAGED (barrage style)
   const dir = createEncounterDirector({
+    specialStyle: 'barrage',
     sidecars: {
       hero_w1_sergeant: { frameWidth: 80, frameHeight: 112, pivot: { x: 40, y: 106 }, fps: 10 },
       enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
@@ -463,4 +478,119 @@ test('specialFx generators are deterministic, whole-pixel inside stage, capped, 
     prevDim = a
   }
   assert.equal(computeSpecialDimAlpha({ active: true, elapsedMs: 50, reducedMotion: true }), SPECIAL_DIM_REDUCED_ALPHA)
+})
+
+test('beamFx geometry, thicknesses, orb steps, flow/ripple, caps, determinism, and reduced motion', () => {
+  assert.equal(SPECIAL_STYLE, 'beam')
+  assert.ok(
+    SPECIAL_BEAM_THICKNESS.outer > SPECIAL_BEAM_THICKNESS.mid &&
+      SPECIAL_BEAM_THICKNESS.mid > SPECIAL_BEAM_THICKNESS.core &&
+      SPECIAL_BEAM_THICKNESS.core > SPECIAL_BEAM_THICKNESS.centre
+  )
+  assert.ok(SPECIAL_BEAM_RIPPLE_MAX_HZ <= 4)
+  assert.ok(SPECIAL_BEAM_CHARGE_SMOKE_COUNT >= 6 && SPECIAL_BEAM_CHARGE_SMOKE_COUNT <= 8)
+
+  // Beam length reaches enemy hurtbox near edge for several fake sidecar sizes
+  for (const fw of [32, 48, 80, 112]) {
+    const hb = deriveHurtboxFromSidecar({ frameWidth: fw, frameHeight: fw, pivot: { x: fw / 2, y: fw - 4 } }, 310, WALKING_LINE_Y)
+    const { targetLen, currentLen } = computeBeamLength(96, hb.x, 1000)
+    assert.equal(currentLen, hb.x - 96)
+    assert.equal(targetLen, hb.x - 96)
+    assert.equal(Number.isInteger(currentLen), true)
+  }
+
+  let prevOrb = 0
+  for (let p = 0; p <= 1; p += 0.1) {
+    const d = computeBeamOrbDiameter(p)
+    assert.equal(Number.isInteger(d), true)
+    assert.ok(d >= prevOrb && d >= 4 && d <= 22)
+    prevOrb = d
+  }
+
+  let prevExt = 0
+  for (let p = 0; p <= 1; p += 0.2) {
+    const s = computeBeamThicknessScale('BEAM_EXTEND', p)
+    assert.ok(s >= prevExt)
+    prevExt = s
+  }
+  let prevFade = 2
+  for (let p = 0; p <= 1; p += 0.2) {
+    const s = computeBeamThicknessScale('BEAM_FADE', p)
+    assert.ok(s <= prevFade)
+    prevFade = s
+  }
+
+  assert.equal(Number.isInteger(computeBeamFlowOffset(125, false)), true)
+  assert.equal(computeBeamFlowOffset(125, true), 0)
+  assert.equal(computeBeamEdgeRipple(10, 125, true), 0)
+
+  const dustA = createBeamDustParticles(202, 72, WALKING_LINE_Y)
+  const dustB = createBeamDustParticles(202, 72, WALKING_LINE_Y)
+  assert.deepEqual(dustA, dustB)
+  assert.ok(dustA.length >= 10 && dustA.length <= 14)
+
+  const sparks = createBeamSustainSparks(303, 290, 156)
+  assert.ok(sparks.length >= 12 && sparks.length <= 16)
+  const cracks = createBeamGroundCracks(404, 290, WALKING_LINE_Y)
+  assert.equal(cracks.length, 4)
+
+  const beamFxSrc = fs.readFileSync(path.join(combatDir, 'beamFx.js'), 'utf-8')
+  assert.equal(/Math\.random/.test(beamFxSrc), false)
+})
+
+test('director with SPECIAL_STYLE beam follows charge -> extend -> sustain -> fade -> impact and holds ultimate', () => {
+  const dir = createEncounterDirector({
+    specialStyle: 'beam',
+    sidecars: {
+      hero_w1_sergeant: {
+        frameWidth: 80,
+        frameHeight: 112,
+        pivot: { x: 40, y: 106 },
+        fps: 10,
+        animations: { idle: { start: 0, count: 4 }, ultimate: { start: 13, count: 5 } },
+      },
+      enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+    },
+  })
+  for (let i = 0; i < 600 && dir.state.phase === 'APPROACH'; i++) dir.step(1 / 60)
+  dir.setSpecialMeter(5)
+  assert.equal(dir.enterSpecialQuestion(), true)
+  const livesBefore = dir.state.displayLives
+
+  dir.submitSpecialOutcome({ correct: true, specialMeter: 0 })
+  assert.equal(dir.state.phase, 'BEAM_CHARGE')
+  assert.equal(dir.state.heroAnim, 'ultimate')
+
+  const seenPhases = new Set(['BEAM_CHARGE'])
+  for (let i = 0; i < 400 && dir.state.phase !== 'IMPACT'; i++) {
+    dir.step(1 / 60)
+    seenPhases.add(dir.state.phase)
+    if (dir.state.phase !== 'IMPACT') {
+      assert.equal(dir.state.enemy.hp, 1)
+      assert.equal(dir.state.heroAnim, 'ultimate')
+    }
+  }
+  assert.equal(seenPhases.has('BEAM_CHARGE'), true)
+  assert.equal(seenPhases.has('BEAM_EXTEND'), true)
+  assert.equal(seenPhases.has('BEAM_SUSTAIN'), true)
+  assert.equal(seenPhases.has('BEAM_FADE'), true)
+  assert.equal(dir.state.phase, 'IMPACT')
+  assert.equal(dir.state.enemy.hp, 0)
+  assert.equal(dir.state.heroAnim, 'idle')
+  assert.equal(dir.state.displayLives, livesBefore)
+
+  // Wrong special in beam mode never spawns a beam
+  const dirWrong = createEncounterDirector({
+    specialStyle: 'beam',
+    sidecars: {
+      hero_w1_sergeant: { frameWidth: 80, frameHeight: 112, pivot: { x: 40, y: 106 }, fps: 10 },
+      enemy_w1_nan_slime: { frameWidth: 48, frameHeight: 48, pivot: { x: 24, y: 44 }, fps: 10 },
+    },
+  })
+  for (let i = 0; i < 600 && dirWrong.state.phase === 'APPROACH'; i++) dirWrong.step(1 / 60)
+  dirWrong.setSpecialMeter(5)
+  dirWrong.enterSpecialQuestion()
+  dirWrong.submitSpecialOutcome({ correct: false, specialMeter: 0 })
+  assert.equal(dirWrong.state.phase, 'ENGAGED')
+  assert.equal(dirWrong.state.beamLength, 0)
 })

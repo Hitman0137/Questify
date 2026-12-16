@@ -1,5 +1,6 @@
 import { STAGE_WIDTH, WALKING_LINE_Y } from '../engine/scaling.js'
 import { sweptRectOverlap } from './aabb.js'
+import { computeBeamLength } from './beamFx.js'
 import {
   ADVANCE_DISTANCE,
   ADVANCE_SPEED,
@@ -23,6 +24,12 @@ import {
   SPECIAL_BARRAGE_COUNT,
   SPECIAL_BARRAGE_INTERVAL_MS,
   SPECIAL_BARRAGE_SPREAD_Y,
+  SPECIAL_BEAM_CHARGE_MS,
+  SPECIAL_BEAM_FADE_MS,
+  SPECIAL_BEAM_NAME_W1,
+  SPECIAL_BEAM_RECOIL_PX,
+  SPECIAL_BEAM_SHAKE_PX,
+  SPECIAL_BEAM_SUSTAIN_MS,
   SPECIAL_CHARGE_MS,
   SPECIAL_DAMAGE_MULTIPLIER,
   SPECIAL_FIRE_FRAME,
@@ -31,6 +38,7 @@ import {
   SPECIAL_NAME_W1,
   SPECIAL_SHAKE_FRAMES,
   SPECIAL_SHAKE_PX,
+  SPECIAL_STYLE,
   TOTAL_QUEST_COUNT,
 } from './combatConfig.js'
 import { createEnemyMotionState, stepCombatEnemyMotion } from './enemyMotion.js'
@@ -61,6 +69,7 @@ export function createEncounterDirector({
   pixelBoundsBySprite = {},
   reducedMotion = false,
   failRestartScope = FAIL_RESTART_SCOPE,
+  specialStyle = SPECIAL_STYLE,
 } = {}) {
   const pool = createBulletPool()
 
@@ -119,6 +128,11 @@ export function createEncounterDirector({
     specialBarrageFired: 0,
     specialBarrageHits: 0,
     specialBarrageTimerMs: 0,
+    specialStyle: specialStyle === 'barrage' ? 'barrage' : 'beam',
+    beamElapsedMs: 0,
+    beamLength: 0,
+    beamTargetLength: 0,
+    heroRecoilX: 0,
     fxEvents: [],
     reducedMotion: Boolean(reducedMotion),
     failRestartScope,
@@ -155,6 +169,10 @@ export function createEncounterDirector({
     state.specialMeter = meterValue
   }
 
+  const setSpecialStyle = (style) => {
+    state.specialStyle = style === 'barrage' ? 'barrage' : 'beam'
+  }
+
   const submitOutcome = ({ correct, specialMeter, kind = 'normal' }) => {
     if (state.phase !== 'ENGAGED') return false
     if (specialMeter !== undefined) {
@@ -183,13 +201,27 @@ export function createEncounterDirector({
     if (correct) {
       state.pendingOutcome = { correct: true, kind: 'special' }
       state.heroAnim = resolveHeroSpecialAnim(state.sidecars.hero_w1_sergeant)
-      state.phase = 'SPECIAL_CHARGE'
-      state.specialChargeElapsedMs = 0
-      state.specialBannerName = SPECIAL_NAME_W1
-      state.specialBannerTimerMs = SPECIAL_BANNER_MS
       state.specialDimActive = true
       state.specialDimElapsedMs = 0
       state.specialDimFadeOutMs = -1
+      state.specialBannerTimerMs = SPECIAL_BANNER_MS
+      if (state.specialStyle === 'beam') {
+        state.phase = 'BEAM_CHARGE'
+        state.beamElapsedMs = 0
+        state.beamLength = 0
+        state.beamTargetLength = 0
+        state.heroRecoilX = 0
+        state.specialBannerName = SPECIAL_BEAM_NAME_W1
+        state.fxEvents.push({
+          type: 'beam_charge_start',
+          worldX: Math.round(state.cameraX + HERO_SCREEN_X),
+          y: WALKING_LINE_Y - 44,
+        })
+        return true
+      }
+      state.phase = 'SPECIAL_CHARGE'
+      state.specialChargeElapsedMs = 0
+      state.specialBannerName = SPECIAL_NAME_W1
       state.specialBarrageFired = 0
       state.specialBarrageHits = 0
       state.specialBarrageTimerMs = 0
@@ -292,6 +324,76 @@ export function createEncounterDirector({
     if (state.phase === 'ENGAGED' || state.phase === 'SPECIAL_QUESTION' || state.phase === 'BOSS_INCOMING') {
       state.heroAnim = 'idle'
       state.enemyAnim = 'idle'
+      return state
+    }
+
+    if (state.phase === 'BEAM_CHARGE') {
+      state.beamElapsedMs += dt * 1000
+      if (state.beamElapsedMs >= SPECIAL_BEAM_CHARGE_MS) {
+        state.phase = 'BEAM_EXTEND'
+        state.beamElapsedMs = 0
+      }
+      return state
+    }
+
+    if (state.phase === 'BEAM_EXTEND') {
+      state.beamElapsedMs += dt * 1000
+      const muzzle = getMuzzleWorldPos()
+      const hb = getEnemyHurtbox()
+      const { targetLen, currentLen } = computeBeamLength(muzzle.x, hb ? hb.x : muzzle.x + 200, state.beamElapsedMs)
+      state.beamTargetLength = targetLen
+      state.beamLength = currentLen
+      if (currentLen >= targetLen) {
+        state.phase = 'BEAM_SUSTAIN'
+        state.beamElapsedMs = 0
+        state.heroRecoilX = -SPECIAL_BEAM_RECOIL_PX
+        state.fxEvents.push({
+          type: 'beam_sustain_start',
+          worldX: muzzle.x + targetLen,
+          y: muzzle.y,
+        })
+      }
+      return state
+    }
+
+    if (state.phase === 'BEAM_SUSTAIN') {
+      state.beamElapsedMs += dt * 1000
+      state.enemyAnim = 'hurt'
+      state.heroRecoilX = -SPECIAL_BEAM_RECOIL_PX
+      state.shakePx = SPECIAL_BEAM_SHAKE_PX
+      state.shakeFrames = state.reducedMotion ? 0 : 2
+      if (state.beamElapsedMs >= SPECIAL_BEAM_SUSTAIN_MS) {
+        state.phase = 'BEAM_FADE'
+        state.beamElapsedMs = 0
+        state.heroRecoilX = 0
+      }
+      return state
+    }
+
+    if (state.phase === 'BEAM_FADE') {
+      state.beamElapsedMs += dt * 1000
+      state.heroRecoilX = 0
+      if (state.beamElapsedMs >= SPECIAL_BEAM_FADE_MS) {
+        const muzzle = getMuzzleWorldPos()
+        const impactX = muzzle.x + state.beamLength
+        const fps = state.sidecars[state.enemy.spriteKey]?.fps || 10
+        applyHitToEnemy(state.enemy, SPECIAL_DAMAGE_MULTIPLIER, fps)
+        state.enemyAnim = 'hurt'
+        state.heroAnim = 'idle'
+        state.hitStopFrames = SPECIAL_HIT_STOP_FRAMES
+        state.shakePx = SPECIAL_SHAKE_PX
+        state.shakeFrames = state.reducedMotion ? 0 : SPECIAL_SHAKE_FRAMES
+        state.specialDimFadeOutMs = 0
+        state.bannerText = 'SPECIAL HIT!'
+        state.bannerTimerMs = SPECIAL_HIT_TEXT_MS
+        state.fxEvents.push({
+          type: 'special_barrage_impact',
+          worldX: impactX,
+          y: muzzle.y,
+          enemyWorldX: state.enemy.worldX,
+        })
+        state.phase = 'IMPACT'
+      }
       return state
     }
 
@@ -613,6 +715,7 @@ export function createEncounterDirector({
   return {
     state,
     setSpecialMeter,
+    setSpecialStyle,
     submitOutcome,
     enterSpecialQuestion,
     submitSpecialOutcome,

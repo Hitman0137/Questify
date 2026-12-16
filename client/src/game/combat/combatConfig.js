@@ -15,10 +15,35 @@ export const HERO_ATTACK_FRAME = 1
 export const SPECIAL_FIRE_FRAME = 2
 export const SPECIAL_ULTIMATE_FPS_SCALE = 0.6
 
-// Special ability ("Semicolon Barrage") VFX & timing constants
+// Special ability style: 'beam' (default) | 'barrage'
+export const SPECIAL_STYLE = 'beam'
+
+// Special ability ("Semicolon Barrage" / "Semicolon Beam") VFX & timing constants
 export const SPECIAL_NAME_W1 = 'SEMICOLON BARRAGE'
+export const SPECIAL_BEAM_NAME_W1 = 'SEMICOLON BEAM'
 export const SPECIAL_BANNER_MS = 800
 export const SPECIAL_CHARGE_MS = 400
+export const SPECIAL_BEAM_CHARGE_MS = 500
+export const SPECIAL_BEAM_ORB_MIN_PX = 4
+export const SPECIAL_BEAM_ORB_MAX_PX = 22
+export const SPECIAL_BEAM_AURA_COUNT = 34
+export const SPECIAL_BEAM_CHARGE_SMOKE_COUNT = 7
+export const SPECIAL_BEAM_CHARGE_DUST_COUNT = 12
+export const SPECIAL_BEAM_EXTEND_PXPS = 900
+export const SPECIAL_BEAM_FLOW_PXPS = 240
+export const SPECIAL_BEAM_THICKNESS = {
+  outer: 14,
+  mid: 10,
+  core: 6,
+  centre: 2,
+}
+export const SPECIAL_BEAM_RIPPLE_MAX_HZ = 4
+export const SPECIAL_BEAM_SMOKE_PER_100MS = 2
+export const SPECIAL_BEAM_SUSTAIN_MS = 700
+export const SPECIAL_BEAM_SUSTAIN_SPARK_COUNT = 14
+export const SPECIAL_BEAM_SHAKE_PX = 2
+export const SPECIAL_BEAM_RECOIL_PX = 2
+export const SPECIAL_BEAM_FADE_MS = 250
 export const SPECIAL_AURA_PARTICLE_COUNT = 32
 export const SPECIAL_DIM_MAX_ALPHA = 0.25
 export const SPECIAL_DIM_FADE_IN_MS = 150
