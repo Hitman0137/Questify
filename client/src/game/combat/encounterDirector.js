@@ -19,15 +19,32 @@ import {
   QUEST_FAIL_HOLD_MS,
   QUEST_HOLD_AFTER_DEAD_MS,
   RETALIATE_TIMEOUT_MS,
+  SPECIAL_BANNER_MS,
+  SPECIAL_BARRAGE_COUNT,
+  SPECIAL_BARRAGE_INTERVAL_MS,
+  SPECIAL_BARRAGE_SPREAD_Y,
+  SPECIAL_CHARGE_MS,
+  SPECIAL_DAMAGE_MULTIPLIER,
   SPECIAL_FIRE_FRAME,
-  SPECIAL_HIT_SHAKE_FRAMES,
-  SPECIAL_HIT_SHAKE_PX,
+  SPECIAL_HIT_STOP_FRAMES,
+  SPECIAL_HIT_TEXT_MS,
+  SPECIAL_NAME_W1,
+  SPECIAL_SHAKE_FRAMES,
+  SPECIAL_SHAKE_PX,
   TOTAL_QUEST_COUNT,
 } from './combatConfig.js'
 import { createEnemyMotionState, stepCombatEnemyMotion } from './enemyMotion.js'
 import { applyDeflectToEnemy, applyHitToEnemy, createEnemyState, stepEnemyState } from './enemyState.js'
 import { deriveDeflectBox, deriveHurtboxFromSidecar, resolveSafeEngageDistance } from './hitboxes.js'
 import { createBulletPool, despawnBullet, getActiveBullets, getBulletRects, spawnBullet, stepBulletPool } from './projectiles.js'
+
+export function resolveHeroSpecialAnim(heroSidecar) {
+  const anims = heroSidecar?.animations
+  if (!anims) return 'ultimate'
+  if (anims.ultimate) return 'ultimate'
+  if (anims.attack) return 'attack'
+  return 'idle'
+}
 
 export function getQuestEnemySpec(questIndex) {
   if (questIndex > TOTAL_QUEST_COUNT) {
@@ -93,6 +110,15 @@ export function createEncounterDirector({
     failTimerMs: 0,
     bannerText: '',
     bannerTimerMs: 0,
+    specialBannerName: SPECIAL_NAME_W1,
+    specialBannerTimerMs: 0,
+    specialChargeElapsedMs: 0,
+    specialDimActive: false,
+    specialDimElapsedMs: 0,
+    specialDimFadeOutMs: -1,
+    specialBarrageFired: 0,
+    specialBarrageHits: 0,
+    specialBarrageTimerMs: 0,
     fxEvents: [],
     reducedMotion: Boolean(reducedMotion),
     failRestartScope,
@@ -156,20 +182,52 @@ export function createEncounterDirector({
     }
     if (correct) {
       state.pendingOutcome = { correct: true, kind: 'special' }
-      state.phase = 'FIRE'
-      state.heroAnim = 'ultimate'
-      state.heroAttackFrameCount = 0
-      state.heroAttackElapsed = 0
-      state.bulletSpawnedForShot = false
-      state.bannerText = 'SPECIAL HIT!'
-      state.bannerTimerMs = 1100
+      state.heroAnim = resolveHeroSpecialAnim(state.sidecars.hero_w1_sergeant)
+      state.phase = 'SPECIAL_CHARGE'
+      state.specialChargeElapsedMs = 0
+      state.specialBannerName = SPECIAL_NAME_W1
+      state.specialBannerTimerMs = SPECIAL_BANNER_MS
+      state.specialDimActive = true
+      state.specialDimElapsedMs = 0
+      state.specialDimFadeOutMs = -1
+      state.specialBarrageFired = 0
+      state.specialBarrageHits = 0
+      state.specialBarrageTimerMs = 0
+      state.fxEvents.push({
+        type: 'special_charge_start',
+        worldX: Math.round(state.cameraX + HERO_SCREEN_X),
+        y: WALKING_LINE_Y - 44,
+      })
       return true
     }
     state.bannerText = 'Special failed'
     state.bannerTimerMs = 950
     state.heroAnim = 'idle'
+    state.fxEvents.push({
+      type: 'fizzle',
+      worldX: Math.round(state.cameraX + HERO_SCREEN_X),
+      y: WALKING_LINE_Y - 44,
+    })
     state.phase = 'ENGAGED'
     return true
+  }
+
+  const spawnBarrageBullet = (index) => {
+    const muzzle = getMuzzleWorldPos()
+    const hb = getEnemyHurtbox()
+    const spreadY = SPECIAL_BARRAGE_SPREAD_Y[index % SPECIAL_BARRAGE_SPREAD_Y.length] ?? 0
+    const startY = muzzle.y + spreadY
+    const targetY = hb ? hb.y + Math.floor(hb.height / 2) : muzzle.y
+    const targetX = hb ? hb.x + Math.floor(hb.width / 2) : muzzle.x + 200
+    spawnBullet(state.pool, {
+      owner: 'hero',
+      x: muzzle.x,
+      y: startY,
+      dirX: Math.max(1, targetX - muzzle.x),
+      dirY: targetY - startY,
+      speed: BULLET_SPEED,
+      kind: 'special',
+    })
   }
 
   const step = (dtSec, { enemyDieFinished = false, heroDieFinished = false } = {}) => {
@@ -179,6 +237,19 @@ export function createEncounterDirector({
     if (state.bannerTimerMs > 0) {
       state.bannerTimerMs = Math.max(0, state.bannerTimerMs - dt * 1000)
       if (state.bannerTimerMs === 0) state.bannerText = ''
+    }
+    if (state.specialBannerTimerMs > 0) {
+      state.specialBannerTimerMs = Math.max(0, state.specialBannerTimerMs - dt * 1000)
+    }
+    if (state.specialDimActive) {
+      state.specialDimElapsedMs += dt * 1000
+    }
+    if (state.specialDimFadeOutMs >= 0) {
+      state.specialDimFadeOutMs += dt * 1000
+      if (state.specialDimFadeOutMs >= 200) {
+        state.specialDimFadeOutMs = -1
+        state.specialDimActive = false
+      }
     }
 
     if (state.shakeFrames > 0) {
@@ -224,34 +295,62 @@ export function createEncounterDirector({
       return state
     }
 
+    if (state.phase === 'SPECIAL_CHARGE') {
+      state.specialChargeElapsedMs += dt * 1000
+      if (state.specialChargeElapsedMs >= SPECIAL_CHARGE_MS) {
+        state.phase = 'FIRE'
+        state.heroAttackFrameCount = 0
+        state.heroAttackElapsed = 0
+        state.bulletSpawnedForShot = false
+      }
+      return state
+    }
+
     if (state.phase === 'FIRE') {
       state.heroAttackElapsed += dt
       const fps = state.sidecars.hero_w1_sergeant?.fps || 10
       state.heroAttackFrameCount = Math.floor(state.heroAttackElapsed * fps)
-      const fireFrame = state.pendingOutcome?.kind === 'special' ? SPECIAL_FIRE_FRAME : HERO_ATTACK_FRAME
+      const isSpecial = state.pendingOutcome?.kind === 'special'
+      const fireFrame = isSpecial ? SPECIAL_FIRE_FRAME : HERO_ATTACK_FRAME
 
       if (!state.bulletSpawnedForShot && state.heroAttackFrameCount >= fireFrame) {
         state.bulletSpawnedForShot = true
-        const muzzle = getMuzzleWorldPos()
-        const hb = getEnemyHurtbox()
-        const targetBox = state.pendingOutcome?.correct ? hb : getEnemyDeflectBox()
-        const targetY = targetBox ? targetBox.y + Math.floor(targetBox.height / 2) : muzzle.y
-        const targetX = targetBox ? targetBox.x + Math.floor(targetBox.width / 2) : muzzle.x + 150
-        spawnBullet(state.pool, {
-          owner: 'hero',
-          x: muzzle.x,
-          y: muzzle.y,
-          dirX: Math.max(1, targetX - muzzle.x),
-          dirY: targetY - muzzle.y,
-          speed: BULLET_SPEED,
-          kind: state.pendingOutcome?.kind || 'normal',
-        })
+        if (isSpecial) {
+          spawnBarrageBullet(0)
+          state.specialBarrageFired = 1
+          state.specialBarrageTimerMs = SPECIAL_BARRAGE_INTERVAL_MS
+        } else {
+          const muzzle = getMuzzleWorldPos()
+          const hb = getEnemyHurtbox()
+          const targetBox = state.pendingOutcome?.correct ? hb : getEnemyDeflectBox()
+          const targetY = targetBox ? targetBox.y + Math.floor(targetBox.height / 2) : muzzle.y
+          const targetX = targetBox ? targetBox.x + Math.floor(targetBox.width / 2) : muzzle.x + 150
+          spawnBullet(state.pool, {
+            owner: 'hero',
+            x: muzzle.x,
+            y: muzzle.y,
+            dirX: Math.max(1, targetX - muzzle.x),
+            dirY: targetY - muzzle.y,
+            speed: BULLET_SPEED,
+            kind: 'normal',
+          })
+        }
         state.phase = 'FLIGHT'
       }
       return state
     }
 
     if (state.phase === 'FLIGHT') {
+      const isSpecial = state.pendingOutcome?.kind === 'special'
+      if (isSpecial && state.specialBarrageFired < SPECIAL_BARRAGE_COUNT) {
+        state.specialBarrageTimerMs -= dt * 1000
+        if (state.specialBarrageTimerMs <= 0) {
+          spawnBarrageBullet(state.specialBarrageFired)
+          state.specialBarrageFired += 1
+          state.specialBarrageTimerMs += SPECIAL_BARRAGE_INTERVAL_MS
+        }
+      }
+
       stepBulletPool(state.pool, dt, state.cameraX)
       const active = getActiveBullets(state.pool).filter((b) => b.owner === 'hero')
       const hb = getEnemyHurtbox()
@@ -266,19 +365,44 @@ export function createEncounterDirector({
             const impactX = Math.round(b.x + b.width)
             const impactY = Math.round(b.y + b.height / 2)
             despawnBullet(b)
+
+            if (isSpecial) {
+              state.specialBarrageHits += 1
+              state.fxEvents.push({ type: 'hit_spark', worldX: impactX, y: impactY })
+              if (state.specialBarrageHits >= SPECIAL_BARRAGE_COUNT) {
+                for (const rem of getActiveBullets(state.pool)) {
+                  if (rem.owner === 'hero') despawnBullet(rem)
+                }
+                const fps = state.sidecars[state.enemy.spriteKey]?.fps || 10
+                applyHitToEnemy(state.enemy, SPECIAL_DAMAGE_MULTIPLIER, fps)
+                state.enemyAnim = 'hurt'
+                state.heroAnim = 'idle'
+                state.hitStopFrames = SPECIAL_HIT_STOP_FRAMES
+                state.shakePx = SPECIAL_SHAKE_PX
+                state.shakeFrames = state.reducedMotion ? 0 : SPECIAL_SHAKE_FRAMES
+                state.specialDimFadeOutMs = 0
+                state.bannerText = 'SPECIAL HIT!'
+                state.bannerTimerMs = SPECIAL_HIT_TEXT_MS
+                state.fxEvents.push({
+                  type: 'special_barrage_impact',
+                  worldX: impactX,
+                  y: impactY,
+                  enemyWorldX: state.enemy.worldX,
+                })
+                state.phase = 'IMPACT'
+                return state
+              }
+              continue
+            }
+
             const fps = state.sidecars[state.enemy.spriteKey]?.fps || 10
             applyHitToEnemy(state.enemy, b.damage, fps)
             state.enemyAnim = 'hurt'
             state.heroAnim = 'idle'
             state.hitStopFrames = HIT_STOP_FRAMES
-            const isSpecial = b.kind === 'special'
-            state.shakePx = isSpecial ? SPECIAL_HIT_SHAKE_PX : HIT_SHAKE_PX
-            state.shakeFrames = state.reducedMotion ? 0 : isSpecial ? SPECIAL_HIT_SHAKE_FRAMES : HIT_SHAKE_FRAMES
-            state.fxEvents.push({
-              type: isSpecial ? 'special_hit' : 'hit_spark',
-              worldX: impactX,
-              y: impactY,
-            })
+            state.shakePx = HIT_SHAKE_PX
+            state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
+            state.fxEvents.push({ type: 'hit_spark', worldX: impactX, y: impactY })
             state.phase = 'IMPACT'
             return state
           }

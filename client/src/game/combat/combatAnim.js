@@ -11,6 +11,11 @@ export function createCombatAnimPlayer(sprite, initialAnim = 'idle', options = {
   let returnToAnim = 'idle'
   let oneShotDone = false
 
+  const getAnimCount = () => {
+    const anim = sprite?.animations?.[base.animName]
+    return Number.isInteger(anim?.count) && anim.count > 0 ? anim.count : 1
+  }
+
   return {
     get animName() {
       return base.animName
@@ -20,6 +25,9 @@ export function createCombatAnimPlayer(sprite, initialAnim = 'idle', options = {
     },
     get localFrame() {
       return base.localFrame
+    },
+    get animCount() {
+      return getAnimCount()
     },
     get finished() {
       return mode === 'loop' ? base.finished : oneShotDone

@@ -13,6 +13,40 @@ export const MUZZLE_OFFSET_Y = -44
 // Local frame index in hero attack/ultimate animation that spawns the projectile
 export const HERO_ATTACK_FRAME = 1
 export const SPECIAL_FIRE_FRAME = 2
+export const SPECIAL_ULTIMATE_FPS_SCALE = 0.6
+
+// Special ability ("Semicolon Barrage") VFX & timing constants
+export const SPECIAL_NAME_W1 = 'SEMICOLON BARRAGE'
+export const SPECIAL_BANNER_MS = 800
+export const SPECIAL_CHARGE_MS = 400
+export const SPECIAL_AURA_PARTICLE_COUNT = 32
+export const SPECIAL_DIM_MAX_ALPHA = 0.25
+export const SPECIAL_DIM_FADE_IN_MS = 150
+export const SPECIAL_DIM_FADE_OUT_MS = 200
+export const SPECIAL_DIM_REDUCED_ALPHA = 0.15
+
+export const SPECIAL_BARRAGE_COUNT = 5
+export const SPECIAL_BARRAGE_INTERVAL_MS = 70
+export const SPECIAL_BARRAGE_SPREAD_Y = [-8, -4, 0, 4, 8]
+export const SPECIAL_PROJECTILE_SCALE = 2
+export const SPECIAL_IMPACT_SCALE = 2
+
+export const SPECIAL_TRAIL_MIN_PER_TICK = 2
+export const SPECIAL_TRAIL_MAX_PER_TICK = 3
+export const SPECIAL_EMBER_MIN_MS = 250
+export const SPECIAL_EMBER_MAX_MS = 400
+
+export const SPECIAL_BOLT_MAX_HZ = 4
+export const SPECIAL_BOLT_INTERVAL_MS = 250
+export const SPECIAL_BOLT_CROSSFADE_MS = 100
+export const SPECIAL_BOLT_COUNT = 3
+
+export const SPECIAL_SHARD_COUNT = 12
+export const SPECIAL_HIT_STOP_FRAMES = 5
+export const SPECIAL_SHAKE_PX = 3
+export const SPECIAL_SHAKE_FRAMES = 8
+export const SPECIAL_HIT_TEXT_MS = 900
+export const SPECIAL_FIZZLE_DOT_COUNT = 7
 
 // Projectile constants
 export const BULLET_SPEED = 420 // px/s
