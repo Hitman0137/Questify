@@ -42,3 +42,7 @@ Enemies and the World 1 boss do not have `run` frames in their sprite sheets. Mi
 - `fx/fx_hit_spark.png`: `32×32`, 4 frames
 - `fx/fx_smoke_puff.png`: `32×32`, 4 frames
 - `fx/fx_shockwave.png`: `64×32`, 4 frames
+
+## Page Transition (Hyperspace Warp)
+The warp is the one deliberate exception to the pixel-art style: it is a smooth, full-viewport anti-aliased `<canvas>` effect; all game scenes stay pixel art.
+- **Boss variant:** Total `1.7 s` (`2.5 s` loading cap, `0.2 s` short fade under `prefers-reduced-motion`, no white flash layer). Uses the same outward warp as the normal variant with a linear-RGB environment colour shift from space blue to toxic green and amber (`200–1200 ms`), a faint flat-top hexagonal honeycomb barrier (`700–1700 ms`), a dark centre hexagon (`800–1300 ms`) with a multi-pass warm-white/amber glowing rim, `6` deterministic growing cracks (`1000–1350 ms`), honeycomb shatter (`1250–1700 ms`), and a hexagonal `destination-out` opening (`1300–1700 ms`) revealing the destination page.
