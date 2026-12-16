@@ -20,6 +20,7 @@ import WorldMapDemo from './pages/WorldMapDemo'
 // TEMPORARY dev-only demo page
 const QuizDemo = import.meta.env.DEV ? lazy(() => import('./pages/QuizDemo')) : null
 const GameDemo = import.meta.env.DEV ? lazy(() => import('./pages/GameDemo')) : null
+const CombatDemo = import.meta.env.DEV ? lazy(() => import('./pages/CombatDemo')) : null
 
 function App() {
   return (
@@ -48,6 +49,16 @@ function App() {
                     element={
                       <Suspense fallback={null}>
                         <GameDemo />
+                      </Suspense>
+                    }
+                  />
+                )}
+                {import.meta.env.DEV && CombatDemo && (
+                  <Route
+                    path="/dev/combat-demo"
+                    element={
+                      <Suspense fallback={null}>
+                        <CombatDemo />
                       </Suspense>
                     }
                   />
