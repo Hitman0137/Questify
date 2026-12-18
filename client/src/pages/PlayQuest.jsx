@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LessonBlocks } from '../components/LessonText'
+import BattleScene, { BattleSceneErrorBoundary } from '../game/battle/BattleScene'
 import { runCode } from '../game/sandbox/sandboxRunner'
 import {
   checkMissionBlanks,
@@ -57,6 +58,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const [sandboxRunning, setSandboxRunning] = useState(false)
   const [sandboxResult, setSandboxResult] = useState(null)
   const [battleState, setBattleState] = useState(() => createInitialBattleState())
+  const [battleEvent, setBattleEvent] = useState(null)
+  const battleEventSeqRef = useRef(0)
 
   const [recapState, setRecapState] = useState({
     open: false,
@@ -95,6 +98,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
       setSandboxRunning(false)
       setSandboxResult(null)
       setBattleState(createInitialBattleState())
+      setBattleEvent(null)
       setRecapState({ open: false, loading: false, error: '', cards: [] })
 
       try {
@@ -253,6 +257,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
       const data = await startBattleSession(id)
       setBattleState((prev) => applyBattleStartResponse(prev, data))
       setSandboxResult(null)
+      battleEventSeqRef.current += 1
+      setBattleEvent({ id: battleEventSeqRef.current, type: 'reset' })
     } catch {
       setBattleState((prev) =>
         applyBattleAttackFailure(prev, 'Unable to restart battle session right now.')
@@ -275,6 +281,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
         if (typeof onAttackResult === 'function') {
           onAttackResult(payload)
         }
+        battleEventSeqRef.current += 1
+        setBattleEvent({ id: battleEventSeqRef.current, type: 'attack', ...payload })
         attackSummary = `Attack result: ${passedCount}/${total} tests passed`
         try {
           const attackData = await postBattleAttack(id, { passedCount, total })
@@ -741,6 +749,15 @@ export default function PlayQuest({ onAttackResult } = {}) {
               </div>
             </div>
           )}
+
+          <BattleSceneErrorBoundary>
+            <BattleScene
+              lives={battleState.lives}
+              maxLives={battleState.maxLives}
+              defeated={battleState.defeated}
+              battleEvent={battleEvent}
+            />
+          </BattleSceneErrorBoundary>
 
           {playData?.exercise?.prompt && (
             <p className="font-body text-sm sm:text-base text-text-primary break-words">

@@ -12,5 +12,5 @@ foreach ($w in "combat-demo","DEMO OUTCOME PROVIDER","Debug: fill meter","game-d
   "$w=" + [regex]::Matches($js,[regex]::Escape($w)).Count
 }
 "== LEFTOVERS =="
-Get-ChildItem client\src\game,client\src\pages\PlayQuest.jsx -Recurse -File | Where-Object { $_.Name -ne "sandboxWorker.js" } | Select-String -Pattern "console\.log|TODO|FIXME|eval\(|new Function|dangerouslySetInnerHTML"
+Get-ChildItem client\src\game,client\src\pages\PlayQuest.jsx -Recurse -File | Where-Object { $_.Name -ne "sandboxWorker.js" -and $_.Name -notlike "*.test.js" } | Select-String -Pattern "console\.log|TODO|FIXME|eval\(|new Function|dangerouslySetInnerHTML"
 git status -sb
