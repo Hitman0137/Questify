@@ -10,7 +10,11 @@ import Mission from '../models/Mission.js';
 import { createQuestFlowService } from '../services/questFlowService.js';
 import { createQuestFlowController } from '../controllers/questFlowController.js';
 import { createUserRateLimiter } from '../middleware/rateLimitMiddleware.js';
-import { validateBlanksCheckBody, validateGuideProgressBody } from '../utils/questFlowValidation.js';
+import {
+  validateBattleAttackBody,
+  validateBlanksCheckBody,
+  validateGuideProgressBody,
+} from '../utils/questFlowValidation.js';
 import { applyWorld1QuestData, WORLD1_EXERCISES } from '../data/world1QuestExercises.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -401,5 +405,149 @@ describe('Quest Flow Service, Controller & Rate Limiting', () => {
     assert.equal(nextCalls, 2);
     assert.equal(res3.statusCode, 429);
     assert.equal(res3.body.error.code, 'RATE_LIMITED');
+  });
+});
+
+describe('Day 23B Battle Session & Lives', () => {
+  function createBattleHarness({ missionDoc, initialProgress = null, unlocked = true, attackCooldownMs = 1000 } = {}) {
+    let storedProgress = initialProgress ? structuredClone(initialProgress) : null;
+    let fakeNow = 10_000;
+    const MissionModel = {
+      findOne() {
+        return {
+          select() {
+            return {
+              async lean() {
+                return missionDoc ? structuredClone(missionDoc) : null;
+              },
+            };
+          },
+        };
+      },
+    };
+    const UserProgressModel = {
+      findOne() {
+        return {
+          select() {
+            return {
+              async lean() {
+                return storedProgress ? structuredClone(storedProgress) : null;
+              },
+            };
+          },
+        };
+      },
+      async findOneAndUpdate(_filter, update) {
+        storedProgress = {
+          ...(storedProgress || {}),
+          ...update.$set,
+        };
+        return storedProgress;
+      },
+    };
+    const service = createQuestFlowService({
+      MissionModel,
+      UserProgressModel,
+      loadUnlockState: async () => ({ unlockState: { isMissionUnlocked: () => unlocked } }),
+      attackCooldownMs,
+      nowFn: () => fakeNow,
+    });
+    const controller = createQuestFlowController(service);
+    return {
+      controller,
+      getStoredProgress: () => storedProgress,
+      advanceTime: (ms) => { fakeNow += ms; },
+    };
+  }
+
+  it('validateBattleAttackBody rejects bad numbers, out-of-range values, and unknown fields', () => {
+    assert.equal(validateBattleAttackBody({ passedCount: 1, total: 3, extra: true }).valid, false);
+    assert.equal(validateBattleAttackBody({ passedCount: 1.5, total: 3 }).valid, false);
+    assert.equal(validateBattleAttackBody({ passedCount: -1, total: 3 }).valid, false);
+    assert.equal(validateBattleAttackBody({ passedCount: 4, total: 3 }).valid, false);
+    assert.equal(validateBattleAttackBody({ passedCount: 1, total: 21 }).valid, false);
+    assert.equal(validateBattleAttackBody({ passedCount: 3, total: 3 }).valid, true);
+  });
+
+  it('battle/start creates and resumes session, and resets lives after defeat while keeping attempts', async () => {
+    const missionDoc = makeMissionDoc();
+    const id = String(missionDoc._id);
+    const { controller, advanceTime } = createBattleHarness({ missionDoc });
+
+    const r1 = makeMockRes();
+    await controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, r1, (e) => { throw e; });
+    assert.equal(r1.statusCode, 200);
+    assert.deepEqual(r1.body.data, { lives: 3, attempts: 0, status: 'active' });
+
+    // Wrong attack drops 1 life
+    const a1 = makeMockRes();
+    await controller.postBattleAttack({ user: { id: 'u1' }, params: { id }, body: { passedCount: 1, total: 3 } }, a1, (e) => { throw e; });
+    assert.equal(a1.body.data.lives, 2);
+    assert.equal(a1.body.data.attempts, 1);
+
+    // Resuming returns existing active session
+    const r2 = makeMockRes();
+    await controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, r2, (e) => { throw e; });
+    assert.deepEqual(r2.body.data, { lives: 2, attempts: 1, status: 'active' });
+
+    // Two more wrong attacks trigger defeat at 0 lives
+    advanceTime(1100);
+    await controller.postBattleAttack({ user: { id: 'u1' }, params: { id }, body: { passedCount: 0, total: 3 } }, makeMockRes(), (e) => { throw e; });
+    advanceTime(1100);
+    const a3 = makeMockRes();
+    await controller.postBattleAttack({ user: { id: 'u1' }, params: { id }, body: { passedCount: 2, total: 3 } }, a3, (e) => { throw e; });
+    assert.deepEqual(a3.body.data, {
+      lives: 0,
+      attempts: 3,
+      status: 'defeated',
+      defeated: true,
+      recapAvailable: true,
+    });
+
+    // Starting after defeat resets lives to 3, preserves attempts
+    const r3 = makeMockRes();
+    await controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, r3, (e) => { throw e; });
+    assert.deepEqual(r3.body.data, { lives: 3, attempts: 3, status: 'active' });
+  });
+
+  it('cleared attack sets cleared status with no XP or mission completion', async () => {
+    const missionDoc = makeMissionDoc();
+    const id = String(missionDoc._id);
+    const { controller, getStoredProgress } = createBattleHarness({ missionDoc });
+
+    await controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, makeMockRes(), (e) => { throw e; });
+    const res = makeMockRes();
+    await controller.postBattleAttack({ user: { id: 'u1' }, params: { id }, body: { passedCount: 3, total: 3 } }, res, (e) => { throw e; });
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.status, 'cleared');
+    assert.equal(res.body.data.lives, 3);
+    assert.equal(res.body.data.defeated, false);
+    assert.equal(getStoredProgress().xpEarned, undefined);
+    assert.equal(getStoredProgress().status, undefined);
+  });
+
+  it('enforces per-user attack cooldown and rate limit, and returns 404 for locked/missing', async () => {
+    const missionDoc = makeMissionDoc();
+    const id = String(missionDoc._id);
+    const { controller } = createBattleHarness({ missionDoc, attackCooldownMs: 1000 });
+
+    const r1 = makeMockRes();
+    await controller.postBattleAttack({ user: { id: 'u1' }, params: { id }, body: { passedCount: 3, total: 3 } }, r1, (e) => { throw e; });
+    assert.equal(r1.statusCode, 200);
+
+    const r2 = makeMockRes();
+    await controller.postBattleAttack({ user: { id: 'u1' }, params: { id }, body: { passedCount: 3, total: 3 } }, r2, (e) => { throw e; });
+    assert.equal(r2.statusCode, 429);
+    assert.equal(r2.body.error.code, 'ATTACK_COOLDOWN');
+
+    const missing = createBattleHarness({ missionDoc: null });
+    const locked = createBattleHarness({ missionDoc, unlocked: false });
+    const mRes = makeMockRes();
+    const lRes = makeMockRes();
+    await missing.controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, mRes, (e) => { throw e; });
+    await locked.controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, lRes, (e) => { throw e; });
+    assert.equal(mRes.statusCode, 404);
+    assert.deepEqual(mRes.body, lRes.body);
   });
 });

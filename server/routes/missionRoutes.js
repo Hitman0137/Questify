@@ -11,5 +11,7 @@ router.get('/:id/play', questFlowLimiter, defaultQuestFlowController.getPlay);
 router.post('/:id/guide', questFlowLimiter, defaultQuestFlowController.postGuide);
 router.post('/:id/blanks/check', questFlowLimiter, defaultQuestFlowController.postBlanksCheck);
 router.get('/:id/guide/recap', questFlowLimiter, defaultQuestFlowController.getGuideRecap);
+router.post('/:id/battle/start', questFlowLimiter, defaultQuestFlowController.postBattleStart);
+router.post('/:id/battle/attack', questFlowLimiter, defaultQuestFlowController.postBattleAttack);
 
 export default router;

@@ -38,7 +38,10 @@ export function createQuestFlowService({
   UserProgressModel = UserProgress,
   loadUnlockState = loadUserUnlockState,
   aiBridgeService = defaultAiBridgeService,
+  attackCooldownMs = 1000,
+  nowFn = () => Date.now(),
 } = {}) {
+  const lastAttackAt = new Map();
   async function resolveAccessibleMission(userId, missionId) {
     if (!mongoose.isValidObjectId(missionId)) {
       return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'Invalid mission id' } };
@@ -232,12 +235,145 @@ export function createQuestFlowService({
     };
   }
 
+  async function startBattleSession({ userId, missionId }) {
+    const resolved = await resolveAccessibleMission(userId, missionId);
+    if (resolved.error) return resolved;
+    const { mission } = resolved;
+
+    const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
+      .select('battleSession')
+      .lean();
+    const prev = existing?.battleSession;
+    const now = new Date(nowFn());
+
+    let nextSession;
+    if (!prev || !prev.startedAt) {
+      nextSession = {
+        lives: 3,
+        attempts: 0,
+        status: 'active',
+        startedAt: now,
+        updatedAt: now,
+      };
+    } else if (prev.status === 'defeated') {
+      nextSession = {
+        lives: 3,
+        attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
+        status: 'active',
+        startedAt: now,
+        updatedAt: now,
+      };
+    } else {
+      nextSession = {
+        lives: Number.isInteger(prev.lives) ? prev.lives : 3,
+        attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
+        status: prev.status || 'active',
+        startedAt: prev.startedAt,
+        updatedAt: now,
+      };
+    }
+
+    await UserProgressModel.findOneAndUpdate(
+      { user: userId, mission: mission._id },
+      {
+        $set: { battleSession: nextSession },
+        $setOnInsert: {
+          user: userId,
+          mission: mission._id,
+          status: 'in_progress',
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    return {
+      data: {
+        lives: nextSession.lives,
+        attempts: nextSession.attempts,
+        status: nextSession.status,
+      },
+    };
+  }
+
+  async function recordBattleAttack({ userId, missionId, passedCount, total }) {
+    const resolved = await resolveAccessibleMission(userId, missionId);
+    if (resolved.error) return resolved;
+    const { mission } = resolved;
+
+    const nowMs = nowFn();
+    const userKey = String(userId);
+    const prevAttackMs = lastAttackAt.get(userKey) || 0;
+    if (attackCooldownMs > 0 && nowMs - prevAttackMs < attackCooldownMs) {
+      return {
+        error: {
+          status: 429,
+          code: 'ATTACK_COOLDOWN',
+          message: 'Please wait a moment before attacking again',
+        },
+      };
+    }
+    lastAttackAt.set(userKey, nowMs);
+
+    const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
+      .select('battleSession')
+      .lean();
+    const prev = existing?.battleSession;
+    const now = new Date(nowMs);
+
+    let lives = Number.isInteger(prev?.lives) ? prev.lives : 3;
+    let attempts = Number.isInteger(prev?.attempts) ? prev.attempts : 0;
+    let status = prev?.status || 'active';
+    const startedAt = prev?.startedAt || now;
+
+    attempts += 1;
+    if (passedCount < total) {
+      lives = Math.max(0, lives - 1);
+      status = lives === 0 ? 'defeated' : 'active';
+    } else if (lives > 0) {
+      status = 'cleared';
+    }
+
+    const nextSession = {
+      lives,
+      attempts,
+      status,
+      startedAt,
+      updatedAt: now,
+    };
+
+    await UserProgressModel.findOneAndUpdate(
+      { user: userId, mission: mission._id },
+      {
+        $set: { battleSession: nextSession },
+        $setOnInsert: {
+          user: userId,
+          mission: mission._id,
+          status: 'in_progress',
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    const defeated = status === 'defeated';
+    return {
+      data: {
+        lives,
+        attempts,
+        status,
+        defeated,
+        recapAvailable: defeated,
+      },
+    };
+  }
+
   return {
     resolveAccessibleMission,
     getPlayMission,
     saveGuideProgress,
     checkBlanks,
     getGuideRecap,
+    startBattleSession,
+    recordBattleAttack,
   };
 }
 

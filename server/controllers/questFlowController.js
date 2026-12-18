@@ -1,5 +1,9 @@
 import { defaultQuestFlowService } from '../services/questFlowService.js';
-import { validateBlanksCheckBody, validateGuideProgressBody } from '../utils/questFlowValidation.js';
+import {
+  validateBattleAttackBody,
+  validateBlanksCheckBody,
+  validateGuideProgressBody,
+} from '../utils/questFlowValidation.js';
 
 function sendError(res, status, code, message) {
   return res.status(status).json({
@@ -76,6 +80,36 @@ export function createQuestFlowController(service = defaultQuestFlowService) {
         const result = await service.getGuideRecap({
           userId: req.user.id,
           missionId: req.params.id,
+        });
+        if (result.error) return sendError(res, result.error.status, result.error.code, result.error.message);
+        return res.status(200).json({ success: true, data: result.data });
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    async postBattleStart(req, res, next) {
+      try {
+        const result = await service.startBattleSession({
+          userId: req.user.id,
+          missionId: req.params.id,
+        });
+        if (result.error) return sendError(res, result.error.status, result.error.code, result.error.message);
+        return res.status(200).json({ success: true, data: result.data });
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    async postBattleAttack(req, res, next) {
+      try {
+        const parsed = validateBattleAttackBody(req.body);
+        if (!parsed.valid) return sendError(res, 400, 'VALIDATION_ERROR', parsed.message);
+
+        const result = await service.recordBattleAttack({
+          userId: req.user.id,
+          missionId: req.params.id,
+          ...parsed.value,
         });
         if (result.error) return sendError(res, result.error.status, result.error.code, result.error.message);
         return res.status(200).json({ success: true, data: result.data });

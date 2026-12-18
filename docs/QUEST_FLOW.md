@@ -25,3 +25,5 @@ All routes sit behind `authenticate` (DB-backed JWT) and `createUserRateLimiter`
 - On a lost life or defeat, the Day 23 battle session calls `GET /api/missions/:id/guide/recap` to surface up to 3 targeted guide cards (never blocked by an AI outage).
 
 **Untrusted Client Results (Day 23A):** Sandbox execution happens entirely in the learner's own browser, so any pass/fail result can be forged and nothing in the sandbox sends results to the server; XP and progress stay capped and rate-limited on the server later (Day 25).
+
+**Server-Side Lives & Battle Session (Day 23B):** `UserProgress.battleSession` tracks `lives` (default `3`), `attempts`, and `status` (`active | defeated | cleared`) on the server behind `authenticate`, per-user rate limiting, and a 1-second attack cooldown; because browser sandbox results are untrusted, `battle/attack` updates lives and flags only, while XP and mission completion arrive on Day 25 with server-side caps.

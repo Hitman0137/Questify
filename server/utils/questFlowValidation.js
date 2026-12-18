@@ -60,3 +60,24 @@ export function validateBlanksCheckBody(body, blankGroups) {
     },
   };
 }
+
+export function validateBattleAttackBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { valid: false, message: 'Request body must be an object' };
+  }
+  const allowed = new Set(['passedCount', 'total']);
+  if (hasUnknownKeys(body, allowed)) {
+    return { valid: false, message: 'Unexpected fields in request body' };
+  }
+  const { passedCount, total } = body;
+  if (!Number.isInteger(passedCount) || !Number.isInteger(total)) {
+    return { valid: false, message: 'passedCount and total must be integers' };
+  }
+  if (total < 0 || total > 20 || passedCount < 0 || passedCount > total) {
+    return { valid: false, message: 'Invalid passedCount or total range' };
+  }
+  return {
+    valid: true,
+    value: { passedCount, total },
+  };
+}

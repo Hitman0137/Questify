@@ -24,3 +24,16 @@ export async function getGuideRecap(id) {
   const response = await api.get(`/missions/${encodeURIComponent(id)}/guide/recap`)
   return response.data.data
 }
+
+export async function startBattleSession(id) {
+  const response = await api.post(`/missions/${encodeURIComponent(id)}/battle/start`)
+  return response.data.data
+}
+
+export async function postBattleAttack(id, { passedCount, total }) {
+  const response = await api.post(`/missions/${encodeURIComponent(id)}/battle/attack`, {
+    passedCount,
+    total,
+  })
+  return response.data.data
+}

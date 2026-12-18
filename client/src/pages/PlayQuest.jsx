@@ -6,9 +6,18 @@ import {
   checkMissionBlanks,
   getGuideRecap,
   getPlayMission,
+  postBattleAttack,
   postGuideProgress,
+  startBattleSession,
 } from '../services/missionService'
 import { parseAuthError } from '../utils/authError'
+import {
+  applyBattleAttackFailure,
+  applyBattleAttackResponse,
+  applyBattleStartResponse,
+  createInitialBattleState,
+  shouldSyncBattleMode,
+} from '../utils/battleSessionUtils'
 import { classifyMissionError } from '../utils/missionUtils'
 import {
   createGuideProgressPoster,
@@ -47,6 +56,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const textareaRef = useRef(null)
   const [sandboxRunning, setSandboxRunning] = useState(false)
   const [sandboxResult, setSandboxResult] = useState(null)
+  const [battleState, setBattleState] = useState(() => createInitialBattleState())
 
   const [recapState, setRecapState] = useState({
     open: false,
@@ -84,6 +94,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
       setBlanksError('')
       setSandboxRunning(false)
       setSandboxResult(null)
+      setBattleState(createInitialBattleState())
       setRecapState({ open: false, loading: false, error: '', cards: [] })
 
       try {
@@ -216,6 +227,39 @@ export default function PlayQuest({ onAttackResult } = {}) {
     })
   }
 
+  useEffect(() => {
+    if (status !== 'ready' || step !== 'code') return
+    let cancelled = false
+
+    async function syncStart() {
+      try {
+        const data = await startBattleSession(id)
+        if (!cancelled) {
+          setBattleState((prev) => applyBattleStartResponse(prev, data))
+        }
+      } catch {
+        // Battle start failure never blocks step 3
+      }
+    }
+
+    syncStart()
+    return () => {
+      cancelled = true
+    }
+  }, [id, status, step])
+
+  const handleTryAgain = async () => {
+    try {
+      const data = await startBattleSession(id)
+      setBattleState((prev) => applyBattleStartResponse(prev, data))
+      setSandboxResult(null)
+    } catch {
+      setBattleState((prev) =>
+        applyBattleAttackFailure(prev, 'Unable to restart battle session right now.')
+      )
+    }
+  }
+
   const handleExecuteSandbox = async (mode) => {
     setSandboxRunning(true)
     try {
@@ -226,12 +270,18 @@ export default function PlayQuest({ onAttackResult } = {}) {
       const allPassed = !outcome?.timedOut && !outcome?.error && total > 0 && passedCount === total
 
       let attackSummary = null
-      if (mode === 'attack') {
+      if (shouldSyncBattleMode(mode)) {
         const payload = { allPassed, passedCount, total }
         if (typeof onAttackResult === 'function') {
           onAttackResult(payload)
         }
         attackSummary = `Attack result: ${passedCount}/${total} tests passed`
+        try {
+          const attackData = await postBattleAttack(id, { passedCount, total })
+          setBattleState((prev) => applyBattleAttackResponse(prev, attackData))
+        } catch {
+          setBattleState((prev) => applyBattleAttackFailure(prev))
+        }
       }
 
       setSandboxResult({
@@ -624,16 +674,73 @@ export default function PlayQuest({ onAttackResult } = {}) {
             <h2 id="code-step-heading" className="font-headline text-2xl text-neon-cyan">
               Code Challenge
             </h2>
-            {blanks.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setStep('blanks')}
-                className="font-label text-xs uppercase tracking-wider text-text-muted hover:text-neon-cyan"
+            <div className="flex flex-wrap items-center gap-4">
+              <div
+                aria-label={`Lives: ${battleState.lives} of ${battleState.maxLives}`}
+                className="flex items-center gap-1.5 font-label text-xs"
               >
-                Back to Blanks
-              </button>
-            )}
+                {Array.from({ length: battleState.maxLives }, (_, idx) => {
+                  const filled = idx < battleState.lives
+                  return (
+                    <span
+                      key={idx}
+                      aria-hidden="true"
+                      className={filled ? 'text-neon-crimson' : 'text-text-muted opacity-40'}
+                    >
+                      {filled ? '♥' : '♡'}
+                    </span>
+                  )
+                })}
+                <span className="text-text-secondary tabular-nums">
+                  {battleState.lives}/{battleState.maxLives}
+                </span>
+              </div>
+              {blanks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStep('blanks')}
+                  className="font-label text-xs uppercase tracking-wider text-text-muted hover:text-neon-cyan"
+                >
+                  Back to Blanks
+                </button>
+              )}
+            </div>
           </div>
+
+          {battleState.serverNote && (
+            <p role="status" className="font-body text-xs text-neon-gold">
+              {battleState.serverNote}
+            </p>
+          )}
+
+          {battleState.defeated && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-md bg-surface-low border border-neon-crimson/70 p-4 space-y-3"
+            >
+              <h3 className="font-headline text-xl text-neon-crimson">Defeated</h3>
+              <p className="font-body text-sm text-text-secondary">
+                You ran out of hearts. Review the guide cards or start a fresh attempt.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleSimulateDefeat}
+                  className="font-label text-xs uppercase tracking-wider px-4 py-2 rounded-md border border-neon-gold text-neon-gold hover:bg-neon-gold/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                >
+                  Review these cards
+                </button>
+                <button
+                  type="button"
+                  onClick={handleTryAgain}
+                  className="arcade-btn bg-primary text-on-primary text-xs uppercase px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                >
+                  Try again
+                </button>
+              </div>
+            </div>
+          )}
 
           {playData?.exercise?.prompt && (
             <p className="font-body text-sm sm:text-base text-text-primary break-words">

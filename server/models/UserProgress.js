@@ -47,6 +47,33 @@ const UserProgressSchema = new mongoose.Schema({
       default: false,
     },
   },
+  battleSession: {
+    lives: {
+      type: Number,
+      min: 0,
+      max: 3,
+      default: 3,
+    },
+    attempts: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+    status: {
+      type: String,
+      enum: {
+        values: ['active', 'defeated', 'cleared'],
+        message: '{VALUE} is not a valid battle session status',
+      },
+      default: 'active',
+    },
+    startedAt: {
+      type: Date,
+    },
+    updatedAt: {
+      type: Date,
+    },
+  },
 }, {
   timestamps: true,
 });
