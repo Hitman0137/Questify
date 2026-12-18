@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LessonBlocks } from '../components/LessonText'
 import BattleScene, { BattleSceneErrorBoundary } from '../game/battle/BattleScene'
@@ -416,7 +416,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const activeCard = guideCards[guideState.activeIndex] || null
 
   return (
-    <article className="space-y-gutter-lg overflow-x-hidden min-w-0">
+    <article className="w-full max-w-[min(1280px,90vw)] mx-auto space-y-gutter-lg overflow-x-hidden min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/missions/${encodeURIComponent(id)}`}
@@ -677,7 +677,19 @@ export default function PlayQuest({ onAttackResult } = {}) {
       )}
 
       {step === 'code' && (
-        <section aria-labelledby="code-step-heading" className="arcade-card p-gutter-lg space-y-5 min-w-0">
+        <div className="space-y-gutter-lg min-w-0">
+          <div className="mt-4 w-full">
+            <BattleSceneErrorBoundary>
+              <BattleScene
+                lives={battleState.lives}
+                maxLives={battleState.maxLives}
+                defeated={battleState.defeated}
+                battleEvent={battleEvent}
+              />
+            </BattleSceneErrorBoundary>
+          </div>
+
+          <section aria-labelledby="code-step-heading" className="arcade-card p-gutter-lg space-y-5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="code-step-heading" className="font-headline text-2xl text-neon-cyan">
               Code Challenge
@@ -695,7 +707,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
                       aria-hidden="true"
                       className={filled ? 'text-neon-crimson' : 'text-text-muted opacity-40'}
                     >
-                      {filled ? '♥' : '♡'}
+                      {filled ? 'â™¥' : 'â™¡'}
                     </span>
                   )
                 })}
@@ -749,15 +761,6 @@ export default function PlayQuest({ onAttackResult } = {}) {
               </div>
             </div>
           )}
-
-          <BattleSceneErrorBoundary>
-            <BattleScene
-              lives={battleState.lives}
-              maxLives={battleState.maxLives}
-              defeated={battleState.defeated}
-              battleEvent={battleEvent}
-            />
-          </BattleSceneErrorBoundary>
 
           {playData?.exercise?.prompt && (
             <p className="font-body text-sm sm:text-base text-text-primary break-words">
@@ -878,6 +881,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
             </div>
           )}
         </section>
+        </div>
       )}
     </article>
   )

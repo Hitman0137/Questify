@@ -191,6 +191,10 @@ export default function BattleScene({
   defeated = false,
   battleEvent = null,
 }) {
+  const wrapperRef = useRef(null)
+  const [containerWidth, setContainerWidth] = useState(0)
+  const [expanded, setExpanded] = useState(true)
+
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     readReducedMotionPreference,
@@ -335,13 +339,60 @@ export default function BattleScene({
     drawHealthBars(ctx, state)
   }, [])
 
+  useEffect(() => {
+    const el = wrapperRef.current
+    if (!el) return undefined
+
+    const measure = () => {
+      const rect = el.getBoundingClientRect()
+      if (Number.isFinite(rect.width) && rect.width > 0) {
+        setContainerWidth(Math.floor(rect.width))
+      }
+    }
+    measure()
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure)
+      ro.observe(el)
+      return () => ro.disconnect()
+    }
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
   const ariaLabel = `Battle scene: Hero ${hud.heroHp} of ${hud.heroMaxHp} HP, Enemy ${hud.enemyHp} of ${hud.enemyMaxHp} HP${
     hud.defeated ? ', Hero defeated' : ''
   }`
 
+  const isMobileFit = containerWidth > 0 && containerWidth < STAGE_WIDTH
+  const maxScale = expanded
+    ? Math.min(4, Math.max(1, Math.floor((containerWidth || STAGE_WIDTH) / STAGE_WIDTH)))
+    : 1
+  const wrapperHeightStyle =
+    !isMobileFit && expanded ? { height: `${STAGE_HEIGHT * maxScale}px` } : undefined
+
   return (
-    <div className="w-full aspect-video max-h-[270px] rounded-md border border-outline-variant/70 bg-black overflow-hidden">
-      <GameCanvas onUpdate={handleUpdate} onRender={handleRender} ariaLabel={ariaLabel} />
+    <div
+      ref={wrapperRef}
+      style={wrapperHeightStyle}
+      className={`relative w-full rounded-md border border-outline-variant/70 bg-[#070b14] overflow-hidden ${
+        isMobileFit ? 'aspect-video' : expanded ? '' : 'aspect-video max-h-[270px]'
+      }`}
+    >
+      <GameCanvas
+        onUpdate={handleUpdate}
+        onRender={handleRender}
+        ariaLabel={ariaLabel}
+        className={`!bg-[#070b14] ${isMobileFit ? '[&_canvas]:!w-full [&_canvas]:!h-auto' : ''}`}
+      />
+      <button
+        type="button"
+        aria-pressed={expanded}
+        onClick={() => setExpanded((prev) => !prev)}
+        className="absolute bottom-2 right-2 z-10 px-2.5 py-1 rounded border border-neon-cyan/60 bg-[#070b14]/90 font-label text-[10px] uppercase tracking-wider text-neon-cyan hover:bg-neon-cyan/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+      >
+        {expanded ? 'Shrink' : 'Expand'}
+      </button>
     </div>
   )
 }
