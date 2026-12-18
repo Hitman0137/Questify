@@ -180,12 +180,20 @@ export default function MissionDetailView({ mission: rawMission }) {
           </p>
         </div>
 
-        <Link
-          to={`/missions/${encodeURIComponent(mission._id)}/quiz`}
-          className="inline-flex items-center justify-center min-h-[44px] arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base"
-        >
-          Start quiz
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to={`/missions/${encodeURIComponent(mission._id)}/play`}
+            className="inline-flex items-center justify-center min-h-[44px] font-label text-xs uppercase tracking-wider px-4 py-3 rounded-md border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base"
+          >
+            Play (new flow)
+          </Link>
+          <Link
+            to={`/missions/${encodeURIComponent(mission._id)}/quiz`}
+            className="inline-flex items-center justify-center min-h-[44px] arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base"
+          >
+            Start quiz
+          </Link>
+        </div>
       </section>
     </article>
   )
