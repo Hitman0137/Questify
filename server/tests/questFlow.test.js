@@ -550,4 +550,76 @@ describe('Day 23B Battle Session & Lives', () => {
     assert.equal(mRes.statusCode, 404);
     assert.deepEqual(mRes.body, lRes.body);
   });
+
+  it('attack after defeated or cleared changes nothing and returns alreadyFinal: true', async () => {
+    const missionDoc = makeMissionDoc();
+    const id = String(missionDoc._id);
+
+    // 1. Attack after defeated
+    const defeatedHarness = createBattleHarness({
+      missionDoc,
+      initialProgress: {
+        battleSession: { lives: 0, attempts: 3, status: 'defeated', startedAt: new Date('2026-01-01T00:00:00Z') },
+      },
+    });
+    const dRes = makeMockRes();
+    await defeatedHarness.controller.postBattleAttack(
+      { user: { id: 'u1' }, params: { id }, body: { passedCount: 3, total: 3 } },
+      dRes,
+      (e) => { throw e; }
+    );
+    assert.equal(dRes.statusCode, 200);
+    assert.deepEqual(dRes.body.data, {
+      lives: 0,
+      attempts: 3,
+      status: 'defeated',
+      defeated: true,
+      recapAvailable: true,
+      alreadyFinal: true,
+    });
+    assert.deepEqual(defeatedHarness.getStoredProgress().battleSession, {
+      lives: 0,
+      attempts: 3,
+      status: 'defeated',
+      startedAt: new Date('2026-01-01T00:00:00Z'),
+    });
+
+    // battle/start after defeated still resets lives to 3
+    const startAfterDefeat = makeMockRes();
+    await defeatedHarness.controller.postBattleStart(
+      { user: { id: 'u1' }, params: { id } },
+      startAfterDefeat,
+      (e) => { throw e; }
+    );
+    assert.deepEqual(startAfterDefeat.body.data, { lives: 3, attempts: 3, status: 'active' });
+
+    // 2. Attack after cleared
+    const clearedHarness = createBattleHarness({
+      missionDoc,
+      initialProgress: {
+        battleSession: { lives: 2, attempts: 2, status: 'cleared', startedAt: new Date('2026-01-01T00:00:00Z') },
+      },
+    });
+    const cRes = makeMockRes();
+    await clearedHarness.controller.postBattleAttack(
+      { user: { id: 'u1' }, params: { id }, body: { passedCount: 0, total: 3 } },
+      cRes,
+      (e) => { throw e; }
+    );
+    assert.equal(cRes.statusCode, 200);
+    assert.deepEqual(cRes.body.data, {
+      lives: 2,
+      attempts: 2,
+      status: 'cleared',
+      defeated: false,
+      recapAvailable: false,
+      alreadyFinal: true,
+    });
+    assert.deepEqual(clearedHarness.getStoredProgress().battleSession, {
+      lives: 2,
+      attempts: 2,
+      status: 'cleared',
+      startedAt: new Date('2026-01-01T00:00:00Z'),
+    });
+  });
 });

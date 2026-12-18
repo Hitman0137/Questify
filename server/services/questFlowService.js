@@ -323,6 +323,21 @@ export function createQuestFlowService({
     let lives = Number.isInteger(prev?.lives) ? prev.lives : 3;
     let attempts = Number.isInteger(prev?.attempts) ? prev.attempts : 0;
     let status = prev?.status || 'active';
+
+    if (status === 'defeated' || status === 'cleared') {
+      const defeated = status === 'defeated';
+      return {
+        data: {
+          lives,
+          attempts,
+          status,
+          defeated,
+          recapAvailable: defeated,
+          alreadyFinal: true,
+        },
+      };
+    }
+
     const startedAt = prev?.startedAt || now;
 
     attempts += 1;
