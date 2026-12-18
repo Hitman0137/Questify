@@ -23,3 +23,5 @@ All routes sit behind `authenticate` (DB-backed JWT) and `createUserRateLimiter`
 ## 3. Trust Note & Day 23 Hook
 - Day 23 executes and judges learner code in a browser Web Worker sandbox; because client-reported pass/fail payloads can be forged, XP rewards are capped, diminishing on replay, and rate-limited server-side in Days 23–25.
 - On a lost life or defeat, the Day 23 battle session calls `GET /api/missions/:id/guide/recap` to surface up to 3 targeted guide cards (never blocked by an AI outage).
+
+**Untrusted Client Results (Day 23A):** Sandbox execution happens entirely in the learner's own browser, so any pass/fail result can be forged and nothing in the sandbox sends results to the server; XP and progress stay capped and rate-limited on the server later (Day 25).

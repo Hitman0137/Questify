@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LessonBlocks } from '../components/LessonText'
+import { runCode } from '../game/sandbox/sandboxRunner'
 import {
   checkMissionBlanks,
   getGuideRecap,
@@ -25,7 +26,7 @@ const STEPS = [
   { id: 'code', label: '3. Code' },
 ]
 
-export default function PlayQuest() {
+export default function PlayQuest({ onAttackResult } = {}) {
   const { id } = useParams()
   const [status, setStatus] = useState('loading')
   const [errorKind, setErrorKind] = useState(null)
@@ -44,6 +45,8 @@ export default function PlayQuest() {
 
   const [codeValue, setCodeValue] = useState('')
   const textareaRef = useRef(null)
+  const [sandboxRunning, setSandboxRunning] = useState(false)
+  const [sandboxResult, setSandboxResult] = useState(null)
 
   const [recapState, setRecapState] = useState({
     open: false,
@@ -79,6 +82,8 @@ export default function PlayQuest() {
       setBlankResults(null)
       setAllBlanksCorrect(false)
       setBlanksError('')
+      setSandboxRunning(false)
+      setSandboxResult(null)
       setRecapState({ open: false, loading: false, error: '', cards: [] })
 
       try {
@@ -209,6 +214,46 @@ export default function PlayQuest() {
         textareaRef.current.selectionEnd = updated.selectionEnd
       }
     })
+  }
+
+  const handleExecuteSandbox = async (mode) => {
+    setSandboxRunning(true)
+    try {
+      const outcome = await runCode(codeValue, tests)
+      const results = Array.isArray(outcome?.results) ? outcome.results : []
+      const total = tests.length
+      const passedCount = results.filter((r) => r?.pass).length
+      const allPassed = !outcome?.timedOut && !outcome?.error && total > 0 && passedCount === total
+
+      let attackSummary = null
+      if (mode === 'attack') {
+        const payload = { allPassed, passedCount, total }
+        if (typeof onAttackResult === 'function') {
+          onAttackResult(payload)
+        }
+        attackSummary = `Attack result: ${passedCount}/${total} tests passed`
+      }
+
+      setSandboxResult({
+        mode,
+        timedOut: Boolean(outcome?.timedOut),
+        results,
+        output: Array.isArray(outcome?.output) ? outcome.output : [],
+        error: outcome?.error || null,
+        attackSummary,
+      })
+    } catch {
+      setSandboxResult({
+        mode,
+        timedOut: false,
+        results: [],
+        output: [],
+        error: 'Sandbox worker error',
+        attackSummary: null,
+      })
+    } finally {
+      setSandboxRunning(false)
+    }
   }
 
   const handleSimulateDefeat = async () => {
@@ -621,14 +666,26 @@ export default function PlayQuest() {
                 Public Tests (Read-Only)
               </h3>
               <ul className="space-y-1.5">
-                {tests.map((tc, idx) => (
-                  <li
-                    key={idx}
-                    className="rounded bg-surface-low border border-outline-variant/50 px-3 py-2 font-code text-xs text-text-secondary break-words"
-                  >
-                    {formatTestCaseSummary(tc)}
-                  </li>
-                ))}
+                {tests.map((tc, idx) => {
+                  const tcResult = sandboxResult?.results?.[idx]
+                  return (
+                    <li
+                      key={idx}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded bg-surface-low border border-outline-variant/50 px-3 py-2 font-code text-xs text-text-secondary break-words"
+                    >
+                      <span>{formatTestCaseSummary(tc)}</span>
+                      {tcResult && (
+                        <span
+                          className={`font-label text-[11px] uppercase ${
+                            tcResult.pass ? 'text-neon-emerald' : 'text-neon-crimson'
+                          }`}
+                        >
+                          {tcResult.pass ? 'PASS' : 'FAIL'}
+                        </span>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           )}
@@ -636,24 +693,66 @@ export default function PlayQuest() {
           <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-outline-variant/40">
             <button
               type="button"
-              disabled
-              aria-describedby="sandbox-day23-note"
-              className="font-label text-xs uppercase tracking-wider px-4 py-2.5 rounded-md border border-outline-variant text-text-muted opacity-50 cursor-not-allowed"
+              disabled={sandboxRunning}
+              onClick={() => handleExecuteSandbox('run')}
+              className="font-label text-xs uppercase tracking-wider px-4 py-2.5 rounded-md border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
             >
-              Run
+              {sandboxRunning ? 'Running...' : 'Run'}
             </button>
             <button
               type="button"
-              disabled
-              aria-describedby="sandbox-day23-note"
-              className="font-label text-xs uppercase tracking-wider px-4 py-2.5 rounded-md border border-outline-variant text-text-muted opacity-50 cursor-not-allowed"
+              disabled={sandboxRunning}
+              onClick={() => handleExecuteSandbox('attack')}
+              className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
             >
-              Attack
+              {sandboxRunning ? 'Running...' : 'Attack'}
             </button>
-            <span id="sandbox-day23-note" className="font-label text-xs text-neon-gold">
-              Sandbox arrives on Day 23
-            </span>
+            {sandboxRunning && (
+              <span role="status" aria-live="polite" className="font-label text-xs text-neon-cyan">
+                Running...
+              </span>
+            )}
           </div>
+
+          {sandboxResult && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-md bg-surface-low border border-outline-variant/70 p-4 space-y-3"
+            >
+              {sandboxResult.attackSummary && (
+                <div className="space-y-1">
+                  <p className="font-label text-xs uppercase tracking-wider text-neon-gold">
+                    {sandboxResult.attackSummary}
+                  </p>
+                  <p className="font-body text-xs text-text-secondary">
+                    Attack will count in battle (Days 24-25)
+                  </p>
+                </div>
+              )}
+
+              {sandboxResult.error && (
+                <p className="font-code text-xs text-neon-crimson break-words">
+                  {sandboxResult.timedOut
+                    ? 'Time limit exceeded: check for an endless loop'
+                    : sandboxResult.error}
+                </p>
+              )}
+
+              <div className="space-y-1">
+                <p className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+                  Console Output
+                </p>
+                {sandboxResult.output.length === 0 ? (
+                  <p className="font-code text-xs text-text-muted">(no output)</p>
+                ) : (
+                  <pre className="rounded bg-surface-lowest border border-outline-variant/50 p-3 font-code text-xs text-neon-emerald overflow-x-auto">
+                    {sandboxResult.output.join('\n')}
+                  </pre>
+                )}
+              </div>
+            </div>
+          )}
         </section>
       )}
     </article>
