@@ -11,6 +11,7 @@ import { sanitizeDbError } from '../config/db.js';
 import LearningPath from '../models/LearningPath.js';
 import World from '../models/World.js';
 import Mission from '../models/Mission.js';
+import { applyWorld1QuestData } from '../data/world1QuestExercises.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CURRICULUM_PATH = path.join(__dirname, '../data/curriculum.json');
@@ -147,8 +148,9 @@ async function validateCurriculum(curriculum) {
 async function seed() {
   const isDryRun = process.argv.includes('--dry-run');
 
-  // Load curriculum
-  const curriculum = await loadCurriculum();
+  // Load curriculum and enrich World 1 quest flow data idempotently
+  const rawCurriculum = await loadCurriculum();
+  const curriculum = applyWorld1QuestData(rawCurriculum);
 
   // Validate
   validateCurriculum(curriculum);

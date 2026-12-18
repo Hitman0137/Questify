@@ -64,6 +64,11 @@ const MissionSchema = new mongoose.Schema({
         type: String,
         trim: true,
       },
+      concept: {
+        type: String,
+        trim: true,
+        lowercase: true,
+      },
     },
   ],
   exercise: {
@@ -78,6 +83,76 @@ const MissionSchema = new mongoose.Schema({
     hint: {
       type: String,
       trim: true,
+    },
+    blanks: {
+      type: [
+        new mongoose.Schema(
+          {
+            prompt: { type: String, required: true, trim: true, maxlength: 500 },
+            codeTemplate: { type: String, required: true, trim: true, maxlength: 2000 },
+            answers: {
+              type: [[String]],
+              required: true,
+              validate: {
+                validator: (arr) =>
+                  Array.isArray(arr) &&
+                  arr.length > 0 &&
+                  arr.every((group) => Array.isArray(group) && group.length > 0 && group.every((s) => typeof s === 'string' && s.trim().length > 0)),
+                message: 'Each blank must have at least one accepted non-empty string answer',
+              },
+            },
+          },
+          { _id: false }
+        ),
+      ],
+      default: undefined,
+    },
+    tests: {
+      type: [
+        new mongoose.Schema(
+          {
+            type: {
+              type: String,
+              required: true,
+              enum: {
+                values: ['call', 'variable', 'output'],
+                message: '{VALUE} is not a valid test type',
+              },
+            },
+            fn: { type: String, trim: true, maxlength: 100 },
+            args: { type: [mongoose.Schema.Types.Mixed], default: undefined },
+            name: { type: String, trim: true, maxlength: 100 },
+            expected: { type: mongoose.Schema.Types.Mixed, required: true },
+          },
+          { _id: false }
+        ),
+      ],
+      default: undefined,
+      validate: {
+        validator: (arr) => {
+          if (arr === undefined) return true;
+          if (!Array.isArray(arr)) return false;
+          return arr.every((tc) => {
+            if (!tc || typeof tc !== 'object') return false;
+            if (tc.type === 'call') {
+              return typeof tc.fn === 'string' && tc.fn.trim().length > 0 && Array.isArray(tc.args) && tc.expected !== undefined;
+            }
+            if (tc.type === 'variable') {
+              return typeof tc.name === 'string' && tc.name.trim().length > 0 && tc.expected !== undefined;
+            }
+            if (tc.type === 'output') {
+              return Array.isArray(tc.expected) && tc.expected.every((s) => typeof s === 'string');
+            }
+            return false;
+          });
+        },
+        message: 'Invalid exercise test case',
+      },
+    },
+    solution: {
+      type: String,
+      select: false,
+      maxlength: 10000,
     },
   },
   isBoss: {

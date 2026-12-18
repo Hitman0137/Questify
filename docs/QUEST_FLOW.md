@@ -1,0 +1,25 @@
+# Questify — Guide-First Quest Flow (Day 22)
+
+## 1. Data Shapes (`Mission` & `UserProgress`)
+- `Mission.lessonSections[]`: `{ heading, body, concept? }` — guide cards are derived directly from `lessonSections` (no duplication).
+- `Mission.exercise.blanks[]`: `{ prompt, codeTemplate, answers: string[][] }` — `answers` stay server-side only and are never returned to the client.
+- `Mission.exercise.tests[]`: JSON-serialisable discriminated test cases (no code strings, no `eval`):
+  - `{ type: "call", fn, args, expected }`
+  - `{ type: "variable", name, expected }`
+  - `{ type: "output", expected: string[] }`
+- `Mission.exercise.solution`: `select: false`, never returned by any API endpoint.
+- `UserProgress.guideProgress`: `{ viewedCards: number[], skipped: boolean, completedGuide: boolean }` (`completedGuide` is the Scholar bonus flag; XP is applied in Day 25).
+
+## 2. Endpoints
+All routes sit behind `authenticate` (DB-backed JWT) and `createUserRateLimiter` (`60` req / `60 s` per user). Locked, missing, or foreign missions return `404 NOT_FOUND`.
+
+| Method & Path | Purpose | Rate Limit |
+| --- | --- | --- |
+| `GET /api/missions/:id/play` | Guide cards, blanks (without `answers`), tests (without `solution`), and `guideProgress` | `60/min` per user |
+| `POST /api/missions/:id/guide` | Idempotently save `{ cardsViewed, skipped }` and compute `completedGuide` | `60/min` per user |
+| `POST /api/missions/:id/blanks/check` | Server-side trimmed, case-sensitive check returning per-blank `{ correct }` only | `60/min` per user |
+| `GET /api/missions/:id/guide/recap` | Return up to `3` recap cards (unviewed/skipped first, then weak concept, else first cards) | `60/min` per user |
+
+## 3. Trust Note & Day 23 Hook
+- Day 23 executes and judges learner code in a browser Web Worker sandbox; because client-reported pass/fail payloads can be forged, XP rewards are capped, diminishing on replay, and rate-limited server-side in Days 23–25.
+- On a lost life or defeat, the Day 23 battle session calls `GET /api/missions/:id/guide/recap` to surface up to 3 targeted guide cards (never blocked by an AI outage).

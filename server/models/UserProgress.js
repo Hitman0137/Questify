@@ -33,6 +33,20 @@ const UserProgressSchema = new mongoose.Schema({
   completedAt: {
     type: Date,
   },
+  guideProgress: {
+    viewedCards: {
+      type: [Number],
+      default: [],
+    },
+    skipped: {
+      type: Boolean,
+      default: false,
+    },
+    completedGuide: {
+      type: Boolean,
+      default: false,
+    },
+  },
 }, {
   timestamps: true,
 });
