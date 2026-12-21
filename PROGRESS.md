@@ -1,4 +1,4 @@
-# Questify — Progress Tracker
+﻿# Questify â€” Progress Tracker
 
 ## 18-Feature Checklist
 
@@ -52,7 +52,7 @@
 | 22 | Guide-First Quest Flow (World 1) | lessonSections as skippable guide cards, fill-in-the-blank then free typing, test cases for World 1's 6 quests + boss, guide-skip tracking and re-recommendation on defeat | Complete; see docs/QUEST_FLOW.md |
 | 23 | Code Sandbox, Run vs Attack & Lives | Web Worker sandbox with time limit, tests-based judging, free Run vs life-costing Attack, server-side battle session with 3 lives, restart only the failed quest/boss round; special meter state kept server-side in the battle session | Complete; see docs/QUEST_FLOW.md |
 | 24 | Battle Screen (Quest Arena) | Canvas battle scene with placeholder hero/enemy sprites, health bars, hit-stop and particles, enemy question pause overlay (code mode and multiple-choice mode), mouse-shooting reward phase; special meter UI, SPECIAL button and one-question overlay; bullet hit detection, enemy hurt/die and scrolling quest flow prototyped in the dev demo (Day 20B), wired to server outcomes in Days 23-25 | Complete |
-| 25 | XP, Levels, Stars & Trophies | Server-side XP (accuracy x capped speed bonus minus hint cost, diminishing repeats), mastery stars, Special ability meter (fills on correct Attacks, easy related question to fire it, no life lost on a wrong answer), levels and Trophy unlock rules | Pending |
+| 25 | XP, Levels, Stars & Trophies | Server-side XP (accuracy x capped speed bonus minus hint cost, diminishing repeats), mastery stars, Special ability meter (fills on correct Attacks, easy related question to fire it, no life lost on a wrong answer), levels and Trophy unlock rules | Complete |
 | 26 | World 1 Boss Fight | 3-phase boss with mixed concepts via the adaptive scorer, final combo code, pre-written taunts, AI mentor hints after 2 lost lives, weak-concept recap on defeat; special usable in boss phases (the boss only dies to the final combo code) | Pending |
 | 27 | Worlds 2-5 on the Engine | Multiple-choice battle mode for the 4 other seeded worlds, per-world hero, theme palette and boss placeholders, hero unlock after each boss, World Map update | Pending |
 | 28 | Hero HQ & Profile (Light) | Replace dashboardPlaceholder with real data, Recharts topic accuracy and XP charts, profile page with stats and Trophies | Pending |
@@ -61,10 +61,10 @@
 
 ## Backlog after Day 30
 
-- Socket.IO challenge rooms, timed duels, live scores and Arena Rankings leaderboard (old Days 24–26)
+- Socket.IO challenge rooms, timed duels, live scores and Arena Rankings leaderboard (old Days 24â€“26)
 - Admin module with removal of the temporary `/api/admin/ping` (old Day 27)
 - World 6 (Almighty) content and the final project
-- Code-mode tests for Worlds 2–5
+- Code-mode tests for Worlds 2â€“5
 - Custom art beyond World 1
 - Extra animations and gestures
 
@@ -123,7 +123,7 @@
 - [x] Created `docs/ACCESS_CONTROL.md` and added Section 6 (Access Control) to `AGENTS.md`
 - [x] Installed `jsonwebtoken` (`^9.0.3`) in `server/`, added `server/config/jwt.js` (`JWT_SECRET` >= 32 chars, `JWT_EXPIRES_IN` default `2h`), and updated `server/.env.example`
 - [x] Implemented HS256 JWT login (`sub` only), `authenticate` middleware (DB lookup + strict `isActive === false` -> `403 ACCOUNT_DISABLED`), `requireRole`, router-level deny-by-default, `GET /api/auth/me`, and temporary `GET /api/admin/ping`
-- [x] Verified all Part A server checks (`1`–`9b`) against MongoDB Atlas including Atlas `role="admin"` (`200`) and `isActive=false` (`403 ACCOUNT_DISABLED` on both `/api/auth/me` with existing token and login)
+- [x] Verified all Part A server checks (`1`â€“`9b`) against MongoDB Atlas including Atlas `role="admin"` (`200`) and `isActive=false` (`403 ACCOUNT_DISABLED` on both `/api/auth/me` with existing token and login)
 - [x] Implemented client `AuthContext` (`questify_token` only), `api.js` Bearer + `401`/`ACCOUNT_DISABLED` interceptors, `ProtectedRoute`, `AdminRoute`, `PublicOnlyRoute`, dev-only `/theme-preview`, and auth-aware `TempLayout` nav (no forms)
 - [x] Updated `README.md`, `AGENTS.md`, `docs/ACCESS_CONTROL.md`, and `PROGRESS.md` (18-feature checklist kept unticked until forms are built and wired)
 
@@ -146,7 +146,7 @@
 - [x] Wired `authService.js` (`login`, `register` with client email trim/lowercase, password untouched), `Login.jsx`, and `Register.jsx` (auto-login on register)
 - [x] Aligned specific auth error mapping (`authError.js`, `authValidation.js`), loading/double-submit guards, and accessible focus on error
 - [x] Fixed `PublicOnlyRoute.jsx` safe return-path redirect (`getSafeRedirectPath`) and verified `questify_session_ended` banner on expired/disabled sessions
-- [x] Verified `npm --prefix client run lint`, `npm --prefix client run build`, manual browser auth/reliability tests (1–17), and `S1`–`S3` (`400`) security checks
+- [x] Verified `npm --prefix client run lint`, `npm --prefix client run build`, manual browser auth/reliability tests (1â€“17), and `S1`â€“`S3` (`400`) security checks
 - [x] Updated `README.md`, `docs/ACCESS_CONTROL.md`, and `PROGRESS.md` (ticked features 1 and 2 only)
 - [x] Created Mongoose schemas: LearningPath.js, World.js, Mission.js, UserProgress.js
 - [x] Updated docs/DATABASE_DESIGN.md with new collections, fields, indexes, and ER diagram
