@@ -109,6 +109,27 @@ export function validateBossAnswerBody(body) {
     return { valid: false, message: 'Unexpected fields in request body' };
   }
   const { phase, choice } = body;
+  if (!Number.isInteger(phase) || phase < 1 || phase > 2) {
+    return { valid: false, message: 'phase must be 1 or 2' };
+  }
+  if (!Number.isInteger(choice) || choice < 0 || choice > 3) {
+    return { valid: false, message: 'choice must be an integer between 0 and 3' };
+  }
+  return {
+    valid: true,
+    value: { phase, choice },
+  };
+}
+
+export function validateBossMcAnswerBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { valid: false, message: 'Request body must be an object' };
+  }
+  const allowed = new Set(['phase', 'choice']);
+  if (hasUnknownKeys(body, allowed)) {
+    return { valid: false, message: 'Unexpected fields in request body' };
+  }
+  const { phase, choice } = body;
   if (!Number.isInteger(phase) || phase < 1 || phase > 3) {
     return { valid: false, message: 'phase must be between 1 and 3' };
   }

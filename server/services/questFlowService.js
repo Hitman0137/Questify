@@ -7,6 +7,10 @@ import { defaultAiBridgeService } from './aiBridgeService.js';
 import { loadUserUnlockState } from '../utils/missionAccess.js';
 import { getWorldConfig } from '../utils/worldConfig.js';
 import {
+  validateBossAnswerBody,
+  validateBossMcAnswerBody,
+} from '../utils/questFlowValidation.js';
+import {
   DAILY_XP_CAP,
   computeXp,
   evaluateTrophies,
@@ -1051,13 +1055,21 @@ export function createQuestFlowService({
     };
   }
 
-  async function submitBossAnswer({ userId, missionId, phase, choice }) {
+  async function submitBossAnswer({ userId, missionId, body, phase: rawPhase, choice: rawChoice }) {
     const resolved = await resolveAccessibleMission(userId, missionId);
     if (resolved.error) return resolved;
     const { mission } = resolved;
     if (!mission.isBoss) {
       return { error: { status: 404, code: 'NOT_FOUND', message: 'Boss mission not found' } };
     }
+
+    const isMcBoss = Boolean(getMcBossPhases(mission));
+    const rawBody = body !== undefined ? body : { phase: rawPhase, choice: rawChoice };
+    const parsed = isMcBoss ? validateBossMcAnswerBody(rawBody) : validateBossAnswerBody(rawBody);
+    if (!parsed.valid) {
+      return { error: { status: 400, code: 'VALIDATION_ERROR', message: parsed.message } };
+    }
+    const { phase, choice } = parsed.value;
 
     const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
       .select('battleSession status bestStars xpAwarded clearedAt completedAt')
@@ -1097,7 +1109,6 @@ export function createQuestFlowService({
     const question = prev.phaseQuestions[currentPhase - 1];
     const isCorrect = Boolean(question && choice === question.correctIndex);
     const nextAttempts = attempts + 1;
-    const isMcBoss = Boolean(getMcBossPhases(mission));
 
     if (isCorrect) {
       if (isMcBoss && currentPhase === 3) {

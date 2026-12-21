@@ -3,7 +3,6 @@ import {
   validateBattleAttackBody,
   validateBattleMcAnswerBody,
   validateBlanksCheckBody,
-  validateBossAnswerBody,
   validateGuideProgressBody,
 } from '../utils/questFlowValidation.js';
 
@@ -165,13 +164,10 @@ export function createQuestFlowController(service = defaultQuestFlowService) {
 
     async postBossAnswer(req, res, next) {
       try {
-        const parsed = validateBossAnswerBody(req.body);
-        if (!parsed.valid) return sendError(res, 400, 'VALIDATION_ERROR', parsed.message);
-
         const result = await service.submitBossAnswer({
           userId: req.user.id,
           missionId: req.params.id,
-          ...parsed.value,
+          body: req.body,
         });
         if (result.error) return sendError(res, result.error.status, result.error.code, result.error.message);
         return res.status(200).json({ success: true, data: result.data });
