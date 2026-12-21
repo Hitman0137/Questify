@@ -390,19 +390,19 @@
       "lessonSections": [
         {
           "heading": "FUNCTION DECLARATIONS",
-          "body": "OUTLINE"
+          "body": "A function packages reusable logic under a name so you can call it whenever needed. A function declaration uses the `function` keyword and is hoisted, while a function expression stores a function in a variable like `const`.\n\n```js\nfunction greet(name) {\n  return `Hello, ${name}!`;\n}\nconst calc = function(x) {\n  return x * 2;\n};\nconsole.log(greet(\"Aria\"), calc(5)); // Hello, Aria! 10\n```"
         },
         {
           "heading": "PARAMETERS AND ARGUMENTS",
-          "body": "OUTLINE"
+          "body": "Parameters are the named placeholders in a function definition, and arguments are the real values you pass when calling it. Default parameter values (like `dmg = 10`) are used whenever an argument is `undefined` or omitted.\n\n```js\nfunction hit(dmg = 10, mult = 1) {\n  return dmg * mult;\n}\nconsole.log(hit());      // 10\nconsole.log(hit(25, 2)); // 50\n```"
         },
         {
           "heading": "RETURN VALUES",
-          "body": "OUTLINE"
+          "body": "The `return` statement sends a value back to the caller and immediately exits the function—any code after `return` is skipped. If a function has no `return` statement (or uses an empty `return;`), it returns `undefined`.\n\n```js\nfunction add(a, b) {\n  return a + b;\n  console.log(\"never runs\");\n}\nfunction noReturn() {}\nconsole.log(add(2, 3), noReturn()); // 5 undefined\n```"
         },
         {
           "heading": "PURE FUNCTIONS",
-          "body": "OUTLINE"
+          "body": "A pure function always produces the exact same output for the same inputs and causes no side effects (it does not mutate external variables or log to the console). Pure functions are easy to test and reason about.\n\n```js\nfunction double(n) {\n  return n * 2;\n}\nconsole.log(double(4)); // 8\n```"
         }
       ],
       "exercise": {
@@ -430,19 +430,19 @@
       "lessonSections": [
         {
           "heading": "SCOPE LEVELS",
-          "body": "OUTLINE"
+          "body": "Scope determines where a variable is visible. `let` and `const` are block-scoped (only visible inside the `{ ... }` block, such as an `if` block or function), whereas `var` is function-scoped and ignores `if` or `for` blocks.\n\n```js\nif (true) {\n  let shield = 50;\n  var legacy = 10;\n}\nconsole.log(legacy); // 10 (shield is not visible here)\n```"
         },
         {
           "heading": "SCOPE CHAIN",
-          "body": "OUTLINE"
+          "body": "JavaScript uses lexical scope: an inner function can read variables from its own body and look outward through enclosing outer functions up to the global scope. Outer scopes cannot reach inside inner functions.\n\n```js\nconst world = \"World 2\";\nfunction cast() {\n  const spell = \"Spark\";\n  return `${spell} in ${world}`;\n}\nconsole.log(cast()); // Spark in World 2\n```"
         },
         {
           "heading": "HOISTING BEHAVIOR",
-          "body": "OUTLINE"
+          "body": "Function declarations are hoisted with their full body, so you can call them before their line in the file. Variables declared with `var` are hoisted as `undefined` before their assignment line.\n\n```js\nconsole.log(sayHi()); // Hi!\nconsole.log(score);   // undefined\nfunction sayHi() { return \"Hi!\"; }\nvar score = 100;\n```"
         },
         {
           "heading": "TEMPORAL DEAD ZONE",
-          "body": "OUTLINE"
+          "body": "`let` and `const` declarations are in the Temporal Dead Zone (TDZ) from the start of their block until the declaration line executes. Reading a `let` or `const` variable before its declaration throws a `ReferenceError`.\n\n```js\n// console.log(hp); // ReferenceError!\nlet hp = 80;\nconsole.log(hp);    // 80\n```"
         }
       ],
       "exercise": {
@@ -470,19 +470,19 @@
       "lessonSections": [
         {
           "heading": "ARRAY CREATION",
-          "body": "OUTLINE"
+          "body": "Arrays store ordered lists of values in zero-indexed slots. The first item is at index `0`, the last item is at `arr.length - 1`, and `arr.length` gives the total number of elements.\n\n```js\nconst party = [\"Rogue\", \"Mage\", \"Tank\", \"Healer\"];\nconsole.log(party.length, party[party.length - 1]); // 4 Healer\n```"
         },
         {
           "heading": "MUTATING METHODS",
-          "body": "OUTLINE"
+          "body": "Mutating methods change the original array in place. Use `.push(item)` to add to the end (returning the new length) and `.pop()` to remove and return the last element.\n\n```js\nconst bag = [\"potion\"];\nbag.push(\"key\");\nconst last = bag.pop();\nconsole.log(bag, last); // [\"potion\"] key\n```"
         },
         {
           "heading": "NON-MUTATING READS",
-          "body": "OUTLINE"
+          "body": "Non-mutating methods leave the original array untouched. `.slice(start, end)` returns a shallow copy of a portion of an array, and `.includes(val)` returns `true` or `false` if a value is present.\n\n```js\nconst nums = [10, 20, 30];\nconsole.log(nums.slice(0, 2));   // [10, 20]\nconsole.log(nums.includes(20));  // true\n```"
         },
         {
           "heading": "ITERATION",
-          "body": "OUTLINE"
+          "body": "You can loop through every item in an array with a `for` loop using `i < arr.length`, or with `for...of` when you only need each value.\n\n```js\nconst loot = [5, 10, 15];\nlet sum = 0;\nfor (const coins of loot) sum += coins;\nconsole.log(sum); // 30\n```"
         }
       ],
       "exercise": {
@@ -510,19 +510,19 @@
       "lessonSections": [
         {
           "heading": "TRANSFORMING WITH MAP",
-          "body": "OUTLINE"
+          "body": "`.map(fn)` creates a new array of the exact same length by transforming every element with your callback function, without mutating the original array.\n\n```js\nconst doubled = [1, 2, 3].map(n => n * 2);\nconsole.log(doubled); // [2, 4, 6]\n```"
         },
         {
           "heading": "FILTERING COLLECTIONS",
-          "body": "OUTLINE"
+          "body": "`.filter(fn)` returns a new array containing only the elements for which the callback returns truthy. If no elements pass, it returns an empty array `[]`.\n\n```js\nconst high = [5, 12, 8].filter(n => n >= 10);\nconst none = [5, 8].filter(n => n >= 10);\nconsole.log(high, none); // [12] []\n```"
         },
         {
           "heading": "SEARCHING METHODS",
-          "body": "OUTLINE"
+          "body": "`.find(fn)` returns the first element that satisfies the test (or `undefined`). `.some(fn)` checks if at least one element passes, while `.every(fn)` returns `true` only if all elements pass.\n\n```js\nconst levels = [4, 12, 18];\nconsole.log(levels.find(n => n > 10));  // 12\nconsole.log(levels.every(n => n > 0));  // true\n```"
         },
         {
           "heading": "ACCUMULATING WITH REDUCE",
-          "body": "OUTLINE"
+          "body": "`.reduce((acc, cur) => ..., initialValue)` folds an array down to a single value (such as a total sum). The second argument sets the starting accumulator value.\n\n```js\nconst total = [10, 20, 30].reduce((acc, cur) => acc + cur, 0);\nconsole.log(total); // 60\n```"
         }
       ],
       "exercise": {
@@ -550,19 +550,19 @@
       "lessonSections": [
         {
           "heading": "OBJECT LITERALS",
-          "body": "OUTLINE"
+          "body": "Objects store key-value pairs inside `{ ... }`. Read properties with dot notation (`hero.hp`) or bracket notation (`hero[\"hp\"]`), and remove a property with `delete cfg.temp`.\n\n```js\nconst hero = { name: \"Aria\", hp: 100, temp: true };\ndelete hero.temp;\nconsole.log(hero.hp); // 100\n```"
         },
         {
           "heading": "COMPUTED PROPERTIES",
-          "body": "OUTLINE"
+          "body": "Wrap a variable or expression in square brackets `{ [key]: value }` inside an object literal to use its value as the property name.\n\n```js\nconst stat = \"mana\";\nconst sheet = { [stat]: 50 };\nconsole.log(sheet.mana); // 50\n```"
         },
         {
           "heading": "NESTED ACCESS",
-          "body": "OUTLINE"
+          "body": "Use optional chaining (`?.`) to safely read nested properties when an intermediate object might be `null` or `undefined`—it evaluates to `undefined` instead of throwing a `TypeError`.\n\n```js\nconst hero = { name: \"Aria\" };\nconsole.log(hero.gear?.weapon); // undefined\n```"
         },
         {
           "heading": "OBJECT ASSIGNMENT",
-          "body": "OUTLINE"
+          "body": "`Object.keys(obj)` returns an array of an object's own property names, and `Object.entries(obj)` returns `[key, value]` pairs so you can inspect or loop over objects easily.\n\n```js\nconst stats = { a: 1, b: 2 };\nconsole.log(Object.keys(stats));    // [\"a\", \"b\"]\nconsole.log(Object.entries(stats)); // [[\"a\", 1], [\"b\", 2]]\n```"
         }
       ],
       "exercise": {
@@ -590,19 +590,19 @@
       "lessonSections": [
         {
           "heading": "ARRAY DESTRUCTURING",
-          "body": "OUTLINE"
+          "body": "Array destructuring unpacks values by position into named variables in a single statement.\n\n```js\nconst [first, second] = [10, 20, 30];\nconsole.log(first, second); // 10 20\n```"
         },
         {
           "heading": "OBJECT DESTRUCTURING",
-          "body": "OUTLINE"
+          "body": "Object destructuring extracts properties by matching their key names, and you can provide fallback default values with `=`.\n\n```js\nconst user = { name: \"Kai\", hp: 50 };\nconst { name, mp = 10 } = user;\nconsole.log(name, mp); // Kai 10\n```"
         },
         {
           "heading": "SPREAD SYNTAX",
-          "body": "OUTLINE"
+          "body": "The spread operator (`...`) expands elements of an array or properties of an object to create shallow copies or merge objects. When merging `{ ...a, ...b }`, later properties overwrite earlier ones.\n\n```js\nconst copy = [...[1, 2]];\nconst merged = { ...{ hp: 50 }, ...{ hp: 80, mp: 20 } };\nconsole.log(copy, merged); // [1, 2] { hp: 80, mp: 20 }\n```"
         },
         {
           "heading": "REST PARAMETERS",
-          "body": "OUTLINE"
+          "body": "In a function signature, a rest parameter (`...rest`) collects all remaining arguments into a real `Array`.\n\n```js\nfunction logTeam(leader, ...rest) {\n  console.log(leader, Array.isArray(rest), rest.length);\n}\nlogTeam(\"Aria\", \"Bo\", \"Cy\"); // Aria true 2\n```"
         }
       ],
       "exercise": {
@@ -636,11 +636,11 @@
       "lessonSections": [
         {
           "heading": "BOSS BATTLE INTRO",
-          "body": "OUTLINE"
+          "body": "The Call Master guards the exit of World 2: Functions & Data. You will face 3 multiple-choice phases covering functions, arrays, and objects—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nfunction ready(hero = \"Callweaver\") {\n  return `${hero} enters the arena!`;\n}\nconsole.log(ready());\n```"
         },
         {
           "heading": "CUMULATIVE REVIEW",
-          "body": "OUTLINE"
+          "body": "Quick recap before battle: functions return `undefined` without `return` and use default parameters when `undefined` is passed; `.map()`, `.filter()`, and `.pop()` work on arrays; `{ ...obj }`, `Object.entries(obj)`, and destructuring defaults `{ hp, mp = 10 }` unpack and copy objects.\n\n```js\nconst { hp, mp = 10 } = { hp: 50 };\nconst nums = [2, 4, 6].filter(n => n > 2);\nconsole.log(hp, mp, nums.length); // 50 10 2\n```"
         }
       ],
       "exercise": {
@@ -914,11 +914,11 @@
       "lessonSections": [
         {
           "heading": "BOSS BATTLE INTRO",
-          "body": "OUTLINE"
+          "body": "The Call Master guards the exit of World 2: Functions & Data. You will face 3 multiple-choice phases covering functions, arrays, and objects—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nfunction ready(hero = \"Callweaver\") {\n  return `${hero} enters the arena!`;\n}\nconsole.log(ready());\n```"
         },
         {
           "heading": "CUMULATIVE REVIEW",
-          "body": "OUTLINE"
+          "body": "Quick recap before battle: functions return `undefined` without `return` and use default parameters when `undefined` is passed; `.map()`, `.filter()`, and `.pop()` work on arrays; `{ ...obj }`, `Object.entries(obj)`, and destructuring defaults `{ hp, mp = 10 }` unpack and copy objects.\n\n```js\nconst { hp, mp = 10 } = { hp: 50 };\nconst nums = [2, 4, 6].filter(n => n > 2);\nconsole.log(hp, mp, nums.length); // 50 10 2\n```"
         }
       ],
       "exercise": {
@@ -1156,11 +1156,11 @@
       "lessonSections": [
         {
           "heading": "BOSS BATTLE INTRO",
-          "body": "OUTLINE"
+          "body": "The Call Master guards the exit of World 2: Functions & Data. You will face 3 multiple-choice phases covering functions, arrays, and objects—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nfunction ready(hero = \"Callweaver\") {\n  return `${hero} enters the arena!`;\n}\nconsole.log(ready());\n```"
         },
         {
           "heading": "CUMULATIVE REVIEW",
-          "body": "OUTLINE"
+          "body": "Quick recap before battle: functions return `undefined` without `return` and use default parameters when `undefined` is passed; `.map()`, `.filter()`, and `.pop()` work on arrays; `{ ...obj }`, `Object.entries(obj)`, and destructuring defaults `{ hp, mp = 10 }` unpack and copy objects.\n\n```js\nconst { hp, mp = 10 } = { hp: 50 };\nconst nums = [2, 4, 6].filter(n => n > 2);\nconsole.log(hp, mp, nums.length); // 50 10 2\n```"
         }
       ],
       "exercise": {
@@ -1344,11 +1344,11 @@
       "lessonSections": [
         {
           "heading": "BOSS BATTLE INTRO",
-          "body": "OUTLINE"
+          "body": "The Call Master guards the exit of World 2: Functions & Data. You will face 3 multiple-choice phases covering functions, arrays, and objects—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nfunction ready(hero = \"Callweaver\") {\n  return `${hero} enters the arena!`;\n}\nconsole.log(ready());\n```"
         },
         {
           "heading": "CUMULATIVE REVIEW",
-          "body": "OUTLINE"
+          "body": "Quick recap before battle: functions return `undefined` without `return` and use default parameters when `undefined` is passed; `.map()`, `.filter()`, and `.pop()` work on arrays; `{ ...obj }`, `Object.entries(obj)`, and destructuring defaults `{ hp, mp = 10 }` unpack and copy objects.\n\n```js\nconst { hp, mp = 10 } = { hp: 50 };\nconst nums = [2, 4, 6].filter(n => n > 2);\nconsole.log(hp, mp, nums.length); // 50 10 2\n```"
         }
       ],
       "exercise": {
