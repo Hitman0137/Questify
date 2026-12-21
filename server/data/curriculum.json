@@ -668,19 +668,23 @@
       "lessonSections": [
         {
           "heading": "ARROW FUNCTION SYNTAX",
-          "body": "OUTLINE"
+          "concept": "arrow-functions",
+          "body": "Arrow functions are a shorter way to write function expressions using `=>`. With a single parameter you can drop the parentheses, and with zero or multiple parameters you keep them.\n\n```js\nconst double = n => n * 2;\nconst add = (a, b) => a + b;\nconsole.log(double(4), add(3, 5)); // 8 8\n```\n\nCommon mistake: writing `->` instead of `=>`, which causes a syntax error."
         },
         {
           "heading": "IMPLICIT RETURNS",
-          "body": "OUTLINE"
+          "concept": "implicit-return",
+          "body": "When an arrow function body is a single expression without curly braces, it returns that value automatically. To implicitly return an object literal, wrap it in parentheses `({ ... })` so JavaScript does not treat `{` as a block.\n\n```js\nconst makeHero = name => ({ name, level: 1 });\nconsole.log(makeHero(\"Aria\")); // { name: \"Aria\", level: 1 }\n```\n\nCommon mistake: writing `name => { name }` without parentheses, which returns `undefined` instead of an object."
         },
         {
           "heading": "NULLISH COALESCING",
-          "body": "OUTLINE"
+          "concept": "nullish-coalescing",
+          "body": "The nullish coalescing operator (`??`) returns the right-hand fallback only when the left side is `null` or `undefined`. Unlike `||`, it keeps valid falsy values such as `0`, `\"\"`, and `false`.\n\n```js\nconst score = 0;\nconst label = null;\nconsole.log(score ?? 10, label ?? \"Guest\"); // 0 Guest\n```\n\nCommon mistake: using `||` for defaults when `0` or `\"\"` is a valid value that should not be replaced."
         },
         {
           "heading": "SET AND MAP",
-          "body": "OUTLINE"
+          "concept": "es6-collections",
+          "body": "`Set` stores a collection of unique values and automatically ignores duplicates. `Map` stores key-value pairs using `.set(key, value)` and `.get(key)`, and allows keys of any type.\n\n```js\nconst tags = new Set([\"js\", \"es6\", \"js\"]);\nconst scores = new Map();\nscores.set(\"Kai\", 90);\nconsole.log(tags.size, scores.get(\"Kai\")); // 2 90\n```\n\nCommon mistake: calling `.push()` on a `Set` or `Map` instead of `.add()` for `Set` and `.set()` for `Map`."
         }
       ],
       "exercise": {
@@ -708,19 +712,23 @@
       "lessonSections": [
         {
           "heading": "HOW CLOSURES CAPTURE SCOPE",
-          "body": "OUTLINE"
+          "concept": "closures",
+          "body": "A closure is formed when an inner function remembers and can still access variables from its outer lexical scope even after the outer function has finished running. JavaScript keeps that surrounding environment alive as long as the inner function exists.\n\n```js\nfunction makeGreeter(greeting) {\n  return name => `${greeting}, ${name}!`;\n}\nconst hi = makeGreeter(\"Welcome\");\nconsole.log(hi(\"Aria\")); // Welcome, Aria!\n```\n\nCommon mistake: thinking local variables in an outer function are always destroyed as soon as the outer function returns."
         },
         {
           "heading": "PRIVATE STATE PATTERNS",
-          "body": "OUTLINE"
+          "concept": "private-state",
+          "body": "Closures let you hide state inside a function so outside code can only update it through returned methods. Each time you call the outer function, it creates a brand-new, separate closure environment.\n\n```js\nfunction createWallet(start) {\n  let coins = start;\n  return () => { coins += 5; return coins; };\n}\nconst w1 = createWallet(10);\nconst w2 = createWallet(0);\nconsole.log(w1(), w1(), w2()); // 15 20 5\n```\n\nCommon mistake: assuming two calls to the same factory share one counter variable."
         },
         {
           "heading": "FUNCTION FACTORIES",
-          "body": "OUTLINE"
+          "concept": "function-factories",
+          "body": "A function factory is an outer function that builds and returns specialized inner functions configured by its arguments. You can call the factory once to create a reusable helper.\n\n```js\nfunction makeScaler(factor) {\n  return n => n * factor;\n}\nconst triple = makeScaler(3);\nconsole.log(triple(4)); // 12\n```\n\nCommon mistake: forgetting to invoke the returned function and logging the function itself instead of calling `triple(4)`."
         },
         {
           "heading": "LOOP CLOSURE PITFALLS",
-          "body": "OUTLINE"
+          "concept": "loop-closures",
+          "body": "Using `let` in a `for` loop creates a fresh variable binding on every iteration, so callbacks inside the loop each capture their own value. In contrast, `var` shares a single function-scoped binding across all turns.\n\n```js\nconst fns = [];\nfor (let i = 0; i < 3; i++) {\n  fns.push(() => i);\n}\nconsole.log(fns[0](), fns[2]()); // 0 2\n```\n\nCommon mistake: using `var` in a loop with callbacks, causing every callback to see the final loop value."
         }
       ],
       "exercise": {
@@ -747,19 +755,23 @@
       "lessonSections": [
         {
           "heading": "IMPLICIT THIS BINDING",
-          "body": "OUTLINE"
+          "concept": "this-binding",
+          "body": "When you call a regular method on an object like `player.heal()`, `this` is bound to the object before the dot (`player`). It is determined by how the function is called, not where it was written.\n\n```js\nconst player = {\n  name: \"Kai\",\n  sayName() { return this.name; }\n};\nconsole.log(player.sayName()); // Kai\n```\n\nCommon mistake: copying `const fn = player.sayName` and calling `fn()` without the object, which loses the `player` binding."
         },
         {
           "heading": "EXPLICIT BINDING METHODS",
-          "body": "OUTLINE"
+          "concept": "call-apply-bind",
+          "body": "You can set `this` manually with `.call()`, `.apply()`, or `.bind()`. Both `call(ctx, a, b)` and `apply(ctx, [a, b])` run the function right away, while `bind(ctx)` returns a new function with `this` locked in for later.\n\n```js\nfunction intro(rank, world) {\n  return `${this.name} (${rank}) in ${world}`;\n}\nconst hero = { name: \"Aria\" };\nconsole.log(intro.call(hero, \"S\", 3)); // Aria (S) in 3\nconsole.log(intro.apply(hero, [\"A\", 3])); // Aria (A) in 3\n```\n\nCommon mistake: calling `intro.bind(hero)` and expecting it to execute immediately instead of returning a new function."
         },
         {
           "heading": "ARROW FUNCTION THIS",
-          "body": "OUTLINE"
+          "concept": "arrow-this",
+          "body": "Arrow functions do not create their own `this` binding. Instead, they capture `this` lexically from the enclosing scope where they were defined, and `.bind()` cannot override it.\n\n```js\nconst team = {\n  title: \"Vanguard\",\n  show() {\n    const inner = () => this.title;\n    return inner();\n  }\n};\nconsole.log(team.show()); // Vanguard\n```\n\nCommon mistake: defining an object's top-level method as an arrow function and expecting `this` to refer to that object."
         },
         {
           "heading": "GLOBAL/strict THIS",
-          "body": "OUTLINE"
+          "concept": "this-binding",
+          "body": "Inside a plain standalone function call `fn()`, `this` depends on whether strict mode is active. In strict mode (and inside ES modules), `this` is `undefined`; in non-strict mode, it falls back to `globalThis`.\n\n```js\n\"use strict\";\nfunction checkThis() {\n  return this;\n}\nconsole.log(checkThis()); // undefined\n```\n\nCommon mistake: assuming `this` inside a detached helper function always points to a global object."
         }
       ],
       "exercise": {
@@ -787,19 +799,23 @@
       "lessonSections": [
         {
           "heading": "PROTOTYPE CHAINS",
-          "body": "OUTLINE"
+          "concept": "prototypes",
+          "body": "Every JavaScript object has a hidden link to a prototype object, forming a chain where properties and methods are looked up. Methods written in a `class` body live on `ClassName.prototype` and are shared by all instances.\n\n```js\nclass Unit {\n  ping() { return \"ready\"; }\n}\nconst u = new Unit();\nconsole.log(u instanceof Unit, u.ping()); // true ready\n```\n\nCommon mistake: thinking each `new Unit()` creates a separate copy of `ping` on the instance itself."
         },
         {
           "heading": "CLASS SYNTAX",
-          "body": "OUTLINE"
+          "concept": "es6-classes",
+          "body": "The `class` keyword defines a clean blueprint for creating objects with `new`. Its `constructor()` method runs automatically during instantiation to initialize properties on `this`.\n\n```js\nclass Item {\n  constructor(name) {\n    this.name = name;\n  }\n}\nconst potion = new Item(\"Elixir\");\nconsole.log(potion.name); // Elixir\n```\n\nCommon mistake: forgetting the `new` keyword when creating an instance, which throws a `TypeError`."
         },
         {
           "heading": "INHERITANCE",
-          "body": "OUTLINE"
+          "concept": "inheritance",
+          "body": "Use `extends` to create a subclass that inherits from a parent class. Inside the subclass constructor, you must call `super(...)` before touching `this`, and you can call `super.method()` to reuse parent behavior.\n\n```js\nclass Base { greet() { return \"Hi\"; } }\nclass Knight extends Base {\n  greet() { return `${super.greet()}, Knight!`; }\n}\nconsole.log(new Knight().greet()); // Hi, Knight!\n```\n\nCommon mistake: accessing `this` inside a subclass constructor before calling `super()`."
         },
         {
           "heading": "STATIC AND PRIVATE FIELDS",
-          "body": "OUTLINE"
+          "concept": "static-private-fields",
+          "body": "A `static` method belongs to the class itself rather than its instances. A private field prefixed with `#` (like `#hp`) can only be read or changed inside the class body.\n\n```js\nclass Vault {\n  #gold = 50;\n  static info() { return \"Vault v1\"; }\n  getGold() { return this.#gold; }\n}\nconsole.log(Vault.info(), new Vault().getGold()); // Vault v1 50\n```\n\nCommon mistake: trying to call a `static` method on an instance or access `#gold` from outside the class."
         }
       ],
       "exercise": {
@@ -826,15 +842,18 @@
       "lessonSections": [
         {
           "heading": "WHY MODULES",
-          "body": "OUTLINE"
+          "concept": "es-modules",
+          "body": "ES modules split a large program into small, reusable files with their own isolated scope. Every ES module automatically runs in strict mode, preventing accidental global variables.\n\n```js\n// utils.js\nexport const version = \"1.0\";\nconsole.log(version); // 1.0\n```\n\nCommon mistake: assuming a top-level variable in one module is automatically visible in another file without exporting it."
         },
         {
           "heading": "NAMED VS DEFAULT EXPORTS",
-          "body": "OUTLINE"
+          "concept": "named-default-exports",
+          "body": "A module can have many named exports (`export function ...`) and at most one `export default`. Named imports use curly braces `{ name }` (and can be renamed with `as`), while default imports do not use braces.\n\n```js\n// math.js\nexport default function id(x) { return x; }\nexport const double = n => n * 2;\n// app.js: import id, { double as dbl } from \"./math.js\";\nconsole.log(id(3), dbl(3)); // 3 6\n```\n\nCommon mistake: omitting curly braces when importing a named export, or trying to add two `export default` statements in one file."
         },
         {
           "heading": "DYNAMIC IMPORT",
-          "body": "OUTLINE"
+          "concept": "dynamic-import",
+          "body": "Static `import` runs at file load time, whereas `import(\"./file.js\")` loads a module on demand at runtime. It returns a Promise that resolves to the module's exports.\n\n```js\nasync function loadHelper() {\n  const mod = await Promise.resolve({ greet: () => \"Loaded\" });\n  console.log(mod.greet()); // Loaded\n}\nloadHelper();\n```\n\nCommon mistake: treating `import(\"./file.js\")` as synchronous and forgetting to `await` it."
         }
       ],
       "exercise": {
@@ -861,15 +880,18 @@
       "lessonSections": [
         {
           "heading": "TRY CATCH FINALLY",
-          "body": "OUTLINE"
+          "concept": "try-catch-finally",
+          "body": "Put code that might fail inside a `try` block and handle the error object (such as `err.message`) in `catch (err)`. The optional `finally` block always runs afterward, whether an error happened or not.\n\n```js\ntry {\n  JSON.parse(\"bad json\");\n} catch (err) {\n  console.log(Boolean(err.message)); // true\n} finally {\n  console.log(\"cleanup\"); // cleanup\n}\n```\n\nCommon mistake: expecting `finally` to be skipped when the `try` block succeeds."
         },
         {
           "heading": "THROWING ERRORS",
-          "body": "OUTLINE"
+          "concept": "throw-errors",
+          "body": "Use `throw new Error(\"message\")` to signal that something went wrong. If an error is thrown inside a `try` block without a matching `catch`, it bubbles up the call stack until a caller catches it.\n\n```js\nfunction requirePositive(n) {\n  if (n <= 0) throw new Error(\"Must be positive\");\n  return n;\n}\ntry { requirePositive(-1); } catch (e) { console.log(e.message); } // Must be positive\n```\n\nCommon mistake: throwing a plain string instead of `new Error(...)`, which loses standard properties like `message` and `stack`."
         },
         {
           "heading": "CUSTOM ERROR CLASSES",
-          "body": "OUTLINE"
+          "concept": "custom-error-classes",
+          "body": "You can create domain-specific errors by extending the built-in `Error` class and calling `super(message)` in the constructor. This lets callers check error types with `instanceof`.\n\n```js\nclass AuthError extends Error {\n  constructor(msg) { super(msg); this.name = \"AuthError\"; }\n}\nconst err = new AuthError(\"Denied\");\nconsole.log(err instanceof Error, err.message); // true Denied\n```\n\nCommon mistake: forgetting to extend `Error` or forgetting `super(msg)` in the subclass constructor."
         }
       ],
       "exercise": {
@@ -914,11 +936,13 @@
       "lessonSections": [
         {
           "heading": "BOSS BATTLE INTRO",
-          "body": "The Call Master guards the exit of World 2: Functions & Data. You will face 3 multiple-choice phases covering functions, arrays, and objects—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nfunction ready(hero = \"Callweaver\") {\n  return `${hero} enters the arena!`;\n}\nconsole.log(ready());\n```"
+          "concept": "boss-recap",
+          "body": "The Prototype Warden guards the exit of World 3: Modern JS. You will face 3 multiple-choice phases covering closures, `this` binding, and classes & prototypes—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nconst makeBoost = n => x => x + n;\nconsole.log(makeBoost(5)(10)); // 15\n```"
         },
         {
           "heading": "CUMULATIVE REVIEW",
-          "body": "Quick recap before battle: functions return `undefined` without `return` and use default parameters when `undefined` is passed; `.map()`, `.filter()`, and `.pop()` work on arrays; `{ ...obj }`, `Object.entries(obj)`, and destructuring defaults `{ hp, mp = 10 }` unpack and copy objects.\n\n```js\nconst { hp, mp = 10 } = { hp: 50 };\nconst nums = [2, 4, 6].filter(n => n > 2);\nconsole.log(hp, mp, nums.length); // 50 10 2\n```"
+          "concept": "boss-recap",
+          "body": "Quick recap before battle: arrow functions use `=>`, wrap object literals in `({ ... })`, and keep lexical `this`; `??` only falls back on `null`/`undefined`; `Set` holds unique values and `Map` uses `.set()`; closures retain outer lexical scope (use `let` in loops); `.call()`/`.apply()` invoke immediately while `.bind()` returns a bound function; classes use `constructor()`, `extends`, `super()`, `static`, and `#private` fields; ES modules run in strict mode; and `try/catch/finally` handles `Error` instances.\n\n```js\nclass Hero { #hp = 100; getHp() { return this.#hp; } }\nconsole.log(new Hero().getHp()); // 100\n```"
         }
       ],
       "exercise": {
@@ -946,19 +970,23 @@
       "lessonSections": [
         {
           "heading": "SYNC VS ASYNC EXECUTION",
-          "body": "OUTLINE"
+          "concept": "sync-vs-async",
+          "body": "Synchronous code runs one statement at a time in order, waiting for each step to finish before moving on. Asynchronous code starts a slow task (like a timer or network call) and passes a callback function to run later.\n\n```js\nconsole.log(\"A\");\nsetTimeout(() => console.log(\"C\"), 10);\nconsole.log(\"B\"); // Logs: A, B, then C\n```\n\nCommon mistake: expecting an asynchronous callback's result to be ready on the very next synchronous line."
         },
         {
           "heading": "PASSING CALLBACKS",
-          "body": "OUTLINE"
+          "concept": "timers",
+          "body": "A callback is just a function passed as an argument to another function so it can be invoked later. Timers like `setTimeout(fn, delay)` queue `fn` to run after the current call stack clears, and `clearTimeout(id)` cancels a pending timer.\n\n```js\nconst id = setTimeout(() => console.log(\"fired\"), 50);\nclearTimeout(id);\nconsole.log(\"cancelled\"); // cancelled\n```\n\nCommon mistake: writing `setTimeout(fn(), 50)` with parentheses, which runs `fn` immediately instead of passing it."
         },
         {
           "heading": "ERROR-FIRST CALLBACKS",
-          "body": "OUTLINE"
+          "concept": "callbacks",
+          "body": "In Node-style error-first callbacks, the callback takes `(err, data)`. When the task succeeds, the first argument `err` is `null` or `undefined` and `data` holds the result.\n\n```js\nfunction load(cb) { cb(null, \"ok\"); }\nload((err, data) => {\n  if (err) return console.log(\"fail\");\n  console.log(data); // ok\n});\n```\n\nCommon mistake: reading `data` without checking `if (err)` first."
         },
         {
           "heading": "CALLBACK HELL",
-          "body": "OUTLINE"
+          "concept": "callback-hell",
+          "body": "When several asynchronous steps depend on each other, nesting callbacks inside callbacks creates a deep, hard-to-read pyramid called \"callback hell\". Breaking steps into named functions or switching to Promises keeps code flat.\n\n```js\nfunction step1(cb) { cb(1); }\nfunction step2(n, cb) { cb(n + 1); }\nstep1(a => step2(a, b => console.log(b))); // 2\n```\n\nCommon mistake: nesting four or five anonymous callbacks in one block instead of flattening the flow."
         }
       ],
       "exercise": {
@@ -985,19 +1013,23 @@
       "lessonSections": [
         {
           "heading": "PROMISE STATES",
-          "body": "OUTLINE"
+          "concept": "promise-states",
+          "body": "A Promise represents a future value and is always in one of three states: `pending`, `fulfilled` (succeeded with a value), or `rejected` (failed with a reason). Once settled, its state never changes again.\n\n```js\nconst p = Promise.resolve(\"ready\");\np.then(val => console.log(val)); // ready\n```\n\nCommon mistake: expecting a Promise to resolve multiple times like an event listener."
         },
         {
           "heading": "CHAINING PROMISES",
-          "body": "OUTLINE"
+          "concept": "then-catch-finally",
+          "body": "`.then(fn)` transforms a fulfilled value and returns a brand-new Promise, letting you chain steps flatly. `.catch(fn)` handles any rejection in the chain, and `.finally(fn)` runs cleanup whether it succeeded or failed.\n\n```js\nPromise.resolve(2)\n  .then(n => n * 3)\n  .then(n => console.log(n)); // 6\n```\n\nCommon mistake: forgetting to `return` the value inside `.then()`, which passes `undefined` to the next `.then()`."
         },
         {
           "heading": "CREATING PROMISES",
-          "body": "OUTLINE"
+          "concept": "promise-states",
+          "body": "Use `new Promise((resolve, reject) => ...)` to wrap a callback-based operation. Call `resolve(value)` on success or `reject(error)` on failure.\n\n```js\nconst p = new Promise(resolve => setTimeout(() => resolve(\"done\"), 10));\np.then(msg => console.log(msg)); // done\n```\n\nCommon mistake: forgetting to call `resolve` or `reject` on all branches, leaving the Promise `pending` forever."
         },
         {
           "heading": "PROMISE COMBINATORS",
-          "body": "OUTLINE"
+          "concept": "promise-combinators",
+          "body": "`Promise.all(list)` resolves when all succeed and rejects immediately if any rejects. `Promise.allSettled(list)` waits for every Promise to finish regardless of errors, while `Promise.race(list)` settles with whichever finishes first.\n\n```js\nPromise.all([Promise.resolve(1), Promise.resolve(2)])\n  .then(nums => console.log(nums)); // [1, 2]\n```\n\nCommon mistake: using `Promise.all` when you still want the successful results even if one Promise fails."
         }
       ],
       "exercise": {
@@ -1024,19 +1056,23 @@
       "lessonSections": [
         {
           "heading": "ASYNC FUNCTIONS",
-          "body": "OUTLINE"
+          "concept": "async-await",
+          "body": "Adding `async` before a function means it always returns a Promise. If it returns a value, the Promise fulfills with that value; if it throws an error, the Promise rejects with that error.\n\n```js\nasync function getLevel() {\n  return 5;\n}\ngetLevel().then(lvl => console.log(lvl)); // 5\n```\n\nCommon mistake: expecting `getLevel()` to return `5` synchronously without `await` or `.then()`."
         },
         {
           "heading": "AWAIT KEYWORD",
-          "body": "OUTLINE"
+          "concept": "async-await",
+          "body": "The `await` keyword pauses inside an `async` function (or top-level ES module) until a Promise settles and gives you its resolved value. It cannot be used inside a plain non-async function.\n\n```js\nasync function run() {\n  const val = await Promise.resolve(\"synced\");\n  console.log(val); // synced\n}\nrun();\n```\n\nCommon mistake: forgetting `await` before a Promise call and accidentally working with the Promise object itself."
         },
         {
           "heading": "ERROR HANDLING WITH TRY/CATCH",
-          "body": "OUTLINE"
+          "concept": "async-error-handling",
+          "body": "Inside an `async` function, wrap `await` calls in `try / catch` to handle rejected Promises just like synchronous errors.\n\n```js\nasync function safeRun() {\n  try {\n    await Promise.reject(new Error(\"boom\"));\n  } catch (err) {\n    console.log(err.message); // boom\n  }\n}\nsafeRun();\n```\n\nCommon mistake: returning a rejected Promise without `await` inside `try`, which bypasses the `catch` block."
         },
         {
           "heading": "PARALLEL VS SEQUENTIAL",
-          "body": "OUTLINE"
+          "concept": "sequential-vs-parallel",
+          "body": "Writing two `await` lines one after another runs them sequentially. When two async tasks are independent, start them together with `Promise.all([...])` so they run concurrently.\n\n```js\nasync function loadBoth() {\n  const [a, b] = await Promise.all([Promise.resolve(1), Promise.resolve(2)]);\n  console.log(a + b); // 3\n}\nloadBoth();\n```\n\nCommon mistake: awaiting independent requests one by one and doubling the wait time."
         }
       ],
       "exercise": {
@@ -1063,19 +1099,23 @@
       "lessonSections": [
         {
           "heading": "HTTP BASICS",
-          "body": "OUTLINE"
+          "concept": "http-methods-json",
+          "body": "Web apps talk to servers over HTTP using methods such as `GET` to read data and `POST` to send data. Servers reply with a numeric status code where `200`–`299` means success and `4xx`/`5xx` means an error.\n\n```js\nconst method = \"GET\";\nconst status = 200;\nconsole.log(method, status >= 200 && status < 300); // GET true\n```\n\nCommon mistake: assuming `fetch(url)` uses `POST` automatically whenever you want to send data."
         },
         {
           "heading": "FETCH REQUESTS",
-          "body": "OUTLINE"
+          "concept": "fetch-api",
+          "body": "`fetch(url)` defaults to `GET` and returns a Promise that resolves to a `Response` object. Call `await res.json()` on that response to parse its JSON body.\n\n```js\nasync function parseMock(res) {\n  const data = await res.json();\n  console.log(data.ok); // true\n}\nparseMock({ json: async () => ({ ok: true }) });\n```\n\nCommon mistake: forgetting `await` before `res.json()`, since reading the body stream is also asynchronous."
         },
         {
           "heading": "CHECKING RESPONSE OK",
-          "body": "OUTLINE"
+          "concept": "response-ok-check",
+          "body": "`fetch()` only rejects its Promise on network failures or aborted requests—not on HTTP `404` or `500` responses. Always check `res.ok` (which is `true` for statuses `200`–`299`) and throw if it is `false`.\n\n```js\nfunction assertOk(res) {\n  if (!res.ok) throw new Error(`HTTP ${res.status}`);\n  return res;\n}\ntry { assertOk({ ok: false, status: 404 }); } catch (e) { console.log(e.message); } // HTTP 404\n```\n\nCommon mistake: assuming a `404 Not Found` automatically jumps to your `catch` block."
         },
         {
           "heading": "SENDING JSON PAYLOADS",
-          "body": "OUTLINE"
+          "concept": "http-methods-json",
+          "body": "When sending JSON with `POST`, pass an options object with `method: \"POST\"`, a `Content-Type: application/json` header, and `body: JSON.stringify(data)`.\n\n```js\nconst payload = { hero: \"Aria\" };\nconst body = JSON.stringify(payload);\nconsole.log(typeof body, body); // string {\"hero\":\"Aria\"}\n```\n\nCommon mistake: passing a raw JavaScript object as `body` instead of converting it with `JSON.stringify()`."
         }
       ],
       "exercise": {
@@ -1103,19 +1143,23 @@
       "lessonSections": [
         {
           "heading": "CALL STACK OVERVIEW",
-          "body": "OUTLINE"
+          "concept": "call-stack",
+          "body": "JavaScript executes synchronous function calls using a Call Stack, which works Last-In, First-Out (LIFO). Each function call pushes a frame onto the stack and pops it when it returns.\n\n```js\nfunction inner() { return \"done\"; }\nfunction outer() { return inner(); }\nconsole.log(outer()); // done\n```\n\nCommon mistake: running a heavy synchronous loop on the main thread and blocking everything else until the stack clears."
         },
         {
           "heading": "TASK VS MICROTASK QUEUES",
-          "body": "OUTLINE"
+          "concept": "microtask-queue",
+          "body": "Finished async callbacks wait in queues until the Call Stack is empty. Promise callbacks (`.then`, `await` continuations) go into the Microtask Queue, while `setTimeout` callbacks go into the Task (macrotask) Queue.\n\n```js\nsetTimeout(() => console.log(\"task\"), 0);\nPromise.resolve().then(() => console.log(\"microtask\"));\n// Logs: microtask, then task\n```\n\nCommon mistake: thinking `setTimeout(fn, 0)` runs before a resolved Promise's `.then()`."
         },
         {
           "heading": "EXECUTION ORDER",
-          "body": "OUTLINE"
+          "concept": "execution-order",
+          "body": "The Event Loop runs all synchronous code first, then drains the entire Microtask Queue, and only then picks one task from the Macrotask Queue. This is why Promise callbacks always beat `setTimeout(..., 0)`.\n\n```js\nconsole.log(\"1\");\nPromise.resolve().then(() => console.log(\"3\"));\nconsole.log(\"2\"); // Logs: 1, 2, 3\n```\n\nCommon mistake: thinking `await` pauses the whole JavaScript engine instead of just resuming that function later as a microtask."
         },
         {
           "heading": "AVOIDING STARVATION",
-          "body": "OUTLINE"
+          "concept": "task-queue",
+          "body": "Because the Event Loop drains every microtask before moving to the next macrotask or screen paint, a loop of microtasks scheduling more microtasks will starve timers and freeze the UI.\n\n```js\nfunction step(n) {\n  if (n <= 0) return console.log(\"yielded\");\n  Promise.resolve().then(() => step(n - 1));\n}\nstep(2); // yielded\n```\n\nCommon mistake: writing an unbounded recursive Promise chain without a base case."
         }
       ],
       "exercise": {
@@ -1156,11 +1200,13 @@
       "lessonSections": [
         {
           "heading": "BOSS BATTLE INTRO",
-          "body": "The Call Master guards the exit of World 2: Functions & Data. You will face 3 multiple-choice phases covering functions, arrays, and objects—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nfunction ready(hero = \"Callweaver\") {\n  return `${hero} enters the arena!`;\n}\nconsole.log(ready());\n```"
+          "concept": "boss-recap",
+          "body": "The Async Leviathan guards the exit of World 4: Async JS. You will face 3 multiple-choice phases covering Promises, async/await & Fetch, and the Event Loop—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nasync function ready() {\n  return await Promise.resolve(\"Leviathan awaits\");\n}\nready().then(msg => console.log(msg)); // Leviathan awaits\n```"
         },
         {
           "heading": "CUMULATIVE REVIEW",
-          "body": "Quick recap before battle: functions return `undefined` without `return` and use default parameters when `undefined` is passed; `.map()`, `.filter()`, and `.pop()` work on arrays; `{ ...obj }`, `Object.entries(obj)`, and destructuring defaults `{ hp, mp = 10 }` unpack and copy objects.\n\n```js\nconst { hp, mp = 10 } = { hp: 50 };\nconst nums = [2, 4, 6].filter(n => n > 2);\nconsole.log(hp, mp, nums.length); // 50 10 2\n```"
+          "concept": "boss-recap",
+          "body": "Quick recap before battle: callbacks run later (`clearTimeout` cancels timers, error-first uses `(err, data)`); Promises are `pending`, `fulfilled`, or `rejected` (`.then`, `.catch`, `.finally`, `Promise.all`, `Promise.allSettled`, `Promise.race`); `async` functions always return a Promise, use `try/catch` around `await`, and `fetch()` only rejects on network errors so check `res.ok`; and the Event Loop runs synchronous code, drains microtasks (`Promise.then`), then runs macrotasks (`setTimeout`).\n\n```js\nconsole.log(\"A\");\nPromise.resolve().then(() => console.log(\"B\")); // runs after A\n```"
         }
       ],
       "exercise": {
@@ -1187,19 +1233,23 @@
       "lessonSections": [
         {
           "heading": "THE DOCUMENT OBJECT MODEL",
-          "body": "OUTLINE"
+          "concept": "dom-manipulation",
+          "body": "The Document Object Model (DOM) is the browser's live tree of objects representing every element on a web page. JavaScript uses `document` to read and change that tree dynamically.\n\n```js\nconsole.log(typeof document); // \"object\" in a browser\n```\n\nCommon mistake: running DOM scripts in the page head before the HTML elements exist."
         },
         {
           "heading": "QUERYING ELEMENTS",
-          "body": "OUTLINE"
+          "concept": "dom-selectors",
+          "body": "Use `document.querySelector(selector)` to grab the first element matching a CSS selector, or `document.querySelectorAll(selector)` to get a static `NodeList` of every match.\n\n```js\nconst title = document.querySelector(\"h1\");\nconst cards = document.querySelectorAll(\".card\");\nconsole.log(Boolean(title), cards.length);\n```\n\nCommon mistake: calling array methods like `.map()` directly on a `NodeList` without converting it with `Array.from()`."
         },
         {
           "heading": "UPDATING CONTENT",
-          "body": "OUTLINE"
+          "concept": "classes-attributes",
+          "body": "Change an element's plain text safely with `el.textContent`, which never parses HTML tags. Update CSS classes cleanly using `el.classList.add(...)`, `.remove(...)`, or `.toggle(...)`.\n\n```js\nconst badge = document.querySelector(\".badge\");\nbadge.textContent = \"Ready\";\nbadge.classList.toggle(\"active\");\nconsole.log(badge.textContent); // Ready\n```\n\nCommon mistake: putting untrusted user input into `innerHTML` instead of `textContent`, which risks script injection."
         },
         {
           "heading": "CREATING ELEMENTS",
-          "body": "OUTLINE"
+          "concept": "dom-manipulation",
+          "body": "Create new DOM nodes with `document.createElement(tag)`, set their text or classes, and attach them to the page with `parent.appendChild(node)`.\n\n```js\nconst item = document.createElement(\"li\");\nitem.textContent = \"New Quest\";\nlist.appendChild(item);\nconsole.log(item.tagName); // LI\n```\n\nCommon mistake: creating an element with `createElement` and forgetting to append it to a parent in the document."
         }
       ],
       "exercise": {
@@ -1226,19 +1276,23 @@
       "lessonSections": [
         {
           "heading": "REGISTERING LISTENERS",
-          "body": "OUTLINE"
+          "concept": "event-listeners",
+          "body": "Use `el.addEventListener(type, handler)` to react to user actions like clicks or key presses. To remove it later with `removeEventListener(type, handler)`, you must pass the exact same function reference.\n\n```js\nfunction onClick() { console.log(\"clicked\"); }\nbtn.addEventListener(\"click\", onClick);\nbtn.removeEventListener(\"click\", onClick);\n```\n\nCommon mistake: passing an anonymous inline function to `addEventListener` and trying to remove it later."
         },
         {
           "heading": "THE EVENT OBJECT",
-          "body": "OUTLINE"
+          "concept": "event-object",
+          "body": "The browser passes an `event` object to your handler with details about what happened. `event.target` is the element where the event started, `event.currentTarget` is the element holding the listener, and `event.key` gives the pressed key name.\n\n```js\ninput.addEventListener(\"keydown\", (e) => {\n  console.log(e.key, e.target === e.currentTarget);\n});\n```\n\nCommon mistake: confusing `event.target` with `event.currentTarget` when a user clicks an icon inside a button."
         },
         {
           "heading": "EVENT BUBBLING",
-          "body": "OUTLINE"
+          "concept": "bubbling-delegation",
+          "body": "By default, events start at the target element and bubble upward through its parent and ancestor elements, triggering bubbling-phase listeners along the way. Call `event.stopPropagation()` if you need to stop that upward travel.\n\n```js\nchildBtn.addEventListener(\"click\", (e) => {\n  e.stopPropagation();\n  console.log(\"child only\");\n});\n```\n\nCommon mistake: calling `event.preventDefault()` when you meant `event.stopPropagation()`."
         },
         {
           "heading": "EVENT DELEGATION",
-          "body": "OUTLINE"
+          "concept": "bubbling-delegation",
+          "body": "Event delegation puts a single listener on a parent container instead of every child element. Inside the handler, use `event.target.closest(selector)` to check whether a matching child was clicked.\n\n```js\nmenu.addEventListener(\"click\", (e) => {\n  const btn = e.target.closest(\"button[data-action]\");\n  if (btn) console.log(btn.dataset.action);\n});\n```\n\nCommon mistake: attaching separate click listeners to dozens of dynamically created child buttons."
         }
       ],
       "exercise": {
@@ -1265,15 +1319,18 @@
       "lessonSections": [
         {
           "heading": "INTERCEPTING SUBMISSION",
-          "body": "OUTLINE"
+          "concept": "form-submit",
+          "body": "Listen for the `submit` event on the `form` element to handle form submissions in JavaScript. Always call `event.preventDefault()` so the browser does not reload or navigate away.\n\n```js\nform.addEventListener(\"submit\", (e) => {\n  e.preventDefault();\n  console.log(\"Form handled\");\n});\n```\n\nCommon mistake: listening to `click` on the submit button instead of `submit` on the form, which misses pressing Enter."
         },
         {
           "heading": "READING INPUTS",
-          "body": "OUTLINE"
+          "concept": "form-data",
+          "body": "Read a single input's current text with `input.value`. To collect all named fields from a form at once, pass the form element to `new FormData(form)`.\n\n```js\nconst data = new FormData(form);\nconst heroName = data.get(\"hero\");\nconsole.log(heroName);\n```\n\nCommon mistake: reading `input.textContent` instead of `input.value` on a text field."
         },
         {
           "heading": "CLIENT VALIDATION",
-          "body": "OUTLINE"
+          "concept": "client-validation",
+          "body": "HTML attributes like `required` and JavaScript checks give users instant feedback before sending data. However, server-side validation is always required because anyone can send HTTP requests directly and skip browser checks.\n\n```js\nconst name = input.value.trim();\nif (!name) console.log(\"Name is required\");\n```\n\nCommon mistake: relying only on client-side validation to protect your backend."
         }
       ],
       "exercise": {
@@ -1300,15 +1357,18 @@
       "lessonSections": [
         {
           "heading": "STORAGE LIFECYCLES",
-          "body": "OUTLINE"
+          "concept": "local-storage",
+          "body": "`localStorage` saves key-value data per origin and keeps it even after the browser restarts. `sessionStorage` works the same way, but clears automatically when the tab or browser session ends.\n\n```js\nlocalStorage.setItem(\"theme\", \"neon\");\nconsole.log(localStorage.getItem(\"theme\")); // neon\n```\n\nCommon mistake: storing passwords or secret tokens in `localStorage`, where any script on the page can read them."
         },
         {
           "heading": "STORAGE METHODS",
-          "body": "OUTLINE"
+          "concept": "session-storage",
+          "body": "Both storage objects share the same simple API: `setItem(key, value)`, `getItem(key)`, and `removeItem(key)`. When a key does not exist, `getItem` returns `null`.\n\n```js\nlocalStorage.removeItem(\"missingKey\");\nconsole.log(localStorage.getItem(\"missingKey\")); // null\n```\n\nCommon mistake: checking `=== undefined` for a missing key instead of `=== null`."
         },
         {
           "heading": "JSON SERIALIZATION",
-          "body": "OUTLINE"
+          "concept": "json-serialization",
+          "body": "Web Storage can only store strings. Use `JSON.stringify(obj)` when saving objects or arrays, and `JSON.parse(str)` when reading them back into JavaScript values.\n\n```js\nconst hero = { name: \"Aria\", level: 5 };\nlocalStorage.setItem(\"hero\", JSON.stringify(hero));\nconst loaded = JSON.parse(localStorage.getItem(\"hero\"));\nconsole.log(loaded.name); // Aria\n```\n\nCommon mistake: passing an object directly to `setItem` without `JSON.stringify`, which saves `\"[object Object]\"`."
         }
       ],
       "exercise": {
@@ -1344,11 +1404,13 @@
       "lessonSections": [
         {
           "heading": "BOSS BATTLE INTRO",
-          "body": "The Call Master guards the exit of World 2: Functions & Data. You will face 3 multiple-choice phases covering functions, arrays, and objects—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nfunction ready(hero = \"Callweaver\") {\n  return `${hero} enters the arena!`;\n}\nconsole.log(ready());\n```"
+          "concept": "boss-recap",
+          "body": "The Browser Overlord guards the exit of World 5: Browser JS. You will face 3 multiple-choice phases covering the DOM, Events, and Forms & Web Storage—every wrong answer costs 1 heart, so read each snippet carefully.\n\n```js\nconst saved = JSON.stringify({ ready: true });\nconsole.log(JSON.parse(saved).ready); // true\n```"
         },
         {
           "heading": "CUMULATIVE REVIEW",
-          "body": "Quick recap before battle: functions return `undefined` without `return` and use default parameters when `undefined` is passed; `.map()`, `.filter()`, and `.pop()` work on arrays; `{ ...obj }`, `Object.entries(obj)`, and destructuring defaults `{ hp, mp = 10 }` unpack and copy objects.\n\n```js\nconst { hp, mp = 10 } = { hp: 50 };\nconst nums = [2, 4, 6].filter(n => n > 2);\nconsole.log(hp, mp, nums.length); // 50 10 2\n```"
+          "concept": "boss-recap",
+          "body": "Quick recap before battle: query elements with `querySelector`/`querySelectorAll`, update text safely with `textContent`, toggle classes with `classList`, and append nodes with `createElement` + `appendChild`; attach handlers with `addEventListener` (`removeEventListener` needs the same function), know `event.target` vs `currentTarget`, bubbling, and `closest()` delegation; intercept `submit` with `preventDefault()`, read `input.value` or `FormData`, and keep server validation; and use `localStorage`/`sessionStorage` with `getItem`/`setItem` and `JSON.stringify`/`JSON.parse`.\n\n```js\nconst obj = { score: 100 };\nconsole.log(JSON.parse(JSON.stringify(obj)).score); // 100\n```"
         }
       ],
       "exercise": {

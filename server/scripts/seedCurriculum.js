@@ -134,22 +134,28 @@ async function validateCurriculum(curriculum) {
         errors.push(`World 1 mission ${m.slug} exercise must have non-empty prompt, starterCode, and hint`);
       }
     }
-    if (m.world === 'world-2-functions-data') {
+    const validatedWorlds = [
+      'world-2-functions-data',
+      'world-3-modern-js',
+      'world-4-async-js',
+      'world-5-browser-js',
+    ];
+    if (validatedWorlds.includes(m.world)) {
       const sections = Array.isArray(m.lessonSections) ? m.lessonSections : [];
       if (sections.length === 0) {
-        errors.push(`World 2 mission ${m.slug} must have lessonSections`);
+        errors.push(`${m.world} mission ${m.slug} must have lessonSections`);
       }
       sections.forEach((sec, idx) => {
         const heading = typeof sec?.heading === 'string' ? sec.heading.trim() : '';
         const body = typeof sec?.body === 'string' ? sec.body.trim() : '';
         if (!heading || !body) {
-          errors.push(`World 2 mission ${m.slug} section ${idx + 1} must have non-empty heading and body`);
+          errors.push(`${m.world} mission ${m.slug} section ${idx + 1} must have non-empty heading and body`);
         }
         if (body === 'OUTLINE') {
-          errors.push(`World 2 mission ${m.slug} section ${idx + 1} must not be OUTLINE`);
+          errors.push(`${m.world} mission ${m.slug} section ${idx + 1} must not be OUTLINE`);
         }
         if (htmlTagPattern.test(heading) || htmlTagPattern.test(body)) {
-          errors.push(`World 2 mission ${m.slug} section ${idx + 1} must not contain HTML tags`);
+          errors.push(`${m.world} mission ${m.slug} section ${idx + 1} must not contain HTML tags`);
         }
       });
     }
