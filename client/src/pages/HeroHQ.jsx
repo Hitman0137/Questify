@@ -96,7 +96,7 @@ export default function HeroHQ() {
             0 Quests Cleared — Begin Quest 1: Variables &amp; Data Types!
           </p>
           <Link
-            to="/missions/1"
+            to="/quest-arena"
             className="inline-block arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
           >
             Enter Quest Arena

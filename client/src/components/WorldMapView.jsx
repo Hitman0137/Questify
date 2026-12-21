@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useWarpNavigate } from '../game/transition/useWarpNavigate'
 import {
   countCompleted,
   findCurrentQuest,
@@ -56,10 +57,12 @@ function BossIcon() {
 
 function MissionNode({
   mission,
+  worldOrder,
   isCurrent,
   currentQuestRef,
   isLockedMessageVisible,
   onLockedClick,
+  onOpenMission,
 }) {
   const status = getMissionStatus(mission)
   const isLocked = status === 'locked'
@@ -200,6 +203,7 @@ function MissionNode({
     <Link
       ref={isCurrent ? currentQuestRef : undefined}
       to={`/missions/${mission._id}`}
+      onClick={(e) => onOpenMission(e, mission, worldOrder)}
       aria-label={ariaLabel}
       className={cardClasses}
     >
@@ -209,6 +213,7 @@ function MissionNode({
 }
 
 export default function WorldMapView({ worlds = [], finalProjectUnlocked = false }) {
+  const warpNavigate = useWarpNavigate()
   const [lockedNoticeId, setLockedNoticeId] = useState(null)
   const currentQuestRef = useRef(null)
 
@@ -236,6 +241,18 @@ export default function WorldMapView({ worlds = [], finalProjectUnlocked = false
 
   const handleLockedClick = (missionId) => {
     setLockedNoticeId(missionId)
+  }
+
+  const handleOpenMission = (e, mission, worldOrder) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return
+    }
+    e.preventDefault()
+    const orderNum = Number.isInteger(worldOrder) && worldOrder >= 1 && worldOrder <= 5 ? worldOrder : 1
+    warpNavigate(`/missions/${mission._id}`, {
+      world: `w${orderNum}`,
+      variant: mission.isBoss ? 'boss' : 'default',
+    })
   }
 
   return (
@@ -294,10 +311,12 @@ export default function WorldMapView({ worlds = [], finalProjectUnlocked = false
                     >
                       <MissionNode
                         mission={mission}
+                        worldOrder={world.order}
                         isCurrent={currentQuest?._id === mission._id}
                         currentQuestRef={currentQuestRef}
                         isLockedMessageVisible={lockedNoticeId === mission._id}
                         onLockedClick={handleLockedClick}
+                        onOpenMission={handleOpenMission}
                       />
                     </div>
                   )
@@ -308,10 +327,12 @@ export default function WorldMapView({ worlds = [], finalProjectUnlocked = false
                 <div className="pt-2">
                   <MissionNode
                     mission={bossMission}
+                    worldOrder={world.order}
                     isCurrent={currentQuest?._id === bossMission._id}
                     currentQuestRef={currentQuestRef}
                     isLockedMessageVisible={lockedNoticeId === bossMission._id}
                     onLockedClick={handleLockedClick}
+                    onOpenMission={handleOpenMission}
                   />
                 </div>
               )}

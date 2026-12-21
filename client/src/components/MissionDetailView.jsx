@@ -1,14 +1,30 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useWarpNavigate } from '../game/transition/useWarpNavigate'
 import { LessonBlocks } from './LessonText'
 import { shapeMissionForDisplay } from '../utils/missionUtils'
 
 export default function MissionDetailView({ mission: rawMission }) {
+  const warpNavigate = useWarpNavigate()
   const mission = shapeMissionForDisplay(rawMission)
   const [showHint, setShowHint] = useState(false)
 
   const isBoss = mission.isBoss
   const isCompleted = mission.status === 'completed'
+  const worldOrder = Number.isInteger(mission.world?.order) && mission.world.order >= 1 && mission.world.order <= 5
+    ? mission.world.order
+    : 1
+
+  const handleWarpTo = (e, to) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return
+    }
+    e.preventDefault()
+    warpNavigate(to, {
+      world: `w${worldOrder}`,
+      variant: isBoss ? 'boss' : 'default',
+    })
+  }
 
   return (
     <article className="space-y-gutter-xl overflow-x-hidden min-w-0">
@@ -183,12 +199,14 @@ export default function MissionDetailView({ mission: rawMission }) {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to={`/missions/${encodeURIComponent(mission._id)}/play`}
+            onClick={(e) => handleWarpTo(e, `/missions/${encodeURIComponent(mission._id)}/play`)}
             className="inline-flex items-center justify-center min-h-[44px] font-label text-xs uppercase tracking-wider px-4 py-3 rounded-md border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base"
           >
             Play (new flow)
           </Link>
           <Link
             to={`/missions/${encodeURIComponent(mission._id)}/quiz`}
+            onClick={(e) => handleWarpTo(e, `/missions/${encodeURIComponent(mission._id)}/quiz`)}
             className="inline-flex items-center justify-center min-h-[44px] arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base"
           >
             Start quiz

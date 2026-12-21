@@ -6,7 +6,7 @@ export const DASHBOARD_PLACEHOLDER = {
     title: 'Daily Warmup: Type Coercion',
     rewardXp: 50,
     objective: 'Complete 1 Quest Arena battle today to keep your streak alive.',
-    to: '/missions/1',
+    to: '/quest-arena',
     ctaLabel: 'Open Quest Arena',
   },
   continueQuest: {
@@ -14,7 +14,7 @@ export const DASHBOARD_PLACEHOLDER = {
     title: 'Variables & Data Types',
     gameName: 'Memory Vaults',
     progressPercent: 40,
-    to: '/missions/1',
+    to: '/quest-arena',
     ctaLabel: 'Continue Quest',
   },
   recommendedQuests: [
@@ -23,7 +23,7 @@ export const DASHBOARD_PLACEHOLDER = {
       tag: 'NEXT QUEST',
       title: 'Quest 1: Variables & Data Types',
       detail: 'Start in World 1: Foundations',
-      to: '/missions/1',
+      to: '/quest-arena',
     },
     {
       id: 'rec-2',

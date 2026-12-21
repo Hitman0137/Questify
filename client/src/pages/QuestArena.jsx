@@ -9,6 +9,7 @@ export default function QuestArena() {
   const { id } = useParams()
   const [mission, setMission] = useState(null)
   const [status, setStatus] = useState('loading')
+  const [loadedId, setLoadedId] = useState(null)
   const [errorKind, setErrorKind] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [reloadCount, setReloadCount] = useState(0)
@@ -30,6 +31,7 @@ export default function QuestArena() {
         const data = await getMission(id)
         if (cancelled) return
         setMission(data?.mission || null)
+        setLoadedId(id)
         setStatus('ready')
       } catch (err) {
         if (cancelled) return
@@ -41,6 +43,7 @@ export default function QuestArena() {
           setErrorMessage(parsed.banner || 'Unable to load this quest. Please try again.')
         }
 
+        setLoadedId(id)
         setStatus('error')
       }
     }
@@ -52,7 +55,7 @@ export default function QuestArena() {
     }
   }, [id, reloadCount])
 
-  if (status === 'loading') {
+  if (status === 'loading' || loadedId !== id) {
     return (
       <section
         aria-label="Loading Quest"
