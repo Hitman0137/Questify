@@ -1,36 +1,54 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import FormMessage from '../components/FormMessage'
-import { DASHBOARD_PLACEHOLDER } from '../data/dashboardPlaceholder'
 import { useAuth } from '../hooks/useAuth'
-import { getXpDisplayProgress, XP_PER_LEVEL } from '../utils/xpDisplay'
-
-function SampleTag() {
-  return (
-    <span className="font-label text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-outline-variant text-text-muted">
-      Sample Data
-    </span>
-  )
-}
+import { getMyProgress } from '../services/missionService'
+import { parseAuthError } from '../utils/authError'
+import {
+  buildTrophyList,
+  computeXpBarPercent,
+  resolveContinueQuestTarget,
+} from '../utils/profileUtils'
 
 export default function HeroHQ() {
-  const { user, status } = useAuth()
+  const { user, status: authStatus } = useAuth()
+  const [progress, setProgress] = useState(null)
+  const [loadStatus, setLoadStatus] = useState('loading')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [reloadCount, setReloadCount] = useState(0)
 
-  // Placeholder data is static on Day 6; error/loading/empty states are designed per WIREFRAMES.md.
-  const isLoading = status === 'loading'
-  const errorMessage = null
+  const handleRetry = useCallback(() => {
+    setReloadCount((c) => c + 1)
+  }, [])
 
-  const heroName = user?.username || 'Hero'
-  const level = user?.level ?? 1
-  const { totalXp, xpInLevel, xpPercent } = getXpDisplayProgress(user?.xp)
-  const streak = Math.max(0, Number(user?.streak) || 0)
+  useEffect(() => {
+    if (authStatus !== 'authenticated') return undefined
+    let cancelled = false
 
-  const { dailyQuest, continueQuest, recommendedQuests, trophies, stats } = DASHBOARD_PLACEHOLDER
-  const hasAnyPlaceholder =
-    Boolean(dailyQuest) || Boolean(continueQuest) || recommendedQuests.length > 0
+    async function load() {
+      setLoadStatus('loading')
+      setErrorMessage('')
+      try {
+        const data = await getMyProgress()
+        if (cancelled) return
+        setProgress(data || null)
+        setLoadStatus('ready')
+      } catch (err) {
+        if (cancelled) return
+        const parsed = parseAuthError(err)
+        setErrorMessage(parsed.banner || 'Unable to load Hero HQ progress. Please try again.')
+        setLoadStatus('error')
+      }
+    }
 
-  if (isLoading) {
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [authStatus, reloadCount])
+
+  if (authStatus === 'loading' || loadStatus === 'loading') {
     return (
-      <section aria-label="Loading Hero HQ" className="space-y-gutter-lg">
+      <section aria-label="Loading Hero HQ" role="status" aria-live="polite" className="space-y-gutter-lg">
         <div className="arcade-card p-gutter-lg h-28 animate-pulse motion-reduce:animate-none" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
           <div className="arcade-card p-gutter-lg h-44 animate-pulse motion-reduce:animate-none" />
@@ -40,11 +58,50 @@ export default function HeroHQ() {
     )
   }
 
+  if (loadStatus === 'error') {
+    return (
+      <section
+        aria-labelledby="hero-hq-error-heading"
+        role="status"
+        aria-live="polite"
+        className="arcade-card p-gutter-xl text-center space-y-gutter-md"
+      >
+        <p className="font-label text-xs uppercase tracking-widest text-error">
+          Telemetry Offline
+        </p>
+        <h1 id="hero-hq-error-heading" className="font-headline text-2xl text-text-primary">
+          Unable to load Hero HQ
+        </h1>
+        <p className="font-body text-sm text-text-secondary">{errorMessage}</p>
+        <div>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+          >
+            Retry
+          </button>
+        </div>
+      </section>
+    )
+  }
+
+  const heroName = user?.username || 'Hero'
+  const level = progress?.level ?? 1
+  const totalXp = progress?.totalXp ?? 0
+  const xpIntoLevel = progress?.xpIntoLevel ?? 0
+  const xpForNextLevel = progress?.xpForNextLevel ?? 40
+  const xpPercent = computeXpBarPercent(xpIntoLevel, xpForNextLevel)
+  const clears = progress?.clears ?? 0
+  const totalMissions = progress?.totalMissions ?? 0
+  const nextQuest = progress?.nextQuest || null
+  const trophies = buildTrophyList(progress?.trophies)
+  const unlockedTrophyCount = trophies.filter((t) => t.unlocked).length
+  const streak = Math.max(0, Number(user?.streak) || 0)
+  const continueTarget = resolveContinueQuestTarget(nextQuest)
+
   return (
     <section aria-labelledby="hero-hq-heading" className="space-y-gutter-xl">
-      {errorMessage && <FormMessage type="error" message={errorMessage} />}
-
-      {/* Real AuthContext Hero Header (no wrapper frame around page) */}
       <header className="arcade-card p-gutter-lg sm:p-gutter-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-gutter-lg">
         <div className="space-y-2">
           <p className="font-label text-xs uppercase tracking-widest text-neon-cyan">
@@ -59,19 +116,19 @@ export default function HeroHQ() {
         </div>
 
         <div className="flex flex-wrap items-center gap-gutter-lg">
-          <div className="space-y-1.5 min-w-[200px]">
-            <div className="flex items-center justify-between font-label text-xs">
+          <div className="space-y-1.5 min-w-[220px]">
+            <div className="flex items-center justify-between font-label text-xs gap-3">
               <span className="text-neon-gold">LV {level}</span>
               <span className="text-neon-cyan tabular-nums">
-                {xpInLevel} / {XP_PER_LEVEL} XP ({totalXp} total)
+                {xpIntoLevel} / {xpForNextLevel} XP ({totalXp} total)
               </span>
             </div>
             <div
               className="xp-bar-track h-2.5 w-full"
               role="progressbar"
-              aria-valuenow={xpInLevel}
+              aria-valuenow={xpIntoLevel}
               aria-valuemin={0}
-              aria-valuemax={XP_PER_LEVEL}
+              aria-valuemax={xpForNextLevel}
               aria-label="Level XP progress"
             >
               <div
@@ -90,156 +147,112 @@ export default function HeroHQ() {
         </div>
       </header>
 
-      {!hasAnyPlaceholder ? (
-        <div className="arcade-card p-gutter-xl text-center space-y-gutter-md">
-          <p className="font-body text-sm text-text-secondary">
-            0 Quests Cleared — Begin Quest 1: Variables &amp; Data Types!
-          </p>
-          <Link
-            to="/quest-arena"
-            className="inline-block arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-          >
-            Enter Quest Arena
-          </Link>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
-          {/* PLACEHOLDER: Continue Your Quest */}
-          <article className="arcade-card p-gutter-lg flex flex-col justify-between gap-gutter-md">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-label text-xs uppercase text-neon-cyan">
-                  Continue Your Quest
-                </span>
-                <SampleTag />
-              </div>
-              <p className="font-label text-[11px] text-text-muted">{continueQuest.questLabel}</p>
-              <h2 className="font-headline text-2xl text-text-primary">
-                {continueQuest.title}
-              </h2>
-              <p className="font-body text-xs text-text-secondary">{continueQuest.gameName}</p>
-              <div className="xp-bar-track h-2 w-full mt-2" aria-hidden="true">
-                <div
-                  className="xp-bar-fill h-full motion-reduce:transition-none"
-                  style={{ width: `${continueQuest.progressPercent}%` }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <Link
-                to={continueQuest.to}
-                className="inline-block arcade-btn bg-primary text-on-primary text-xs uppercase px-4 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-              >
-                {continueQuest.ctaLabel}
-              </Link>
-            </div>
-          </article>
-
-          {/* PLACEHOLDER: Daily Quest Card */}
-          <article className="arcade-card p-gutter-lg flex flex-col justify-between gap-gutter-md">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-label text-xs uppercase text-neon-gold">
-                  Daily Quest
-                </span>
-                <SampleTag />
-              </div>
-              <h2 className="font-headline text-2xl text-text-primary">{dailyQuest.title}</h2>
-              <p className="font-body text-sm text-text-secondary">{dailyQuest.objective}</p>
-              <p className="font-label text-xs text-neon-emerald">+{dailyQuest.rewardXp} XP</p>
-            </div>
-
-            <div>
-              <Link
-                to={dailyQuest.to}
-                className="inline-block rounded-md bg-surface-high border-2 border-neon-gold/60 font-label text-xs uppercase px-4 py-2.5 text-neon-gold hover:border-neon-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-              >
-                {dailyQuest.ctaLabel}
-              </Link>
-            </div>
-          </article>
-
-          {/* PLACEHOLDER: Recommended Next Quests */}
-          <article className="arcade-card p-gutter-lg space-y-gutter-md">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-headline text-xl text-text-primary">Recommended Next</h2>
-              <SampleTag />
-            </div>
-            <ul className="space-y-2.5">
-              {recommendedQuests.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    to={item.to}
-                    className="block rounded-md bg-surface-low border border-outline-variant hover:border-neon-cyan p-3 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-label text-[10px] text-neon-cyan">{item.tag}</span>
-                      <span className="font-label text-[10px] text-text-muted">Open -&gt;</span>
-                    </div>
-                    <p className="font-body text-sm font-medium text-text-primary mt-1">
-                      {item.title}
-                    </p>
-                    <p className="font-body text-xs text-text-muted">{item.detail}</p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </article>
-
-          {/* PLACEHOLDER: Trophy Shelf & Stats Block */}
-          <div className="space-y-gutter-lg">
-            <article className="arcade-card p-gutter-lg space-y-gutter-md">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-headline text-xl text-text-primary">Trophy Shelf</h2>
-                <SampleTag />
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {trophies.map((trophy) => (
-                  <div
-                    key={trophy.id}
-                    className={`rounded-md border px-3 py-2 font-label text-[11px] ${
-                      trophy.unlocked
-                        ? 'border-neon-gold/70 bg-surface-low text-neon-gold'
-                        : 'border-outline-variant bg-surface-lowest text-text-muted opacity-70'
-                    }`}
-                  >
-                    <span aria-hidden="true">{trophy.unlocked ? '🏆 ' : '🔒 '}</span>
-                    {trophy.title}
-                  </div>
-                ))}
-              </div>
-            </article>
-
-            <article className="arcade-card p-gutter-lg space-y-gutter-sm">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-headline text-xl text-text-primary">Arena Stats</h2>
-                <SampleTag />
-              </div>
-              <dl className="grid grid-cols-3 gap-2 text-center pt-1">
-                <div className="rounded-md bg-surface-low border border-outline-variant p-2.5">
-                  <dt className="font-label text-[10px] text-text-muted uppercase">Quests</dt>
-                  <dd className="font-label text-xs text-text-primary mt-1 tabular-nums">
-                    {stats.questsCleared}
-                  </dd>
-                </div>
-                <div className="rounded-md bg-surface-low border border-outline-variant p-2.5">
-                  <dt className="font-label text-[10px] text-text-muted uppercase">World</dt>
-                  <dd className="font-label text-xs text-neon-cyan mt-1 tabular-nums">
-                    {stats.worldProgress}
-                  </dd>
-                </div>
-                <div className="rounded-md bg-surface-low border border-outline-variant p-2.5">
-                  <dt className="font-label text-[10px] text-text-muted uppercase">Accuracy</dt>
-                  <dd className="font-label text-xs text-neon-emerald mt-1 tabular-nums">
-                    {stats.accuracy}
-                  </dd>
-                </div>
-              </dl>
-            </article>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+        <article className="arcade-card p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <div className="space-y-2">
+            <span className="font-label text-xs uppercase text-neon-cyan">
+              Continue Quest
+            </span>
+            {nextQuest ? (
+              <>
+                {nextQuest.worldName && (
+                  <p className="font-label text-[11px] text-neon-gold">{nextQuest.worldName}</p>
+                )}
+                <h2 className="font-headline text-2xl text-text-primary">{nextQuest.title}</h2>
+                {nextQuest.gameName && (
+                  <p className="font-body text-xs text-text-secondary">{nextQuest.gameName}</p>
+                )}
+              </>
+            ) : totalMissions > 0 && clears >= totalMissions ? (
+              <>
+                <h2 className="font-headline text-2xl text-neon-emerald">All Quests Cleared!</h2>
+                <p className="font-body text-sm text-text-secondary">
+                  You have completed every published quest. Replay any mission from the World Map.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="font-headline text-2xl text-text-primary">No Quests Available</h2>
+                <p className="font-body text-sm text-text-secondary">
+                  Check the World Map to view available quests.
+                </p>
+              </>
+            )}
           </div>
-        </div>
-      )}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to={continueTarget}
+              className="inline-block arcade-btn bg-primary text-on-primary text-xs uppercase px-4 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+            >
+              {nextQuest ? 'Continue Quest' : 'Open World Map'}
+            </Link>
+            <Link
+              to="/profile"
+              className="inline-block font-label text-xs uppercase tracking-wider px-4 py-2.5 rounded-md border border-outline-variant text-text-secondary hover:border-neon-cyan hover:text-neon-cyan transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+            >
+              View Profile
+            </Link>
+          </div>
+        </article>
+
+        <article className="arcade-card p-gutter-lg space-y-gutter-md">
+          <h2 className="font-headline text-xl text-text-primary">Hero Stats</h2>
+          <dl className="grid grid-cols-3 gap-2 text-center pt-1">
+            <div className="rounded-md bg-surface-low border border-outline-variant p-3">
+              <dt className="font-label text-[10px] text-text-muted uppercase">Cleared</dt>
+              <dd className="font-label text-sm text-text-primary mt-1 tabular-nums">
+                {clears} / {totalMissions}
+              </dd>
+            </div>
+            <div className="rounded-md bg-surface-low border border-outline-variant p-3">
+              <dt className="font-label text-[10px] text-text-muted uppercase">Total XP</dt>
+              <dd className="font-label text-sm text-neon-cyan mt-1 tabular-nums">{totalXp}</dd>
+            </div>
+            <div className="rounded-md bg-surface-low border border-outline-variant p-3">
+              <dt className="font-label text-[10px] text-text-muted uppercase">Trophies</dt>
+              <dd className="font-label text-sm text-neon-gold mt-1 tabular-nums">
+                {unlockedTrophyCount} / {trophies.length}
+              </dd>
+            </div>
+          </dl>
+          {clears === 0 && (
+            <p className="font-body text-xs text-text-secondary">
+              0 quests cleared yet — start your first quest to earn XP and unlock trophies.
+            </p>
+          )}
+        </article>
+
+        <article className="arcade-card p-gutter-lg space-y-gutter-md md:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-headline text-xl text-text-primary">Trophy Shelf</h2>
+            <Link
+              to="/profile"
+              className="font-label text-xs uppercase tracking-wider text-neon-cyan hover:underline"
+            >
+              All Stats &rarr;
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {trophies.map((trophy) => (
+              <div
+                key={trophy.id}
+                className={`rounded-md border px-3 py-2.5 space-y-1 ${
+                  trophy.unlocked
+                    ? 'border-neon-gold/70 bg-surface-low text-neon-gold'
+                    : 'border-outline-variant bg-surface-lowest text-text-muted opacity-75'
+                }`}
+              >
+                <p className="font-label text-xs">
+                  <span aria-hidden="true">{trophy.unlocked ? '🏆 ' : '🔒 '}</span>
+                  {trophy.title}
+                </p>
+                <p className="font-body text-xs text-text-secondary">{trophy.description}</p>
+              </div>
+            ))}
+          </div>
+        </article>
+      </div>
     </section>
   )
 }

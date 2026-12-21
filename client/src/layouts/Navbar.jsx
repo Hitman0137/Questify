@@ -50,6 +50,9 @@ export default function Navbar() {
           <NavLink to="/ai-assistant" className={linkClass}>
             AI Guide
           </NavLink>
+          <NavLink to="/profile" className={linkClass}>
+            Profile
+          </NavLink>
 
           {/* Player HUD (display only) */}
           <div

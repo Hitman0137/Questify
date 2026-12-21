@@ -2,17 +2,66 @@ import { Router } from 'express';
 import User from '../models/User.js';
 import UserProgress from '../models/UserProgress.js';
 import { createUserRateLimiter } from '../middleware/rateLimitMiddleware.js';
+import { loadUserUnlockState } from '../utils/missionAccess.js';
 import { getLevelProgress } from '../utils/rewards.js';
+
+function buildCurriculumProgress(worlds, unlockState) {
+  const sequence = Array.isArray(unlockState?.sequence) ? unlockState.sequence : [];
+  const completedIds = unlockState?.completedMissionIds instanceof Set
+    ? unlockState.completedMissionIds
+    : new Set();
+  const worldById = new Map(
+    (Array.isArray(worlds) ? worlds : []).map((w) => [String(w._id), w])
+  );
+
+  let nextQuest = null;
+  if (unlockState?.nextMissionId) {
+    const nextMission = sequence.find((m) => String(m._id) === String(unlockState.nextMissionId));
+    if (nextMission) {
+      const world = worldById.get(String(nextMission.world));
+      nextQuest = {
+        _id: String(nextMission._id),
+        title: nextMission.title,
+        gameName: nextMission.gameName || '',
+        order: nextMission.order,
+        worldName: world?.name || '',
+      };
+    }
+  }
+
+  const worldsProgress = (Array.isArray(worlds) ? worlds : []).map((w) => {
+    const worldMissions = sequence.filter((m) => String(m.world) === String(w._id));
+    const completed = worldMissions.filter((m) => completedIds.has(String(m._id))).length;
+    return {
+      _id: String(w._id),
+      name: w.name,
+      order: w.order,
+      completed,
+      total: worldMissions.length,
+      unlocked: typeof unlockState?.isWorldUnlocked === 'function'
+        ? unlockState.isWorldUnlocked(w._id)
+        : false,
+    };
+  });
+
+  return {
+    totalMissions: sequence.length,
+    nextQuest,
+    worldsProgress,
+  };
+}
 
 export function createMeProgressHandler({
   UserModel = User,
   UserProgressModel = UserProgress,
+  loadUnlockState = null,
 } = {}) {
   return async function getMyProgress(req, res, next) {
     try {
-      const [user, clears] = await Promise.all([
+      const [user, clears, unlockData] = await Promise.all([
         UserModel.findById(req.user.id).select('xp level trophies').lean(),
         UserProgressModel.countDocuments({ user: req.user.id, status: 'completed' }),
+        typeof loadUnlockState === 'function' ? loadUnlockState(req.user.id) : null,
       ]);
 
       if (!user) {
@@ -25,16 +74,22 @@ export function createMeProgressHandler({
       const totalXp = Number.isFinite(user.xp) ? user.xp : 0;
       const { level, xpIntoLevel, xpForNextLevel } = getLevelProgress(totalXp);
 
+      const data = {
+        totalXp,
+        level,
+        xpIntoLevel,
+        xpForNextLevel,
+        trophies: Array.isArray(user.trophies) ? user.trophies : [],
+        clears,
+      };
+
+      if (unlockData) {
+        Object.assign(data, buildCurriculumProgress(unlockData.worlds, unlockData.unlockState));
+      }
+
       return res.status(200).json({
         success: true,
-        data: {
-          totalXp,
-          level,
-          xpIntoLevel,
-          xpForNextLevel,
-          trophies: Array.isArray(user.trophies) ? user.trophies : [],
-          clears,
-        },
+        data,
       });
     } catch (err) {
       return next(err);
@@ -42,10 +97,18 @@ export function createMeProgressHandler({
   };
 }
 
-export function createMeRoutes(deps = {}) {
+export function createMeRoutes({
+  UserModel = User,
+  UserProgressModel = UserProgress,
+  loadUnlockState = loadUserUnlockState,
+} = {}) {
   const router = Router();
   const meLimiter = createUserRateLimiter({ windowMs: 60_000, maxRequests: 60 });
-  router.get('/progress', meLimiter, createMeProgressHandler(deps));
+  router.get(
+    '/progress',
+    meLimiter,
+    createMeProgressHandler({ UserModel, UserProgressModel, loadUnlockState })
+  );
   return router;
 }
 

@@ -10,6 +10,7 @@ import HeroHQ from './pages/HeroHQ'
 import Login from './pages/Login'
 import MissionDemo from './pages/MissionDemo'
 import PlayQuest from './pages/PlayQuest'
+import Profile from './pages/Profile'
 import QuestArena from './pages/QuestArena'
 import QuestArenaEntry from './pages/QuestArenaEntry'
 import QuizPage from './pages/QuizPage'
@@ -39,6 +40,7 @@ function App() {
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/dashboard" element={<HeroHQ />} />
+                <Route path="/profile" element={<Profile />} />
                 <Route path="/learning-path" element={<WorldMap />} />
                 <Route path="/quest-arena" element={<QuestArenaEntry />} />
                 <Route path="/missions/:id" element={<QuestArena />} />

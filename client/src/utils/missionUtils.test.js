@@ -1,6 +1,5 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { DASHBOARD_PLACEHOLDER } from '../data/dashboardPlaceholder.js'
 import {
   classifyMissionError,
   resolveQuestArenaTarget,
@@ -98,11 +97,5 @@ describe('resolveQuestArenaTarget', () => {
     assert.equal(resolveQuestArenaTarget(null), '/learning-path')
     assert.equal(resolveQuestArenaTarget(undefined), '/learning-path')
     assert.equal(resolveQuestArenaTarget('bad'), '/learning-path')
-  })
-
-  it('dashboard placeholder links never hardcode invalid /missions/1 ids', () => {
-    assert.equal(DASHBOARD_PLACEHOLDER.dailyQuest.to, '/quest-arena')
-    assert.equal(DASHBOARD_PLACEHOLDER.continueQuest.to, '/quest-arena')
-    assert.equal(DASHBOARD_PLACEHOLDER.recommendedQuests[0].to, '/quest-arena')
   })
 })
