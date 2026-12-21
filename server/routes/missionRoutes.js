@@ -13,6 +13,7 @@ router.post('/:id/blanks/check', questFlowLimiter, defaultQuestFlowController.po
 router.get('/:id/guide/recap', questFlowLimiter, defaultQuestFlowController.getGuideRecap);
 router.post('/:id/battle/start', questFlowLimiter, defaultQuestFlowController.postBattleStart);
 router.post('/:id/battle/attack', questFlowLimiter, defaultQuestFlowController.postBattleAttack);
+router.post('/:id/battle/answer', questFlowLimiter, defaultQuestFlowController.postBattleAnswer);
 router.post('/:id/boss/start', questFlowLimiter, defaultQuestFlowController.postBossStart);
 router.get('/:id/boss/phase', questFlowLimiter, defaultQuestFlowController.getBossPhase);
 router.post('/:id/boss/answer', questFlowLimiter, defaultQuestFlowController.postBossAnswer);

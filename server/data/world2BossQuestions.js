@@ -1,0 +1,97 @@
+export const WORLD2_BOSS_PHASES = [
+  {
+    phase: 1,
+    concept: 'functions',
+    questions: [
+      {
+        id: 'w2-b1-1',
+        concept: 'functions',
+        difficulty: 'medium',
+        prompt: 'What does `function f(a, b = 3) { return a + b; } f(4)` return?',
+        choices: ['4', '7', 'NaN', 'undefined'],
+        correctIndex: 1,
+      },
+      {
+        id: 'w2-b1-2',
+        concept: 'functions',
+        difficulty: 'medium',
+        prompt: 'Which is true about a `let` variable declared inside a function?',
+        choices: [
+          'It is accessible globally',
+          'It is scoped to that function',
+          'It persists across calls',
+          'It is hoisted above the script',
+        ],
+        correctIndex: 1,
+      },
+      {
+        id: 'w2-b1-3',
+        concept: 'functions',
+        difficulty: 'easy',
+        prompt: 'What does a function return if `return;` has no expression?',
+        choices: ['null', '0', 'undefined', 'false'],
+        correctIndex: 2,
+      },
+    ],
+  },
+  {
+    phase: 2,
+    concept: 'arrays',
+    questions: [
+      {
+        id: 'w2-b2-1',
+        concept: 'arrays',
+        difficulty: 'medium',
+        prompt: 'What does `[2, 4, 6].filter(n => n > 2).length` evaluate to?',
+        choices: ['1', '2', '3', '10'],
+        correctIndex: 1,
+      },
+      {
+        id: 'w2-b2-2',
+        concept: 'arrays',
+        difficulty: 'medium',
+        prompt: 'Which method transforms every element into a new array of the same length?',
+        choices: ['forEach()', 'map()', 'reduce()', 'find()'],
+        correctIndex: 1,
+      },
+      {
+        id: 'w2-b2-3',
+        concept: 'arrays',
+        difficulty: 'easy',
+        prompt: 'Which method mutates an array by removing its last element?',
+        choices: ['pop()', 'shift()', 'slice()', 'concat()'],
+        correctIndex: 0,
+      },
+    ],
+  },
+  {
+    phase: 3,
+    concept: 'objects',
+    questions: [
+      {
+        id: 'w2-b3-1',
+        concept: 'objects',
+        difficulty: 'medium',
+        prompt: 'After `const { hp, mp = 10 } = { hp: 50 };`, what is `mp`?',
+        choices: ['undefined', 'null', '10', '50'],
+        correctIndex: 2,
+      },
+      {
+        id: 'w2-b3-2',
+        concept: 'objects',
+        difficulty: 'medium',
+        prompt: 'What does `Object.entries({ a: 1 })` return?',
+        choices: ['["a", 1]', '[["a", 1]]', '{ a: 1 }', '["a"]'],
+        correctIndex: 1,
+      },
+      {
+        id: 'w2-b3-3',
+        concept: 'objects',
+        difficulty: 'medium',
+        prompt: 'How do you clone top-level properties of `obj` into a new object?',
+        choices: ['{ ...obj }', '[...obj]', 'obj.clone()', 'Object.copy(obj)'],
+        correctIndex: 0,
+      },
+    ],
+  },
+];

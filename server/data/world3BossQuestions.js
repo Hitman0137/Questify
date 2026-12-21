@@ -1,0 +1,107 @@
+export const WORLD3_BOSS_PHASES = [
+  {
+    phase: 1,
+    concept: 'closures',
+    questions: [
+      {
+        id: 'w3-b1-1',
+        concept: 'closures',
+        difficulty: 'medium',
+        prompt: 'Why does a counter closure keep its `count` between calls?',
+        choices: [
+          'The inner function retains a reference to its lexical environment',
+          'count is stored in localStorage',
+          'count becomes a global variable',
+          'JavaScript caches all return values',
+        ],
+        correctIndex: 0,
+      },
+      {
+        id: 'w3-b1-2',
+        concept: 'closures',
+        difficulty: 'medium',
+        prompt: 'What does `const mul = a => b => a * b; mul(3)(4)` return?',
+        choices: ['7', '12', '34', 'undefined'],
+        correctIndex: 1,
+      },
+      {
+        id: 'w3-b1-3',
+        concept: 'closures',
+        difficulty: 'easy',
+        prompt: 'Which loop variable keyword creates a new binding per iteration?',
+        choices: ['var', 'let', 'global', 'static'],
+        correctIndex: 1,
+      },
+    ],
+  },
+  {
+    phase: 2,
+    concept: 'this-binding',
+    questions: [
+      {
+        id: 'w3-b2-1',
+        concept: 'this-binding',
+        difficulty: 'medium',
+        prompt: 'Which method invokes a function immediately with a given `this` and an array of arguments?',
+        choices: ['bind()', 'call()', 'apply()', 'wrap()'],
+        correctIndex: 2,
+      },
+      {
+        id: 'w3-b2-2',
+        concept: 'this-binding',
+        difficulty: 'medium',
+        prompt: 'Can `.bind()` change the `this` value of an arrow function?',
+        choices: [
+          'Yes, always',
+          'No, arrow functions always keep their lexical this',
+          'Only in strict mode',
+          'Only for methods',
+        ],
+        correctIndex: 1,
+      },
+      {
+        id: 'w3-b2-3',
+        concept: 'this-binding',
+        difficulty: 'easy',
+        prompt: 'What does `fn.bind(ctx)` return?',
+        choices: ['The result of calling fn', 'A new bound function', 'ctx', 'undefined'],
+        correctIndex: 1,
+      },
+    ],
+  },
+  {
+    phase: 3,
+    concept: 'classes-prototypes',
+    questions: [
+      {
+        id: 'w3-b3-1',
+        concept: 'classes-prototypes',
+        difficulty: 'medium',
+        prompt: 'What does `hero instanceof Hero` check?',
+        choices: [
+          'Whether Hero.prototype appears in hero’s prototype chain',
+          'Whether hero has a name property',
+          'Whether Hero is a plain object',
+          'Whether hero is frozen',
+        ],
+        correctIndex: 0,
+      },
+      {
+        id: 'w3-b3-2',
+        concept: 'classes-prototypes',
+        difficulty: 'medium',
+        prompt: 'How do you call a parent class method `speak()` from an overridden subclass method?',
+        choices: ['this.speak()', 'super.speak()', 'parent.speak()', 'base.speak()'],
+        correctIndex: 1,
+      },
+      {
+        id: 'w3-b3-3',
+        concept: 'classes-prototypes',
+        difficulty: 'easy',
+        prompt: 'Which keyword defines a method attached to the class itself rather than instances?',
+        choices: ['class', 'private', 'static', 'shared'],
+        correctIndex: 2,
+      },
+    ],
+  },
+];

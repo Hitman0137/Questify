@@ -1,0 +1,112 @@
+export const WORLD5_BOSS_PHASES = [
+  {
+    phase: 1,
+    concept: 'dom',
+    questions: [
+      {
+        id: 'w5-b1-1',
+        concept: 'dom',
+        difficulty: 'easy',
+        prompt: 'Which method toggles a class on `el` (adds if absent, removes if present)?',
+        choices: ['el.classList.switch()', 'el.classList.toggle()', 'el.classList.flip()', 'el.toggleClass()'],
+        correctIndex: 1,
+      },
+      {
+        id: 'w5-b1-2',
+        concept: 'dom',
+        difficulty: 'medium',
+        prompt: 'Why is `textContent` safer than `innerHTML` for untrusted user text?',
+        choices: [
+          'textContent inserts plain text and does not execute HTML/script markup',
+          'textContent encrypts the string',
+          'innerHTML is synchronous only',
+          'textContent is only for inputs',
+        ],
+        correctIndex: 0,
+      },
+      {
+        id: 'w5-b1-3',
+        concept: 'dom',
+        difficulty: 'easy',
+        prompt: 'Which method appends a newly created node as the last child of `parent`?',
+        choices: ['parent.appendChild(node)', 'parent.push(node)', 'parent.insert(node)', 'parent.addNode(node)'],
+        correctIndex: 0,
+      },
+    ],
+  },
+  {
+    phase: 2,
+    concept: 'events',
+    questions: [
+      {
+        id: 'w5-b2-1',
+        concept: 'events',
+        difficulty: 'medium',
+        prompt: 'In event delegation, how do you check if a click came from a `<button data-action="hit">` inside a container?',
+        choices: [
+          'event.target.closest("button[data-action]")',
+          'event.currentTarget.button',
+          'document.activeButton',
+          'event.source',
+        ],
+        correctIndex: 0,
+      },
+      {
+        id: 'w5-b2-2',
+        concept: 'events',
+        difficulty: 'easy',
+        prompt: 'In which phase do standard `addEventListener(type, fn)` listeners run by default?',
+        choices: ['Capturing phase', 'Bubbling phase', 'Idle phase', 'Unload phase'],
+        correctIndex: 1,
+      },
+      {
+        id: 'w5-b2-3',
+        concept: 'events',
+        difficulty: 'medium',
+        prompt: 'Which method removes a previously registered event listener?',
+        choices: ['detachEventListener', 'removeEventListener', 'offEvent', 'clearListeners'],
+        correctIndex: 1,
+      },
+    ],
+  },
+  {
+    phase: 3,
+    concept: 'forms-storage',
+    questions: [
+      {
+        id: 'w5-b3-1',
+        concept: 'forms-storage',
+        difficulty: 'easy',
+        prompt: 'What happens if you pass a plain object directly to `localStorage.setItem("u", obj)` without `JSON.stringify`?',
+        choices: [
+          'It stores "[object Object]"',
+          'It stores valid JSON automatically',
+          'It throws a TypeError',
+          'It stores nothing',
+        ],
+        correctIndex: 0,
+      },
+      {
+        id: 'w5-b3-2',
+        concept: 'forms-storage',
+        difficulty: 'medium',
+        prompt: 'How do you read a JSON object back from `localStorage` safely?',
+        choices: [
+          'JSON.parse(localStorage.getItem(key))',
+          'localStorage.getObject(key)',
+          'JSON.stringify(localStorage.getItem(key))',
+          'Object.fromStorage(key)',
+        ],
+        correctIndex: 0,
+      },
+      {
+        id: 'w5-b3-3',
+        concept: 'forms-storage',
+        difficulty: 'easy',
+        prompt: 'Which event fires when a user submits an HTML `<form>`?',
+        choices: ['click', 'submit', 'change', 'input'],
+        correctIndex: 1,
+      },
+    ],
+  },
+];

@@ -58,3 +58,9 @@ All routes sit behind `authenticate` (DB-backed JWT) and `createUserRateLimiter`
   - `GET /phase`: returns the current phase (`1..3`), `bossHp`, `lives`, and sanitized question (or combo prompt in phase `3`).
   - `POST /answer`: validates `{ phase, choice }`; correct advances phase and drops `bossHp`; wrong costs `1` life (`0` lives = `defeated` with recap).
   - `POST /combo`: phase `3` final code exercise (`{ passedCount, total }`, `INVALID_TOTAL` enforced, `1` s cooldown); clearing all tests atomically claims `cleared`, sets `bossHp: 0`, and awards XP via `computeXp(..., { isBoss: true })` (`1.5x` boss multiplier, bounded by first-clear-only and `500` XP/day cap).
+
+## 6. Day 27A: Worlds 2–5 Multiple-Choice Battle & World Config
+- **Per-World Config (`server/utils/worldConfig.js`):** Centralizes `worldNumber`, `heroName`, `enemyNames`, `bossName`, and `themeId` for Worlds 1–5; returned as non-secret `worldConfig` on `GET /api/missions/:id/play` alongside `battleMode` (`'code'` for World 1, `'mc'` for Worlds 2–5).
+- **Server-Side MC Mode (`server/data/world{2,3,4,5}QuestQuestions.js`, `world{2,3,4,5}BossQuestions.js`):**
+  - Quests in Worlds 2–5 use `POST /api/missions/:id/battle/start` and `POST /api/missions/:id/battle/answer` (`{ choice }`). Wrong answers cost `1` life (`0` = `defeated`); answering all `N` questions clears the quest and awards XP via `applyClearRewards`.
+  - Bosses in Worlds 2–5 use `POST /api/missions/:id/boss/{start,phase,answer}` across `3` distinct-concept MC phases (`correctIndex` never leaves the server). World 1 code/combo flow is unchanged.

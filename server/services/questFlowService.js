@@ -2,8 +2,10 @@
 import Mission from '../models/Mission.js';
 import User from '../models/User.js';
 import UserProgress from '../models/UserProgress.js';
+import World from '../models/World.js';
 import { defaultAiBridgeService } from './aiBridgeService.js';
 import { loadUserUnlockState } from '../utils/missionAccess.js';
+import { getWorldConfig } from '../utils/worldConfig.js';
 import {
   DAILY_XP_CAP,
   computeXp,
@@ -17,6 +19,40 @@ import {
   sanitizeBossQuestion,
   selectBossPhaseQuestions,
 } from '../data/world1BossQuestions.js';
+import { WORLD2_QUEST_QUESTIONS } from '../data/world2QuestQuestions.js';
+import { WORLD3_QUEST_QUESTIONS } from '../data/world3QuestQuestions.js';
+import { WORLD4_QUEST_QUESTIONS } from '../data/world4QuestQuestions.js';
+import { WORLD5_QUEST_QUESTIONS } from '../data/world5QuestQuestions.js';
+import { WORLD2_BOSS_PHASES } from '../data/world2BossQuestions.js';
+import { WORLD3_BOSS_PHASES } from '../data/world3BossQuestions.js';
+import { WORLD4_BOSS_PHASES } from '../data/world4BossQuestions.js';
+import { WORLD5_BOSS_PHASES } from '../data/world5BossQuestions.js';
+
+const ALL_MC_QUEST_QUESTIONS = {
+  ...WORLD2_QUEST_QUESTIONS,
+  ...WORLD3_QUEST_QUESTIONS,
+  ...WORLD4_QUEST_QUESTIONS,
+  ...WORLD5_QUEST_QUESTIONS,
+};
+
+const ALL_MC_BOSS_PHASES = {
+  'functions-data-boss': WORLD2_BOSS_PHASES,
+  'modern-js-boss': WORLD3_BOSS_PHASES,
+  'async-js-boss': WORLD4_BOSS_PHASES,
+  'browser-js-boss': WORLD5_BOSS_PHASES,
+};
+
+function getMcQuestQuestions(mission) {
+  if (!mission || mission.isBoss) return null;
+  const list = ALL_MC_QUEST_QUESTIONS[mission.slug];
+  return Array.isArray(list) && list.length > 0 ? list : null;
+}
+
+function getMcBossPhases(mission) {
+  if (!mission || !mission.isBoss) return null;
+  const phases = ALL_MC_BOSS_PHASES[mission.slug];
+  return Array.isArray(phases) && phases.length === 3 ? phases : null;
+}
 
 function buildGuideCards(mission) {
   const sections = Array.isArray(mission?.lessonSections) ? mission.lessonSections : [];
@@ -51,6 +87,7 @@ export function createQuestFlowService({
   MissionModel = Mission,
   UserModel = User,
   UserProgressModel = UserProgress,
+  WorldModel = World,
   loadUnlockState = loadUserUnlockState,
   aiBridgeService = defaultAiBridgeService,
   attackCooldownMs = 1000,
@@ -88,6 +125,19 @@ export function createQuestFlowService({
       .select('guideProgress')
       .lean();
 
+    let worldDoc = null;
+    if (mission.world && typeof WorldModel?.findById === 'function') {
+      try {
+        worldDoc = await WorldModel.findById(mission.world).select('slug name order').lean();
+      } catch {
+        worldDoc = null;
+      }
+    }
+    const worldConfig = getWorldConfig(worldDoc || mission.world);
+    const mcQuestions = getMcQuestQuestions(mission);
+    const mcBossPhases = getMcBossPhases(mission);
+    const battleMode = mcQuestions || mcBossPhases ? 'mc' : 'code';
+
     const guideCards = buildGuideCards(mission);
     const gp = progress?.guideProgress || {};
     const viewedCards = Array.isArray(gp.viewedCards) ? gp.viewedCards : [];
@@ -106,6 +156,9 @@ export function createQuestFlowService({
           isBoss: Boolean(mission.isBoss),
           topicTags: mission.topicTags || [],
         },
+        worldConfig,
+        battleMode,
+        ...(mcQuestions ? { questionCount: mcQuestions.length } : {}),
         guideCards,
         exercise: sanitizePlayExercise(mission.exercise),
         guideProgress: {
@@ -256,16 +309,18 @@ export function createQuestFlowService({
     const { mission } = resolved;
 
     const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
-      .select('battleSession')
+      .select('battleSession status bestStars xpAwarded clearedAt completedAt')
       .lean();
     const prev = existing?.battleSession;
     const now = new Date(nowFn());
 
+    const mcQuestions = getMcQuestQuestions(mission);
     let nextSession;
     if (!prev || !prev.startedAt) {
       nextSession = {
         lives: 3,
         attempts: 0,
+        mcIndex: 0,
         hintsUsed: 0,
         status: 'active',
         startedAt: now,
@@ -275,6 +330,7 @@ export function createQuestFlowService({
       nextSession = {
         lives: 3,
         attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
+        mcIndex: 0,
         hintsUsed: 0,
         status: 'active',
         startedAt: now,
@@ -284,6 +340,7 @@ export function createQuestFlowService({
       nextSession = {
         lives: Number.isInteger(prev.lives) ? prev.lives : 3,
         attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
+        mcIndex: Number.isInteger(prev.mcIndex) ? prev.mcIndex : 0,
         hintsUsed: Number.isInteger(prev.hintsUsed) ? prev.hintsUsed : 0,
         status: prev.status || 'active',
         startedAt: prev.startedAt,
@@ -304,11 +361,237 @@ export function createQuestFlowService({
       { upsert: true, new: true }
     );
 
+    if (mcQuestions) {
+      const idx = Math.min(mcQuestions.length - 1, Math.max(0, nextSession.mcIndex));
+      return {
+        data: {
+          lives: nextSession.lives,
+          attempts: nextSession.attempts,
+          status: nextSession.status,
+          mode: 'mc',
+          currentIndex: nextSession.mcIndex,
+          totalQuestions: mcQuestions.length,
+          question: nextSession.status === 'cleared' ? null : sanitizeBossQuestion(mcQuestions[idx]),
+        },
+      };
+    }
+
     return {
       data: {
         lives: nextSession.lives,
         attempts: nextSession.attempts,
         status: nextSession.status,
+      },
+    };
+  }
+
+  async function submitBattleMcAnswer({ userId, missionId, choice }) {
+    const resolved = await resolveAccessibleMission(userId, missionId);
+    if (resolved.error) return resolved;
+    const { mission } = resolved;
+
+    const mcQuestions = getMcQuestQuestions(mission);
+    if (!mcQuestions) {
+      return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'Mission is not in multiple-choice mode' } };
+    }
+
+    const nowMs = nowFn();
+    const userKey = String(userId);
+    const prevAttackMs = lastAttackAt.get(userKey) || 0;
+    if (attackCooldownMs > 0 && nowMs - prevAttackMs < attackCooldownMs) {
+      return {
+        error: {
+          status: 429,
+          code: 'ATTACK_COOLDOWN',
+          message: 'Please wait a moment before answering again',
+        },
+      };
+    }
+    lastAttackAt.set(userKey, nowMs);
+
+    const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
+      .select('battleSession status bestStars xpAwarded clearedAt completedAt')
+      .lean();
+    const prev = existing?.battleSession;
+    const now = new Date(nowMs);
+
+    const lives = Number.isInteger(prev?.lives) ? prev.lives : 3;
+    const attempts = Number.isInteger(prev?.attempts) ? prev.attempts : 0;
+    const status = prev?.status || 'active';
+    const currentIndex = Number.isInteger(prev?.mcIndex) ? prev.mcIndex : 0;
+
+    if (status === 'defeated' || status === 'cleared') {
+      const defeated = status === 'defeated';
+      return {
+        data: {
+          lives,
+          attempts,
+          status,
+          defeated,
+          recapAvailable: defeated,
+          alreadyFinal: true,
+          mode: 'mc',
+          currentIndex,
+          totalQuestions: mcQuestions.length,
+        },
+      };
+    }
+
+    const startedAt = prev?.startedAt || now;
+    const nextAttempts = attempts + 1;
+    const question = mcQuestions[Math.min(mcQuestions.length - 1, Math.max(0, currentIndex))];
+    const isCorrect = Boolean(question && choice === question.correctIndex);
+
+    if (!isCorrect) {
+      const nextLives = Math.max(0, lives - 1);
+      const nextStatus = nextLives === 0 ? 'defeated' : 'active';
+      await UserProgressModel.findOneAndUpdate(
+        { user: userId, mission: mission._id },
+        {
+          $set: {
+            'battleSession.lives': nextLives,
+            'battleSession.attempts': nextAttempts,
+            'battleSession.status': nextStatus,
+            'battleSession.mcIndex': currentIndex,
+            'battleSession.startedAt': startedAt,
+            'battleSession.updatedAt': now,
+          },
+          $setOnInsert: {
+            user: userId,
+            mission: mission._id,
+            status: 'in_progress',
+            'battleSession.hintsUsed': 0,
+          },
+        },
+        { upsert: true, new: true }
+      );
+
+      const defeated = nextStatus === 'defeated';
+      return {
+        data: {
+          correct: false,
+          lives: nextLives,
+          attempts: nextAttempts,
+          status: nextStatus,
+          defeated,
+          recapAvailable: defeated,
+          mode: 'mc',
+          currentIndex,
+          totalQuestions: mcQuestions.length,
+          question: sanitizeBossQuestion(question),
+        },
+      };
+    }
+
+    const nextIndex = currentIndex + 1;
+    if (nextIndex < mcQuestions.length) {
+      await UserProgressModel.findOneAndUpdate(
+        { user: userId, mission: mission._id },
+        {
+          $set: {
+            'battleSession.lives': lives,
+            'battleSession.attempts': nextAttempts,
+            'battleSession.status': 'active',
+            'battleSession.mcIndex': nextIndex,
+            'battleSession.startedAt': startedAt,
+            'battleSession.updatedAt': now,
+          },
+          $setOnInsert: {
+            user: userId,
+            mission: mission._id,
+            status: 'in_progress',
+            'battleSession.hintsUsed': 0,
+          },
+        },
+        { upsert: true, new: true }
+      );
+
+      return {
+        data: {
+          correct: true,
+          lives,
+          attempts: nextAttempts,
+          status: 'active',
+          defeated: false,
+          recapAvailable: false,
+          mode: 'mc',
+          currentIndex: nextIndex,
+          totalQuestions: mcQuestions.length,
+          question: sanitizeBossQuestion(mcQuestions[nextIndex]),
+        },
+      };
+    }
+
+    const hasActiveDoc = existing?.battleSession?.status === 'active';
+    const claimFilter = hasActiveDoc
+      ? { user: userId, mission: mission._id, 'battleSession.status': 'active' }
+      : { user: userId, mission: mission._id, 'battleSession.status': { $nin: ['cleared', 'defeated'] } };
+
+    let claimed = null;
+    try {
+      claimed = await UserProgressModel.findOneAndUpdate(
+        claimFilter,
+        {
+          $set: {
+            'battleSession.lives': lives,
+            'battleSession.attempts': nextAttempts,
+            'battleSession.status': 'cleared',
+            'battleSession.mcIndex': nextIndex,
+            'battleSession.startedAt': startedAt,
+            'battleSession.updatedAt': now,
+            status: 'completed',
+          },
+          $setOnInsert: {
+            user: userId,
+            mission: mission._id,
+            'battleSession.hintsUsed': 0,
+          },
+        },
+        { upsert: !hasActiveDoc, new: true }
+      );
+    } catch (err) {
+      if (err?.code !== 11000) throw err;
+      claimed = null;
+    }
+
+    if (!claimed) {
+      return {
+        data: {
+          lives,
+          attempts,
+          status: 'cleared',
+          defeated: false,
+          recapAvailable: false,
+          alreadyFinal: true,
+          mode: 'mc',
+          currentIndex: nextIndex,
+          totalQuestions: mcQuestions.length,
+        },
+      };
+    }
+
+    const reward = await applyClearRewards({
+      userId,
+      mission,
+      existing,
+      lives,
+      nowMs,
+      now,
+    });
+
+    return {
+      data: {
+        correct: true,
+        lives,
+        attempts: nextAttempts,
+        status: 'cleared',
+        defeated: false,
+        recapAvailable: false,
+        mode: 'mc',
+        currentIndex: nextIndex,
+        totalQuestions: mcQuestions.length,
+        question: null,
+        reward,
       },
     };
   }
@@ -601,7 +884,26 @@ export function createQuestFlowService({
     };
   }
 
-  async function pickBossQuestions() {
+  async function pickBossQuestions(mission) {
+    const mcBossPhases = getMcBossPhases(mission);
+    if (mcBossPhases) {
+      let weights = {};
+      try {
+        const concepts = mcBossPhases.map((p) => ({ concept: p.concept }));
+        const mix = await aiBridgeService.getBossMixWeights({ concepts });
+        weights = mix?.weights || {};
+      } catch {
+        weights = {};
+      }
+      const ordered = [...mcBossPhases].sort((a, b) => {
+        const wa = Number.isFinite(Number(weights?.[a.concept])) ? Number(weights[a.concept]) : 0;
+        const wb = Number.isFinite(Number(weights?.[b.concept])) ? Number(weights[b.concept]) : 0;
+        if (wb !== wa) return wb - wa;
+        return a.phase - b.phase;
+      });
+      return ordered.map((p) => ({ ...p.questions[0] }));
+    }
+
     try {
       const concepts = BOSS_PHASE_CONCEPTS.map((concept) => ({ concept }));
       const mix = await aiBridgeService.getBossMixWeights({ concepts });
@@ -612,8 +914,21 @@ export function createQuestFlowService({
   }
 
   function buildBossPhasePayload(session, mission) {
+    const mcBossPhases = getMcBossPhases(mission);
     const phase = Number.isInteger(session?.bossPhase) ? session.bossPhase : 1;
     const bossHp = Number.isInteger(session?.bossHp) ? session.bossHp : 3;
+    if (mcBossPhases) {
+      const questions = Array.isArray(session?.phaseQuestions) ? session.phaseQuestions : [];
+      const q = questions[phase - 1] || mcBossPhases[phase - 1]?.questions?.[0];
+      return {
+        phase,
+        bossHp,
+        maxBossHp: 3,
+        mode: 'mc',
+        question: session?.status === 'cleared' ? null : sanitizeBossQuestion(q),
+      };
+    }
+
     if (phase === 3) {
       return {
         phase: 3,
@@ -645,14 +960,15 @@ export function createQuestFlowService({
     }
 
     const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
-      .select('battleSession')
+      .select('battleSession status bestStars xpAwarded clearedAt completedAt')
       .lean();
     const prev = existing?.battleSession;
     const now = new Date(nowFn());
+    const expectedMinQuestions = getMcBossPhases(mission) ? 3 : 2;
 
     let nextSession;
-    if (!prev || !prev.startedAt || prev.status === 'defeated' || !Array.isArray(prev.phaseQuestions) || prev.phaseQuestions.length < 2) {
-      const phaseQuestions = await pickBossQuestions();
+    if (!prev || !prev.startedAt || prev.status === 'defeated' || !Array.isArray(prev.phaseQuestions) || prev.phaseQuestions.length < expectedMinQuestions) {
+      const phaseQuestions = await pickBossQuestions(mission);
       nextSession = {
         lives: 3,
         attempts: prev && Number.isInteger(prev.attempts) ? prev.attempts : 0,
@@ -714,7 +1030,7 @@ export function createQuestFlowService({
     }
 
     const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
-      .select('battleSession')
+      .select('battleSession status bestStars xpAwarded clearedAt completedAt')
       .lean();
     const session = existing?.battleSession;
     if (!session || !Array.isArray(session.phaseQuestions) || session.phaseQuestions.length < 2) {
@@ -744,7 +1060,7 @@ export function createQuestFlowService({
     }
 
     const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
-      .select('battleSession')
+      .select('battleSession status bestStars xpAwarded clearedAt completedAt')
       .lean();
     const prev = existing?.battleSession;
     if (!prev || !Array.isArray(prev.phaseQuestions) || prev.phaseQuestions.length < 2) {
@@ -772,16 +1088,77 @@ export function createQuestFlowService({
       };
     }
 
-    if (phase !== currentPhase) {
+    if (phase !== currentPhase || (!getMcBossPhases(mission) && phase > 2)) {
       return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'Submitted phase does not match active boss phase' } };
     }
 
-    const now = new Date(nowFn());
+    const nowMs = nowFn();
+    const now = new Date(nowMs);
     const question = prev.phaseQuestions[currentPhase - 1];
     const isCorrect = Boolean(question && choice === question.correctIndex);
     const nextAttempts = attempts + 1;
+    const isMcBoss = Boolean(getMcBossPhases(mission));
 
     if (isCorrect) {
+      if (isMcBoss && currentPhase === 3) {
+        const claimed = await UserProgressModel.findOneAndUpdate(
+          { user: userId, mission: mission._id, 'battleSession.status': 'active' },
+          {
+            $set: {
+              'battleSession.attempts': nextAttempts,
+              'battleSession.status': 'cleared',
+              'battleSession.bossHp': 0,
+              'battleSession.updatedAt': now,
+              status: 'completed',
+            },
+          },
+          { new: true }
+        );
+
+        if (!claimed) {
+          return {
+            data: {
+              lives,
+              attempts,
+              status: 'cleared',
+              defeated: false,
+              recapAvailable: false,
+              alreadyFinal: true,
+              phase: 3,
+              bossHp: 0,
+              maxBossHp: 3,
+              mode: 'mc',
+            },
+          };
+        }
+
+        const reward = await applyClearRewards({
+          userId,
+          mission,
+          existing,
+          lives,
+          nowMs,
+          now,
+        });
+
+        return {
+          data: {
+            correct: true,
+            lives,
+            attempts: nextAttempts,
+            status: 'cleared',
+            defeated: false,
+            recapAvailable: false,
+            phase: 3,
+            bossHp: 0,
+            maxBossHp: 3,
+            mode: 'mc',
+            question: null,
+            reward,
+          },
+        };
+      }
+
       const nextPhase = currentPhase + 1;
       const nextBossHp = Math.max(1, currentBossHp - 1);
       const updatedSession = {
@@ -1004,6 +1381,7 @@ export function createQuestFlowService({
     getGuideRecap,
     startBattleSession,
     recordBattleAttack,
+    submitBattleMcAnswer,
     startBossSession,
     getBossPhase,
     submitBossAnswer,

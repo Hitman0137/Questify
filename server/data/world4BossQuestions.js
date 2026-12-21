@@ -1,0 +1,122 @@
+export const WORLD4_BOSS_PHASES = [
+  {
+    phase: 1,
+    concept: 'promises',
+    questions: [
+      {
+        id: 'w4-b1-1',
+        concept: 'promises',
+        difficulty: 'medium',
+        prompt: 'What does `Promise.race([p1, p2])` settle with?',
+        choices: [
+          'Both results in an array',
+          'The outcome of whichever promise settles first',
+          'Only the slowest promise',
+          'Always null',
+        ],
+        correctIndex: 1,
+      },
+      {
+        id: 'w4-b1-2',
+        concept: 'promises',
+        difficulty: 'easy',
+        prompt: 'Which method runs whether a Promise fulfills or rejects?',
+        choices: ['.then()', '.catch()', '.finally()', '.done()'],
+        correctIndex: 2,
+      },
+      {
+        id: 'w4-b1-3',
+        concept: 'promises',
+        difficulty: 'medium',
+        prompt: 'What does `Promise.resolve(5).then(x => x * 2)` resolve to?',
+        choices: ['5', '10', 'undefined', 'Promise'],
+        correctIndex: 1,
+      },
+    ],
+  },
+  {
+    phase: 2,
+    concept: 'async-await',
+    questions: [
+      {
+        id: 'w4-b2-1',
+        concept: 'async-await',
+        difficulty: 'medium',
+        prompt: 'Why is `Promise.all([a(), b()])` faster than `await a(); await b();` when `a` and `b` are independent?',
+        choices: [
+          'Promise.all starts both operations concurrently',
+          'Promise.all skips microtasks',
+          'await runs on a separate thread',
+          'It is not faster',
+        ],
+        correctIndex: 0,
+      },
+      {
+        id: 'w4-b2-2',
+        concept: 'async-await',
+        difficulty: 'easy',
+        prompt: 'What happens if you forget `await` before a Promise-returning call `fetchData()`?',
+        choices: [
+          'You get the Promise object instead of the resolved value',
+          'JavaScript waits automatically',
+          'It throws a SyntaxError',
+          'It returns null',
+        ],
+        correctIndex: 0,
+      },
+      {
+        id: 'w4-b2-3',
+        concept: 'async-await',
+        difficulty: 'medium',
+        prompt: 'In `fetch(url)`, why do we check `if (!res.ok) throw new Error(...)`?',
+        choices: [
+          'fetch does not reject on HTTP 4xx/5xx responses',
+          'res.ok parses JSON',
+          'fetch only returns strings',
+          'res.ok closes the socket',
+        ],
+        correctIndex: 0,
+      },
+    ],
+  },
+  {
+    phase: 3,
+    concept: 'event-loop',
+    questions: [
+      {
+        id: 'w4-b3-1',
+        concept: 'event-loop',
+        difficulty: 'medium',
+        prompt: 'Which runs first after synchronous code: a `Promise.then` callback or a `setTimeout(..., 0)` callback?',
+        choices: [
+          'setTimeout callback',
+          'Promise.then callback (microtask)',
+          'They run in random order',
+          'Neither runs',
+        ],
+        correctIndex: 1,
+      },
+      {
+        id: 'w4-b3-2',
+        concept: 'event-loop',
+        difficulty: 'easy',
+        prompt: 'When can the Event Loop pick the next task from a queue?',
+        choices: [
+          'At any time mid-function',
+          'Only when the Call Stack is empty',
+          'Before synchronous code starts',
+          'Only after setInterval',
+        ],
+        correctIndex: 1,
+      },
+      {
+        id: 'w4-b3-3',
+        concept: 'event-loop',
+        difficulty: 'medium',
+        prompt: 'In `async function f() { console.log(1); await null; console.log(2); } f(); console.log(3);`, what logs?',
+        choices: ['1, 2, 3', '1, 3, 2', '3, 1, 2', '2, 1, 3'],
+        correctIndex: 1,
+      },
+    ],
+  },
+];
