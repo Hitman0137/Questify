@@ -8,6 +8,7 @@ import {
   checkMissionBlanks,
   getGuideRecap,
   getPlayMission,
+  postBattleAnswer,
   postBattleAttack,
   postBossAnswer,
   postBossCombo,
@@ -30,6 +31,13 @@ import {
   createInitialBossState,
   shouldUseBossMode,
 } from '../utils/bossSessionUtils'
+import {
+  applyMcBattleError,
+  applyMcBattleResponse,
+  canSubmitMcAnswer,
+  createInitialMcState,
+  isMcPlayMode,
+} from '../utils/mcBattleUtils'
 import { formatRewardPanel } from '../utils/rewardPanelUtils'
 import { classifyMissionError } from '../utils/missionUtils'
 import {
@@ -71,6 +79,9 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const [sandboxRunning, setSandboxRunning] = useState(false)
   const [sandboxResult, setSandboxResult] = useState(null)
   const [battleState, setBattleState] = useState(() => createInitialBattleState())
+  const [mcState, setMcState] = useState(() => createInitialMcState())
+  const [mcChoice, setMcChoice] = useState(null)
+  const [mcSubmitting, setMcSubmitting] = useState(false)
   const [bossState, setBossState] = useState(() => createInitialBossState())
   const [bossChoice, setBossChoice] = useState(null)
   const [bossSubmitting, setBossSubmitting] = useState(false)
@@ -114,6 +125,9 @@ export default function PlayQuest({ onAttackResult } = {}) {
       setSandboxRunning(false)
       setSandboxResult(null)
       setBattleState(createInitialBattleState())
+      setMcState(createInitialMcState())
+      setMcChoice(null)
+      setMcSubmitting(false)
       setBossState(createInitialBossState())
       setBossChoice(null)
       setBossSubmitting(false)
@@ -254,6 +268,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
     if (status !== 'ready' || step !== 'code') return
     let cancelled = false
     const isBossMission = shouldUseBossMode(playData?.mission)
+    const mcMode = isMcPlayMode(playData)
 
     async function syncStart() {
       try {
@@ -262,6 +277,12 @@ export default function PlayQuest({ onAttackResult } = {}) {
           if (!cancelled) {
             setBossState((prev) => applyBossSessionResponse(prev, data))
             setBossChoice(null)
+          }
+        } else if (mcMode) {
+          const data = await startBattleSession(id)
+          if (!cancelled) {
+            setMcState((prev) => applyMcBattleResponse(prev, data))
+            setMcChoice(null)
           }
         } else {
           const data = await startBattleSession(id)
@@ -278,15 +299,20 @@ export default function PlayQuest({ onAttackResult } = {}) {
     return () => {
       cancelled = true
     }
-  }, [id, status, step, playData?.mission])
+  }, [id, status, step, playData])
 
   const handleTryAgain = async () => {
     const isBossMission = shouldUseBossMode(playData?.mission)
+    const mcMode = isMcPlayMode(playData)
     try {
       if (isBossMission) {
         const data = await startBossSession(id)
         setBossState((prev) => applyBossSessionResponse(prev, data))
         setBossChoice(null)
+      } else if (mcMode) {
+        const data = await startBattleSession(id)
+        setMcState((prev) => applyMcBattleResponse(prev, data))
+        setMcChoice(null)
       } else {
         const data = await startBattleSession(id)
         setBattleState((prev) => applyBattleStartResponse(prev, data))
@@ -299,6 +325,10 @@ export default function PlayQuest({ onAttackResult } = {}) {
         setBossState((prev) =>
           applyBossError(prev, 'Unable to restart boss battle right now.')
         )
+      } else if (mcMode) {
+        setMcState((prev) =>
+          applyMcBattleError(prev, 'Unable to restart battle right now.')
+        )
       } else {
         setBattleState((prev) =>
           applyBattleAttackFailure(prev, 'Unable to restart battle session right now.')
@@ -307,8 +337,34 @@ export default function PlayQuest({ onAttackResult } = {}) {
     }
   }
 
+  const handleSubmitMcAnswer = async () => {
+    if (!canSubmitMcAnswer(mcState, mcChoice) || mcSubmitting) return
+    setMcSubmitting(true)
+    try {
+      const data = await postBattleAnswer(id, { choice: mcChoice })
+      setMcState((prev) => applyMcBattleResponse(prev, data))
+      setMcChoice(null)
+      if (data?.reward && typeof auth?.refreshProgress === 'function') {
+        auth.refreshProgress()
+      }
+      battleEventSeqRef.current += 1
+      setBattleEvent({
+        id: battleEventSeqRef.current,
+        type: 'attack',
+        allPassed: Boolean(data?.correct),
+        passedCount: data?.correct ? 1 : 0,
+        total: 1,
+      })
+    } catch {
+      setMcState((prev) => applyMcBattleError(prev))
+    } finally {
+      setMcSubmitting(false)
+    }
+  }
+
   const handleSubmitBossAnswer = async () => {
-    if (!canSubmitBossAnswer(bossState, bossChoice) || bossSubmitting) return
+    const mcMode = isMcPlayMode(playData)
+    if (!canSubmitBossAnswer(bossState, bossChoice, mcMode) || bossSubmitting) return
     setBossSubmitting(true)
     try {
       const data = await postBossAnswer(id, {
@@ -317,6 +373,9 @@ export default function PlayQuest({ onAttackResult } = {}) {
       })
       setBossState((prev) => applyBossSessionResponse(prev, data))
       setBossChoice(null)
+      if (data?.reward && typeof auth?.refreshProgress === 'function') {
+        auth.refreshProgress()
+      }
       battleEventSeqRef.current += 1
       setBattleEvent({
         id: battleEventSeqRef.current,
@@ -496,7 +555,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const mission = playData?.mission || {}
   const activeCard = guideCards[guideState.activeIndex] || null
   const isBossMission = shouldUseBossMode(mission)
-  const activeBattle = isBossMission ? bossState : battleState
+  const isMcMode = isMcPlayMode(playData)
+  const activeBattle = isBossMission ? bossState : isMcMode ? mcState : battleState
   const rewardPanel = formatRewardPanel(activeBattle.reward)
 
   return (
@@ -772,6 +832,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
                 isBoss={isBossMission}
                 bossHp={isBossMission ? bossState.bossHp : null}
                 bossMaxHp={bossState.maxBossHp}
+                worldConfig={playData?.worldConfig || null}
               />
             </BattleSceneErrorBoundary>
           </div>
@@ -779,7 +840,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
           <section aria-labelledby="code-step-heading" className="arcade-card p-gutter-lg space-y-5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="code-step-heading" className="font-headline text-2xl text-neon-cyan">
-              {isBossMission ? `Boss Battle — Phase ${bossState.phase}/3` : 'Code Challenge'}
+              {isBossMission ? `Boss Battle — Phase ${bossState.phase}/3` : isMcMode ? 'Quest Battle' : 'Code Challenge'}
             </h2>
             <div className="flex flex-wrap items-center gap-4">
               {isBossMission && (
@@ -892,7 +953,57 @@ export default function PlayQuest({ onAttackResult } = {}) {
             </div>
           )}
 
-          {isBossMission && bossState.phase < 3 && !bossState.defeated && bossState.status !== 'cleared' && (
+          {isMcMode && !isBossMission && !mcState.defeated && mcState.status !== 'cleared' && (
+            <div className="rounded-md bg-surface-low border border-neon-cyan/60 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-label text-xs uppercase tracking-wider text-neon-gold">
+                  {mcState.currentIndex} of {mcState.totalQuestions} correct
+                  {mcState.question?.concept ? ` · ${mcState.question.concept}` : ''}
+                </span>
+              </div>
+              <p className="font-body text-sm sm:text-base text-text-primary">
+                {mcState.question?.prompt || 'Loading question...'}
+              </p>
+              {Array.isArray(mcState.question?.choices) && (
+                <div className="grid grid-cols-1 gap-2">
+                  {mcState.question.choices.map((choiceText, idx) => {
+                    const selected = mcChoice === idx
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setMcChoice(idx)}
+                        className={`text-left rounded-md border px-3.5 py-2.5 font-body text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan ${
+                          selected
+                            ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan'
+                            : 'border-outline-variant/70 bg-surface text-text-primary hover:border-neon-cyan/60'
+                        }`}
+                      >
+                        {choiceText}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              {mcState.feedback && (
+                <p role="status" className="font-body text-xs text-neon-gold">
+                  {mcState.feedback}
+                </p>
+              )}
+              <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  disabled={!canSubmitMcAnswer(mcState, mcChoice) || mcSubmitting}
+                  onClick={handleSubmitMcAnswer}
+                  className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                >
+                  {mcSubmitting ? 'Checking...' : 'Submit Answer'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isBossMission && (bossState.phase < 3 || isMcMode) && !bossState.defeated && bossState.status !== 'cleared' && (
             <div className="rounded-md bg-surface-low border border-neon-magenta/60 p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-label text-xs uppercase tracking-wider text-neon-gold">
@@ -932,7 +1043,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
               <div className="flex items-center justify-end">
                 <button
                   type="button"
-                  disabled={!canSubmitBossAnswer(bossState, bossChoice) || bossSubmitting}
+                  disabled={!canSubmitBossAnswer(bossState, bossChoice, isMcMode) || bossSubmitting}
                   onClick={handleSubmitBossAnswer}
                   className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
                 >
@@ -942,7 +1053,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
             </div>
           )}
 
-          {(!isBossMission || bossState.phase === 3) && (
+          {!isMcMode && (!isBossMission || bossState.phase === 3) && (
             <>
           {playData?.exercise?.prompt && (
             <p className="font-body text-sm sm:text-base text-text-primary break-words">

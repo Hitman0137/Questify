@@ -2,6 +2,7 @@ import { Component, useCallback, useEffect, useRef, useState, useSyncExternalSto
 import GameCanvas from '../engine/GameCanvas'
 import { roundPos, STAGE_HEIGHT, STAGE_WIDTH, WALKING_LINE_Y } from '../engine/scaling'
 import { createBattleSceneState, reduce } from './battleSceneState'
+import { getWorldTheme } from './worldThemes'
 
 function readReducedMotionPreference() {
   try {
@@ -34,7 +35,7 @@ function getReducedMotionServerSnapshot() {
   return false
 }
 
-function drawHeroSprite(ctx, x, y, phase, defeated, reducedMotion, elapsed) {
+function drawHeroSprite(ctx, x, y, phase, defeated, reducedMotion, elapsed, theme) {
   if (defeated || phase === 'defeated') {
     // Hero down pose on the ground
     const downY = WALKING_LINE_Y - 16
@@ -60,13 +61,13 @@ function drawHeroSprite(ctx, x, y, phase, defeated, reducedMotion, elapsed) {
   ctx.fillRect(drawX, drawY - 46, 30, 46)
 
   // Helmet + body
-  ctx.fillStyle = isHurt ? '#fb7185' : '#4f5e32'
+  ctx.fillStyle = isHurt ? '#fb7185' : theme.heroPrimary
   ctx.fillRect(drawX + 2, drawY - 44, 26, 20)
   ctx.fillStyle = isHurt ? '#ffffff' : '#3a4048'
   ctx.fillRect(drawX + 3, drawY - 24, 24, 16)
 
   // Visor
-  ctx.fillStyle = isHurt ? '#ffffff' : '#5fd3e8'
+  ctx.fillStyle = isHurt ? '#ffffff' : theme.heroAccent
   ctx.fillRect(drawX + 14, drawY - 39, 12, 8)
 
   // Boots
@@ -84,7 +85,7 @@ function drawHeroSprite(ctx, x, y, phase, defeated, reducedMotion, elapsed) {
   }
 }
 
-function drawEnemySprite(ctx, x, y, phase, reducedMotion, elapsed) {
+function drawEnemySprite(ctx, x, y, phase, reducedMotion, elapsed, theme) {
   const isHit = phase === 'enemy_hit'
   const isAttack = phase === 'enemy_attack'
   const shakeX = isHit && !reducedMotion ? (Math.floor(elapsed * 40) % 2 === 0 ? -4 : 4) : 0
@@ -96,9 +97,9 @@ function drawEnemySprite(ctx, x, y, phase, reducedMotion, elapsed) {
   ctx.fillRect(drawX, drawY - 52, 38, 52)
 
   // Body
-  ctx.fillStyle = isHit ? '#ffffff' : '#a8481b'
+  ctx.fillStyle = isHit ? '#ffffff' : theme.enemyPrimary
   ctx.fillRect(drawX + 2, drawY - 50, 34, 42)
-  ctx.fillStyle = isHit ? '#facc15' : '#e8742a'
+  ctx.fillStyle = isHit ? '#facc15' : theme.enemyAccent
   ctx.fillRect(drawX + 5, drawY - 46, 28, 28)
 
   // Eyes
@@ -116,7 +117,7 @@ function drawEnemySprite(ctx, x, y, phase, reducedMotion, elapsed) {
   }
 }
 
-function drawBossSprite(ctx, x, y, phase, reducedMotion, elapsed) {
+function drawBossSprite(ctx, x, y, phase, reducedMotion, elapsed, theme) {
   const isHit = phase === 'enemy_hit'
   const isAttack = phase === 'enemy_attack'
   const shakeX = isHit && !reducedMotion ? (Math.floor(elapsed * 40) % 2 === 0 ? -5 : 5) : 0
@@ -128,9 +129,9 @@ function drawBossSprite(ctx, x, y, phase, reducedMotion, elapsed) {
   ctx.fillRect(drawX - 10, drawY - 84, 64, 84)
 
   // Armored core
-  ctx.fillStyle = isHit ? '#ffffff' : '#6d28d9'
+  ctx.fillStyle = isHit ? '#ffffff' : theme.bossPrimary
   ctx.fillRect(drawX - 7, drawY - 81, 58, 70)
-  ctx.fillStyle = isHit ? '#facc15' : '#a855f7'
+  ctx.fillStyle = isHit ? '#facc15' : theme.bossAccent
   ctx.fillRect(drawX - 2, drawY - 74, 48, 46)
 
   // Crown horns
@@ -153,7 +154,7 @@ function drawBossSprite(ctx, x, y, phase, reducedMotion, elapsed) {
   }
 }
 
-function drawHealthBars(ctx, state, { isBoss = false, bossHp = null, bossMaxHp = 3 } = {}) {
+function drawHealthBars(ctx, state, { isBoss = false, bossHp = null, bossMaxHp = 3, theme, worldConfig = null } = {}) {
   // Hero bar: segmented into thirds (server lives)
   const heroBarX = 20
   const heroBarY = 24
@@ -163,9 +164,10 @@ function drawHealthBars(ctx, state, { isBoss = false, bossHp = null, bossMaxHp =
   const gap = 3
   const segW = Math.floor((heroBarW - gap * (segments - 1)) / segments)
 
+  const heroLabel = worldConfig?.heroName ? String(worldConfig.heroName).toUpperCase() : 'HERO'
   ctx.font = 'bold 10px monospace'
-  ctx.fillStyle = '#22d3ee'
-  ctx.fillText(`HERO ${state.heroHp}/${state.heroMaxHp}`, heroBarX, heroBarY - 6)
+  ctx.fillStyle = theme.labelColor
+  ctx.fillText(`${heroLabel} ${state.heroHp}/${state.heroMaxHp}`, heroBarX, heroBarY - 6)
 
   for (let i = 0; i < segments; i += 1) {
     const sx = heroBarX + i * (segW + gap)
@@ -189,9 +191,12 @@ function drawHealthBars(ctx, state, { isBoss = false, bossHp = null, bossMaxHp =
   const ratio = displayEnemyMaxHp > 0 ? Math.max(0, Math.min(1, displayEnemyHp / displayEnemyMaxHp)) : 0
   const fillW = Math.round(enemyBarW * ratio)
 
+  const enemyLabel = isBoss
+    ? (worldConfig?.bossName ? String(worldConfig.bossName).toUpperCase() : 'BOSS')
+    : (worldConfig?.enemyNames?.[0] ? String(worldConfig.enemyNames[0]).toUpperCase() : 'ENEMY')
   ctx.fillStyle = '#facc15'
   ctx.fillText(
-    `${isBoss ? 'BOSS' : 'ENEMY'} ${displayEnemyHp}/${displayEnemyMaxHp}`,
+    `${enemyLabel} ${displayEnemyHp}/${displayEnemyMaxHp}`,
     enemyBarX,
     enemyBarY - 6
   )
@@ -236,6 +241,7 @@ export default function BattleScene({
   isBoss = false,
   bossHp = null,
   bossMaxHp = 3,
+  worldConfig = null,
 }) {
   const wrapperRef = useRef(null)
   const [containerWidth, setContainerWidth] = useState(0)
@@ -338,9 +344,10 @@ export default function BattleScene({
     const state = stateRef.current
     if (!state) return
     const noMotion = reducedMotionRef.current
+    const theme = getWorldTheme(worldConfig)
 
     // Background sky
-    ctx.fillStyle = '#070b14'
+    ctx.fillStyle = theme.skyColor
     ctx.fillRect(0, 0, STAGE_WIDTH, WALKING_LINE_Y)
 
     // Subtle pixel stars
@@ -352,9 +359,9 @@ export default function BattleScene({
     ctx.fillRect(422, 64, 2, 2)
 
     // Flat ground strip
-    ctx.fillStyle = '#111827'
+    ctx.fillStyle = theme.groundColor
     ctx.fillRect(0, WALKING_LINE_Y, STAGE_WIDTH, STAGE_HEIGHT - WALKING_LINE_Y)
-    ctx.fillStyle = '#22d3ee'
+    ctx.fillStyle = theme.groundLineColor
     ctx.fillRect(0, WALKING_LINE_Y, STAGE_WIDTH, 2)
 
     // Idle bobbing & attack lunges (disabled when prefers-reduced-motion)
@@ -371,7 +378,8 @@ export default function BattleScene({
       state.phase,
       state.defeated,
       noMotion,
-      state.elapsed
+      state.elapsed,
+      theme
     )
     if (isBoss) {
       drawBossSprite(
@@ -380,7 +388,8 @@ export default function BattleScene({
         WALKING_LINE_Y + enemyBob,
         state.phase,
         noMotion,
-        state.elapsed
+        state.elapsed,
+        theme
       )
     } else {
       drawEnemySprite(
@@ -389,12 +398,13 @@ export default function BattleScene({
         WALKING_LINE_Y + enemyBob,
         state.phase,
         noMotion,
-        state.elapsed
+        state.elapsed,
+        theme
       )
     }
 
-    drawHealthBars(ctx, state, { isBoss, bossHp, bossMaxHp })
-  }, [isBoss, bossHp, bossMaxHp])
+    drawHealthBars(ctx, state, { isBoss, bossHp, bossMaxHp, theme, worldConfig })
+  }, [isBoss, bossHp, bossMaxHp, worldConfig])
 
   useEffect(() => {
     const el = wrapperRef.current

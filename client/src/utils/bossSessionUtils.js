@@ -23,9 +23,10 @@ export function shouldUseBossMode(mission) {
   return Boolean(mission?.isBoss)
 }
 
-export function canSubmitBossAnswer(bossState, selectedChoice) {
+export function canSubmitBossAnswer(bossState, selectedChoice, isMcBoss = false) {
   if (!bossState || bossState.status !== 'active') return false
-  if (bossState.phase !== 1 && bossState.phase !== 2) return false
+  const maxMcPhase = isMcBoss ? TOTAL_BOSS_PHASES : 2
+  if (bossState.phase < 1 || bossState.phase > maxMcPhase) return false
   return Number.isInteger(selectedChoice) && selectedChoice >= 0
 }
 

@@ -38,6 +38,13 @@ export async function postBattleAttack(id, { passedCount, total }) {
   return response.data.data
 }
 
+export async function postBattleAnswer(id, { choice }) {
+  const response = await api.post(`/missions/${encodeURIComponent(id)}/battle/answer`, {
+    choice,
+  })
+  return response.data.data
+}
+
 export async function getMyProgress() {
   const response = await api.get('/me/progress')
   return response.data.data
