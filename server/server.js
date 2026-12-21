@@ -19,13 +19,20 @@ import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
 const PORT = Number(process.env.PORT) || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const RAW_CLIENT_URL = (process.env.CLIENT_URL || '').trim();
 const MONGODB_URI = process.env.MONGODB_URI;
 
 if (!MONGODB_URI) {
   console.error('[Startup Error] Missing required environment variable: MONGODB_URI');
   process.exit(1);
 }
+
+if (process.env.NODE_ENV === 'production' && !RAW_CLIENT_URL) {
+  console.error('[Startup Error] Missing required environment variable: CLIENT_URL');
+  process.exit(1);
+}
+
+const CLIENT_URL = (RAW_CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
 
 try {
   getJwtConfig();

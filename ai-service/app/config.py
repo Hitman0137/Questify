@@ -50,8 +50,9 @@ def load_settings(*, load_env_file: bool = True) -> Settings:
         load_dotenv(dotenv_path=ENV_FILE_PATH, override=False)
 
     ai_env = os.getenv("AI_ENV", "production").strip().lower() or "production"
-    ai_host = DEFAULT_HOST
-    ai_port = _parse_bounded_int("AI_PORT", DEFAULT_PORT, 1, 65535)
+    ai_host = os.getenv("AI_HOST", DEFAULT_HOST).strip() or DEFAULT_HOST
+    port_env = "PORT" if os.getenv("PORT") and not os.getenv("AI_PORT") else "AI_PORT"
+    ai_port = _parse_bounded_int(port_env, DEFAULT_PORT, 1, 65535)
 
     token = os.getenv("AI_INTERNAL_TOKEN", "").strip()
     if _looks_like_placeholder(token):

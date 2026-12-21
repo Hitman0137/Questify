@@ -3,8 +3,9 @@ import axios from 'axios'
 const TOKEN_KEY = 'questify_token'
 export const SESSION_ENDED_KEY = 'questify_session_ended'
 
-const baseURL =
+const rawBaseURL =
   import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '')
+const baseURL = String(rawBaseURL).trim().replace(/\/+$/, '')
 
 const api = axios.create({
   baseURL,
