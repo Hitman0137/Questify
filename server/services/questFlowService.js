@@ -12,6 +12,11 @@ import {
   levelFromXp,
   starsFromLives,
 } from '../utils/rewards.js';
+import {
+  BOSS_PHASE_CONCEPTS,
+  sanitizeBossQuestion,
+  selectBossPhaseQuestions,
+} from '../data/world1BossQuestions.js';
 
 function buildGuideCards(mission) {
   const sections = Array.isArray(mission?.lessonSections) ? mission.lessonSections : [];
@@ -324,6 +329,7 @@ export function createQuestFlowService({
           livesLeft: lives,
           elapsedMs,
           hintsUsed,
+          isBoss: Boolean(mission.isBoss),
         });
 
     const today = getUtcDayString(nowMs);
@@ -595,6 +601,401 @@ export function createQuestFlowService({
     };
   }
 
+  async function pickBossQuestions() {
+    try {
+      const concepts = BOSS_PHASE_CONCEPTS.map((concept) => ({ concept }));
+      const mix = await aiBridgeService.getBossMixWeights({ concepts });
+      return selectBossPhaseQuestions(mix?.weights || {});
+    } catch {
+      return selectBossPhaseQuestions({});
+    }
+  }
+
+  function buildBossPhasePayload(session, mission) {
+    const phase = Number.isInteger(session?.bossPhase) ? session.bossPhase : 1;
+    const bossHp = Number.isInteger(session?.bossHp) ? session.bossHp : 3;
+    if (phase === 3) {
+      return {
+        phase: 3,
+        bossHp,
+        maxBossHp: 3,
+        question: {
+          type: 'combo',
+          prompt: mission?.exercise?.prompt || 'Complete the final combo challenge.',
+          testCount: Array.isArray(mission?.exercise?.tests) ? mission.exercise.tests.length : 0,
+        },
+      };
+    }
+    const questions = Array.isArray(session?.phaseQuestions) ? session.phaseQuestions : [];
+    const q = questions[phase - 1] || selectBossPhaseQuestions({})[phase - 1];
+    return {
+      phase,
+      bossHp,
+      maxBossHp: 3,
+      question: sanitizeBossQuestion(q),
+    };
+  }
+
+  async function startBossSession({ userId, missionId }) {
+    const resolved = await resolveAccessibleMission(userId, missionId);
+    if (resolved.error) return resolved;
+    const { mission } = resolved;
+    if (!mission.isBoss) {
+      return { error: { status: 404, code: 'NOT_FOUND', message: 'Boss mission not found' } };
+    }
+
+    const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
+      .select('battleSession')
+      .lean();
+    const prev = existing?.battleSession;
+    const now = new Date(nowFn());
+
+    let nextSession;
+    if (!prev || !prev.startedAt || prev.status === 'defeated' || !Array.isArray(prev.phaseQuestions) || prev.phaseQuestions.length < 2) {
+      const phaseQuestions = await pickBossQuestions();
+      nextSession = {
+        lives: 3,
+        attempts: prev && Number.isInteger(prev.attempts) ? prev.attempts : 0,
+        hintsUsed: 0,
+        status: 'active',
+        startedAt: now,
+        updatedAt: now,
+        bossPhase: 1,
+        bossHp: 3,
+        phaseConcepts: phaseQuestions.map((q) => q.concept),
+        phaseQuestions,
+      };
+    } else {
+      nextSession = {
+        lives: Number.isInteger(prev.lives) ? prev.lives : 3,
+        attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
+        hintsUsed: Number.isInteger(prev.hintsUsed) ? prev.hintsUsed : 0,
+        status: prev.status || 'active',
+        startedAt: prev.startedAt,
+        updatedAt: now,
+        bossPhase: Number.isInteger(prev.bossPhase) ? prev.bossPhase : 1,
+        bossHp: Number.isInteger(prev.bossHp) ? prev.bossHp : 3,
+        phaseConcepts: prev.phaseConcepts || [],
+        phaseQuestions: prev.phaseQuestions,
+      };
+    }
+
+    await UserProgressModel.findOneAndUpdate(
+      { user: userId, mission: mission._id },
+      {
+        $set: { battleSession: nextSession },
+        $setOnInsert: {
+          user: userId,
+          mission: mission._id,
+          status: 'in_progress',
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    return {
+      data: {
+        lives: nextSession.lives,
+        attempts: nextSession.attempts,
+        status: nextSession.status,
+        defeated: nextSession.status === 'defeated',
+        recapAvailable: nextSession.status === 'defeated',
+        ...buildBossPhasePayload(nextSession, mission),
+      },
+    };
+  }
+
+  async function getBossPhase({ userId, missionId }) {
+    const resolved = await resolveAccessibleMission(userId, missionId);
+    if (resolved.error) return resolved;
+    const { mission } = resolved;
+    if (!mission.isBoss) {
+      return { error: { status: 404, code: 'NOT_FOUND', message: 'Boss mission not found' } };
+    }
+
+    const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
+      .select('battleSession')
+      .lean();
+    const session = existing?.battleSession;
+    if (!session || !Array.isArray(session.phaseQuestions) || session.phaseQuestions.length < 2) {
+      return startBossSession({ userId, missionId });
+    }
+
+    const status = session.status || 'active';
+    const defeated = status === 'defeated';
+    return {
+      data: {
+        lives: Number.isInteger(session.lives) ? session.lives : 3,
+        attempts: Number.isInteger(session.attempts) ? session.attempts : 0,
+        status,
+        defeated,
+        recapAvailable: defeated,
+        ...buildBossPhasePayload(session, mission),
+      },
+    };
+  }
+
+  async function submitBossAnswer({ userId, missionId, phase, choice }) {
+    const resolved = await resolveAccessibleMission(userId, missionId);
+    if (resolved.error) return resolved;
+    const { mission } = resolved;
+    if (!mission.isBoss) {
+      return { error: { status: 404, code: 'NOT_FOUND', message: 'Boss mission not found' } };
+    }
+
+    const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
+      .select('battleSession')
+      .lean();
+    const prev = existing?.battleSession;
+    if (!prev || !Array.isArray(prev.phaseQuestions) || prev.phaseQuestions.length < 2) {
+      return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'Boss session has not been started' } };
+    }
+
+    const status = prev.status || 'active';
+    const lives = Number.isInteger(prev.lives) ? prev.lives : 3;
+    const attempts = Number.isInteger(prev.attempts) ? prev.attempts : 0;
+    const currentPhase = Number.isInteger(prev.bossPhase) ? prev.bossPhase : 1;
+    const currentBossHp = Number.isInteger(prev.bossHp) ? prev.bossHp : 3;
+
+    if (status === 'defeated' || status === 'cleared') {
+      const defeated = status === 'defeated';
+      return {
+        data: {
+          lives,
+          attempts,
+          status,
+          defeated,
+          recapAvailable: defeated,
+          alreadyFinal: true,
+          ...buildBossPhasePayload(prev, mission),
+        },
+      };
+    }
+
+    if (phase !== currentPhase) {
+      return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'Submitted phase does not match active boss phase' } };
+    }
+
+    const now = new Date(nowFn());
+    const question = prev.phaseQuestions[currentPhase - 1];
+    const isCorrect = Boolean(question && choice === question.correctIndex);
+    const nextAttempts = attempts + 1;
+
+    if (isCorrect) {
+      const nextPhase = currentPhase + 1;
+      const nextBossHp = Math.max(1, currentBossHp - 1);
+      const updatedSession = {
+        ...prev,
+        attempts: nextAttempts,
+        bossPhase: nextPhase,
+        bossHp: nextBossHp,
+        updatedAt: now,
+      };
+
+      await UserProgressModel.findOneAndUpdate(
+        { user: userId, mission: mission._id },
+        {
+          $set: {
+            'battleSession.attempts': nextAttempts,
+            'battleSession.bossPhase': nextPhase,
+            'battleSession.bossHp': nextBossHp,
+            'battleSession.updatedAt': now,
+          },
+        }
+      );
+
+      return {
+        data: {
+          correct: true,
+          lives,
+          attempts: nextAttempts,
+          status: 'active',
+          defeated: false,
+          recapAvailable: false,
+          ...buildBossPhasePayload(updatedSession, mission),
+        },
+      };
+    }
+
+    const nextLives = Math.max(0, lives - 1);
+    const nextStatus = nextLives === 0 ? 'defeated' : 'active';
+    await UserProgressModel.findOneAndUpdate(
+      { user: userId, mission: mission._id },
+      {
+        $set: {
+          'battleSession.lives': nextLives,
+          'battleSession.attempts': nextAttempts,
+          'battleSession.status': nextStatus,
+          'battleSession.updatedAt': now,
+        },
+      }
+    );
+
+    const defeated = nextStatus === 'defeated';
+    return {
+      data: {
+        correct: false,
+        lives: nextLives,
+        attempts: nextAttempts,
+        status: nextStatus,
+        defeated,
+        recapAvailable: defeated,
+        ...buildBossPhasePayload(prev, mission),
+      },
+    };
+  }
+
+  async function submitBossCombo({ userId, missionId, passedCount, total }) {
+    const resolved = await resolveAccessibleMission(userId, missionId);
+    if (resolved.error) return resolved;
+    const { mission } = resolved;
+    if (!mission.isBoss) {
+      return { error: { status: 404, code: 'NOT_FOUND', message: 'Boss mission not found' } };
+    }
+
+    const missionTests = Array.isArray(mission.exercise?.tests) ? mission.exercise.tests : [];
+    if (missionTests.length > 0 && total !== missionTests.length) {
+      return {
+        error: {
+          status: 400,
+          code: 'INVALID_TOTAL',
+          message: `total must equal mission test count (${missionTests.length})`,
+        },
+      };
+    }
+
+    const nowMs = nowFn();
+    const userKey = String(userId);
+    const prevAttackMs = lastAttackAt.get(userKey) || 0;
+    if (attackCooldownMs > 0 && nowMs - prevAttackMs < attackCooldownMs) {
+      return {
+        error: {
+          status: 429,
+          code: 'ATTACK_COOLDOWN',
+          message: 'Please wait a moment before attacking again',
+        },
+      };
+    }
+    lastAttackAt.set(userKey, nowMs);
+
+    const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
+      .select('battleSession status bestStars xpAwarded clearedAt completedAt')
+      .lean();
+    const prev = existing?.battleSession;
+    const now = new Date(nowMs);
+
+    const lives = Number.isInteger(prev?.lives) ? prev.lives : 3;
+    const attempts = Number.isInteger(prev?.attempts) ? prev.attempts : 0;
+    const status = prev?.status || 'active';
+    const currentPhase = Number.isInteger(prev?.bossPhase) ? prev.bossPhase : 1;
+
+    if (status === 'defeated' || status === 'cleared') {
+      const defeated = status === 'defeated';
+      return {
+        data: {
+          lives,
+          attempts,
+          status,
+          defeated,
+          recapAvailable: defeated,
+          alreadyFinal: true,
+          phase: currentPhase,
+          bossHp: status === 'cleared' ? 0 : (Number.isInteger(prev?.bossHp) ? prev.bossHp : 1),
+          maxBossHp: 3,
+        },
+      };
+    }
+
+    if (currentPhase !== 3) {
+      return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'Complete boss phases 1 and 2 before combo attack' } };
+    }
+
+    const nextAttempts = attempts + 1;
+    if (passedCount < total) {
+      const nextLives = Math.max(0, lives - 1);
+      const nextStatus = nextLives === 0 ? 'defeated' : 'active';
+      await UserProgressModel.findOneAndUpdate(
+        { user: userId, mission: mission._id },
+        {
+          $set: {
+            'battleSession.lives': nextLives,
+            'battleSession.attempts': nextAttempts,
+            'battleSession.status': nextStatus,
+            'battleSession.updatedAt': now,
+          },
+        }
+      );
+
+      const defeated = nextStatus === 'defeated';
+      return {
+        data: {
+          lives: nextLives,
+          attempts: nextAttempts,
+          status: nextStatus,
+          defeated,
+          recapAvailable: defeated,
+          phase: 3,
+          bossHp: Number.isInteger(prev?.bossHp) ? prev.bossHp : 1,
+          maxBossHp: 3,
+        },
+      };
+    }
+
+    const claimed = await UserProgressModel.findOneAndUpdate(
+      { user: userId, mission: mission._id, 'battleSession.status': 'active' },
+      {
+        $set: {
+          'battleSession.lives': lives,
+          'battleSession.attempts': nextAttempts,
+          'battleSession.status': 'cleared',
+          'battleSession.bossHp': 0,
+          'battleSession.updatedAt': now,
+          status: 'completed',
+        },
+      },
+      { new: true }
+    );
+
+    if (!claimed) {
+      return {
+        data: {
+          lives,
+          attempts,
+          status: 'cleared',
+          defeated: false,
+          recapAvailable: false,
+          alreadyFinal: true,
+          phase: 3,
+          bossHp: 0,
+          maxBossHp: 3,
+        },
+      };
+    }
+
+    const reward = await applyClearRewards({
+      userId,
+      mission,
+      existing,
+      lives,
+      nowMs,
+      now,
+    });
+
+    return {
+      data: {
+        lives,
+        attempts: nextAttempts,
+        status: 'cleared',
+        defeated: false,
+        recapAvailable: false,
+        phase: 3,
+        bossHp: 0,
+        maxBossHp: 3,
+        reward,
+      },
+    };
+  }
+
   return {
     resolveAccessibleMission,
     getPlayMission,
@@ -603,6 +1004,10 @@ export function createQuestFlowService({
     getGuideRecap,
     startBattleSession,
     recordBattleAttack,
+    startBossSession,
+    getBossPhase,
+    submitBossAnswer,
+    submitBossCombo,
   };
 }
 

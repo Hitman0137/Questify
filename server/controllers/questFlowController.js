@@ -2,6 +2,7 @@ import { defaultQuestFlowService } from '../services/questFlowService.js';
 import {
   validateBattleAttackBody,
   validateBlanksCheckBody,
+  validateBossAnswerBody,
   validateGuideProgressBody,
 } from '../utils/questFlowValidation.js';
 
@@ -107,6 +108,66 @@ export function createQuestFlowController(service = defaultQuestFlowService) {
         if (!parsed.valid) return sendError(res, 400, 'VALIDATION_ERROR', parsed.message);
 
         const result = await service.recordBattleAttack({
+          userId: req.user.id,
+          missionId: req.params.id,
+          ...parsed.value,
+        });
+        if (result.error) return sendError(res, result.error.status, result.error.code, result.error.message);
+        return res.status(200).json({ success: true, data: result.data });
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    async postBossStart(req, res, next) {
+      try {
+        const result = await service.startBossSession({
+          userId: req.user.id,
+          missionId: req.params.id,
+        });
+        if (result.error) return sendError(res, result.error.status, result.error.code, result.error.message);
+        return res.status(200).json({ success: true, data: result.data });
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    async getBossPhase(req, res, next) {
+      try {
+        const result = await service.getBossPhase({
+          userId: req.user.id,
+          missionId: req.params.id,
+        });
+        if (result.error) return sendError(res, result.error.status, result.error.code, result.error.message);
+        return res.status(200).json({ success: true, data: result.data });
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    async postBossAnswer(req, res, next) {
+      try {
+        const parsed = validateBossAnswerBody(req.body);
+        if (!parsed.valid) return sendError(res, 400, 'VALIDATION_ERROR', parsed.message);
+
+        const result = await service.submitBossAnswer({
+          userId: req.user.id,
+          missionId: req.params.id,
+          ...parsed.value,
+        });
+        if (result.error) return sendError(res, result.error.status, result.error.code, result.error.message);
+        return res.status(200).json({ success: true, data: result.data });
+      } catch (err) {
+        return next(err);
+      }
+    },
+
+    async postBossCombo(req, res, next) {
+      try {
+        const parsed = validateBattleAttackBody(req.body);
+        if (!parsed.valid) return sendError(res, 400, 'VALIDATION_ERROR', parsed.message);
+
+        const result = await service.submitBossCombo({
           userId: req.user.id,
           missionId: req.params.id,
           ...parsed.value,

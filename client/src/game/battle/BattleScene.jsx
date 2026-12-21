@@ -116,7 +116,44 @@ function drawEnemySprite(ctx, x, y, phase, reducedMotion, elapsed) {
   }
 }
 
-function drawHealthBars(ctx, state) {
+function drawBossSprite(ctx, x, y, phase, reducedMotion, elapsed) {
+  const isHit = phase === 'enemy_hit'
+  const isAttack = phase === 'enemy_attack'
+  const shakeX = isHit && !reducedMotion ? (Math.floor(elapsed * 40) % 2 === 0 ? -5 : 5) : 0
+  const drawX = roundPos(x + shakeX)
+  const drawY = roundPos(y)
+
+  // Larger boss outline (64x84 vs normal enemy 38x52)
+  ctx.fillStyle = '#1b1f1a'
+  ctx.fillRect(drawX - 10, drawY - 84, 64, 84)
+
+  // Armored core
+  ctx.fillStyle = isHit ? '#ffffff' : '#6d28d9'
+  ctx.fillRect(drawX - 7, drawY - 81, 58, 70)
+  ctx.fillStyle = isHit ? '#facc15' : '#a855f7'
+  ctx.fillRect(drawX - 2, drawY - 74, 48, 46)
+
+  // Crown horns
+  ctx.fillStyle = '#facc15'
+  ctx.fillRect(drawX - 4, drawY - 90, 10, 8)
+  ctx.fillRect(drawX + 38, drawY - 90, 10, 8)
+
+  // Boss eyes
+  ctx.fillStyle = isHit ? '#1b1f1a' : '#22d3ee'
+  ctx.fillRect(drawX + 6, drawY - 62, 10, 10)
+  ctx.fillRect(drawX + 28, drawY - 62, 10, 10)
+
+  // Heavy treads
+  ctx.fillStyle = '#334155'
+  ctx.fillRect(drawX - 4, drawY - 12, 52, 12)
+
+  if (isAttack) {
+    ctx.fillStyle = '#fb7185'
+    ctx.fillRect(drawX - 34, drawY - 46, 26, 8)
+  }
+}
+
+function drawHealthBars(ctx, state, { isBoss = false, bossHp = null, bossMaxHp = 3 } = {}) {
   // Hero bar: segmented into thirds (server lives)
   const heroBarX = 20
   const heroBarY = 24
@@ -142,16 +179,22 @@ function drawHealthBars(ctx, state) {
     ctx.fillRect(sx, heroBarY, segW, heroBarH)
   }
 
-  // Enemy bar: visual-only HP bar
+  // Enemy bar: boss HP thirds in boss mode, visual-only HP bar otherwise
   const enemyBarW = 120
   const enemyBarH = 12
   const enemyBarX = STAGE_WIDTH - enemyBarW - 20
   const enemyBarY = 24
-  const ratio = state.enemyMaxHp > 0 ? Math.max(0, Math.min(1, state.enemyHp / state.enemyMaxHp)) : 0
+  const displayEnemyHp = isBoss && Number.isInteger(bossHp) ? bossHp : state.enemyHp
+  const displayEnemyMaxHp = isBoss && Number.isInteger(bossMaxHp) && bossMaxHp > 0 ? bossMaxHp : state.enemyMaxHp
+  const ratio = displayEnemyMaxHp > 0 ? Math.max(0, Math.min(1, displayEnemyHp / displayEnemyMaxHp)) : 0
   const fillW = Math.round(enemyBarW * ratio)
 
   ctx.fillStyle = '#facc15'
-  ctx.fillText(`ENEMY ${state.enemyHp}/${state.enemyMaxHp}`, enemyBarX, enemyBarY - 6)
+  ctx.fillText(
+    `${isBoss ? 'BOSS' : 'ENEMY'} ${displayEnemyHp}/${displayEnemyMaxHp}`,
+    enemyBarX,
+    enemyBarY - 6
+  )
 
   ctx.fillStyle = '#0f172a'
   ctx.fillRect(enemyBarX - 1, enemyBarY - 1, enemyBarW + 2, enemyBarH + 2)
@@ -190,6 +233,9 @@ export default function BattleScene({
   maxLives = 3,
   defeated = false,
   battleEvent = null,
+  isBoss = false,
+  bossHp = null,
+  bossMaxHp = 3,
 }) {
   const wrapperRef = useRef(null)
   const [containerWidth, setContainerWidth] = useState(0)
@@ -327,17 +373,28 @@ export default function BattleScene({
       noMotion,
       state.elapsed
     )
-    drawEnemySprite(
-      ctx,
-      336 + enemyLunge,
-      WALKING_LINE_Y + enemyBob,
-      state.phase,
-      noMotion,
-      state.elapsed
-    )
+    if (isBoss) {
+      drawBossSprite(
+        ctx,
+        328 + enemyLunge,
+        WALKING_LINE_Y + enemyBob,
+        state.phase,
+        noMotion,
+        state.elapsed
+      )
+    } else {
+      drawEnemySprite(
+        ctx,
+        336 + enemyLunge,
+        WALKING_LINE_Y + enemyBob,
+        state.phase,
+        noMotion,
+        state.elapsed
+      )
+    }
 
-    drawHealthBars(ctx, state)
-  }, [])
+    drawHealthBars(ctx, state, { isBoss, bossHp, bossMaxHp })
+  }, [isBoss, bossHp, bossMaxHp])
 
   useEffect(() => {
     const el = wrapperRef.current

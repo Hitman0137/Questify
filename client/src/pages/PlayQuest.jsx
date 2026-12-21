@@ -9,8 +9,11 @@ import {
   getGuideRecap,
   getPlayMission,
   postBattleAttack,
+  postBossAnswer,
+  postBossCombo,
   postGuideProgress,
   startBattleSession,
+  startBossSession,
 } from '../services/missionService'
 import { parseAuthError } from '../utils/authError'
 import {
@@ -20,6 +23,13 @@ import {
   createInitialBattleState,
   shouldSyncBattleMode,
 } from '../utils/battleSessionUtils'
+import {
+  applyBossError,
+  applyBossSessionResponse,
+  canSubmitBossAnswer,
+  createInitialBossState,
+  shouldUseBossMode,
+} from '../utils/bossSessionUtils'
 import { formatRewardPanel } from '../utils/rewardPanelUtils'
 import { classifyMissionError } from '../utils/missionUtils'
 import {
@@ -61,6 +71,9 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const [sandboxRunning, setSandboxRunning] = useState(false)
   const [sandboxResult, setSandboxResult] = useState(null)
   const [battleState, setBattleState] = useState(() => createInitialBattleState())
+  const [bossState, setBossState] = useState(() => createInitialBossState())
+  const [bossChoice, setBossChoice] = useState(null)
+  const [bossSubmitting, setBossSubmitting] = useState(false)
   const [battleEvent, setBattleEvent] = useState(null)
   const battleEventSeqRef = useRef(0)
 
@@ -101,6 +114,9 @@ export default function PlayQuest({ onAttackResult } = {}) {
       setSandboxRunning(false)
       setSandboxResult(null)
       setBattleState(createInitialBattleState())
+      setBossState(createInitialBossState())
+      setBossChoice(null)
+      setBossSubmitting(false)
       setBattleEvent(null)
       setRecapState({ open: false, loading: false, error: '', cards: [] })
 
@@ -237,12 +253,21 @@ export default function PlayQuest({ onAttackResult } = {}) {
   useEffect(() => {
     if (status !== 'ready' || step !== 'code') return
     let cancelled = false
+    const isBossMission = shouldUseBossMode(playData?.mission)
 
     async function syncStart() {
       try {
-        const data = await startBattleSession(id)
-        if (!cancelled) {
-          setBattleState((prev) => applyBattleStartResponse(prev, data))
+        if (isBossMission) {
+          const data = await startBossSession(id)
+          if (!cancelled) {
+            setBossState((prev) => applyBossSessionResponse(prev, data))
+            setBossChoice(null)
+          }
+        } else {
+          const data = await startBattleSession(id)
+          if (!cancelled) {
+            setBattleState((prev) => applyBattleStartResponse(prev, data))
+          }
         }
       } catch {
         // Battle start failure never blocks step 3
@@ -253,19 +278,57 @@ export default function PlayQuest({ onAttackResult } = {}) {
     return () => {
       cancelled = true
     }
-  }, [id, status, step])
+  }, [id, status, step, playData?.mission])
 
   const handleTryAgain = async () => {
+    const isBossMission = shouldUseBossMode(playData?.mission)
     try {
-      const data = await startBattleSession(id)
-      setBattleState((prev) => applyBattleStartResponse(prev, data))
+      if (isBossMission) {
+        const data = await startBossSession(id)
+        setBossState((prev) => applyBossSessionResponse(prev, data))
+        setBossChoice(null)
+      } else {
+        const data = await startBattleSession(id)
+        setBattleState((prev) => applyBattleStartResponse(prev, data))
+      }
       setSandboxResult(null)
       battleEventSeqRef.current += 1
       setBattleEvent({ id: battleEventSeqRef.current, type: 'reset' })
     } catch {
-      setBattleState((prev) =>
-        applyBattleAttackFailure(prev, 'Unable to restart battle session right now.')
-      )
+      if (isBossMission) {
+        setBossState((prev) =>
+          applyBossError(prev, 'Unable to restart boss battle right now.')
+        )
+      } else {
+        setBattleState((prev) =>
+          applyBattleAttackFailure(prev, 'Unable to restart battle session right now.')
+        )
+      }
+    }
+  }
+
+  const handleSubmitBossAnswer = async () => {
+    if (!canSubmitBossAnswer(bossState, bossChoice) || bossSubmitting) return
+    setBossSubmitting(true)
+    try {
+      const data = await postBossAnswer(id, {
+        phase: bossState.phase,
+        choice: bossChoice,
+      })
+      setBossState((prev) => applyBossSessionResponse(prev, data))
+      setBossChoice(null)
+      battleEventSeqRef.current += 1
+      setBattleEvent({
+        id: battleEventSeqRef.current,
+        type: 'attack',
+        allPassed: Boolean(data?.correct),
+        passedCount: data?.correct ? 1 : 0,
+        total: 1,
+      })
+    } catch {
+      setBossState((prev) => applyBossError(prev))
+    } finally {
+      setBossSubmitting(false)
     }
   }
 
@@ -288,13 +351,25 @@ export default function PlayQuest({ onAttackResult } = {}) {
         setBattleEvent({ id: battleEventSeqRef.current, type: 'attack', ...payload })
         attackSummary = `Attack result: ${passedCount}/${total} tests passed`
         try {
-          const attackData = await postBattleAttack(id, { passedCount, total })
-          setBattleState((prev) => applyBattleAttackResponse(prev, attackData))
-          if (attackData?.reward && typeof auth?.refreshProgress === 'function') {
-            auth.refreshProgress()
+          if (shouldUseBossMode(playData?.mission)) {
+            const attackData = await postBossCombo(id, { passedCount, total })
+            setBossState((prev) => applyBossSessionResponse(prev, attackData))
+            if (attackData?.reward && typeof auth?.refreshProgress === 'function') {
+              auth.refreshProgress()
+            }
+          } else {
+            const attackData = await postBattleAttack(id, { passedCount, total })
+            setBattleState((prev) => applyBattleAttackResponse(prev, attackData))
+            if (attackData?.reward && typeof auth?.refreshProgress === 'function') {
+              auth.refreshProgress()
+            }
           }
         } catch {
-          setBattleState((prev) => applyBattleAttackFailure(prev))
+          if (shouldUseBossMode(playData?.mission)) {
+            setBossState((prev) => applyBossError(prev))
+          } else {
+            setBattleState((prev) => applyBattleAttackFailure(prev))
+          }
         }
       }
 
@@ -420,7 +495,9 @@ export default function PlayQuest({ onAttackResult } = {}) {
 
   const mission = playData?.mission || {}
   const activeCard = guideCards[guideState.activeIndex] || null
-  const rewardPanel = formatRewardPanel(battleState.reward)
+  const isBossMission = shouldUseBossMode(mission)
+  const activeBattle = isBossMission ? bossState : battleState
+  const rewardPanel = formatRewardPanel(activeBattle.reward)
 
   return (
     <article className="w-full max-w-[min(1280px,90vw)] mx-auto space-y-gutter-lg overflow-x-hidden min-w-0">
@@ -688,10 +765,13 @@ export default function PlayQuest({ onAttackResult } = {}) {
           <div className="mt-4 w-full">
             <BattleSceneErrorBoundary>
               <BattleScene
-                lives={battleState.lives}
-                maxLives={battleState.maxLives}
-                defeated={battleState.defeated}
+                lives={activeBattle.lives}
+                maxLives={activeBattle.maxLives}
+                defeated={activeBattle.defeated}
                 battleEvent={battleEvent}
+                isBoss={isBossMission}
+                bossHp={isBossMission ? bossState.bossHp : null}
+                bossMaxHp={bossState.maxBossHp}
               />
             </BattleSceneErrorBoundary>
           </div>
@@ -699,27 +779,32 @@ export default function PlayQuest({ onAttackResult } = {}) {
           <section aria-labelledby="code-step-heading" className="arcade-card p-gutter-lg space-y-5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="code-step-heading" className="font-headline text-2xl text-neon-cyan">
-              Code Challenge
+              {isBossMission ? `Boss Battle — Phase ${bossState.phase}/3` : 'Code Challenge'}
             </h2>
             <div className="flex flex-wrap items-center gap-4">
+              {isBossMission && (
+                <span className="font-label text-xs uppercase tracking-wider text-neon-magenta">
+                  Boss HP {bossState.bossHp}/{bossState.maxBossHp}
+                </span>
+              )}
               <div
-                aria-label={`Lives: ${battleState.lives} of ${battleState.maxLives}`}
+                aria-label={`Lives: ${activeBattle.lives} of ${activeBattle.maxLives}`}
                 className="flex items-center gap-1.5 font-label text-xs"
               >
-                {Array.from({ length: battleState.maxLives }, (_, idx) => {
-                  const filled = idx < battleState.lives
+                {Array.from({ length: activeBattle.maxLives }, (_, idx) => {
+                  const filled = idx < activeBattle.lives
                   return (
                     <span
                       key={idx}
                       aria-hidden="true"
                       className={filled ? 'text-neon-crimson' : 'text-text-muted opacity-40'}
                     >
-                      {filled ? 'â™¥' : 'â™¡'}
+                      {filled ? '♥' : '♡'}
                     </span>
                   )
                 })}
                 <span className="text-text-secondary tabular-nums">
-                  {battleState.lives}/{battleState.maxLives}
+                  {activeBattle.lives}/{activeBattle.maxLives}
                 </span>
               </div>
               {blanks.length > 0 && (
@@ -734,13 +819,13 @@ export default function PlayQuest({ onAttackResult } = {}) {
             </div>
           </div>
 
-          {battleState.serverNote && (
+          {activeBattle.serverNote && (
             <p role="status" className="font-body text-xs text-neon-gold">
-              {battleState.serverNote}
+              {activeBattle.serverNote}
             </p>
           )}
 
-          {battleState.defeated && (
+          {activeBattle.defeated && (
             <div
               role="status"
               aria-live="polite"
@@ -807,6 +892,58 @@ export default function PlayQuest({ onAttackResult } = {}) {
             </div>
           )}
 
+          {isBossMission && bossState.phase < 3 && !bossState.defeated && bossState.status !== 'cleared' && (
+            <div className="rounded-md bg-surface-low border border-neon-magenta/60 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-label text-xs uppercase tracking-wider text-neon-gold">
+                  Phase {bossState.phase} of 3
+                  {bossState.question?.concept ? ` · ${bossState.question.concept}` : ''}
+                </span>
+              </div>
+              <p className="font-body text-sm sm:text-base text-text-primary">
+                {bossState.question?.prompt || 'Loading boss phase...'}
+              </p>
+              {Array.isArray(bossState.question?.choices) && (
+                <div className="grid grid-cols-1 gap-2">
+                  {bossState.question.choices.map((choiceText, idx) => {
+                    const selected = bossChoice === idx
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setBossChoice(idx)}
+                        className={`text-left rounded-md border px-3.5 py-2.5 font-body text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan ${
+                          selected
+                            ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan'
+                            : 'border-outline-variant/70 bg-surface text-text-primary hover:border-neon-cyan/60'
+                        }`}
+                      >
+                        {choiceText}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+              {bossState.feedback && (
+                <p role="status" className="font-body text-xs text-neon-gold">
+                  {bossState.feedback}
+                </p>
+              )}
+              <div className="flex items-center justify-end">
+                <button
+                  type="button"
+                  disabled={!canSubmitBossAnswer(bossState, bossChoice) || bossSubmitting}
+                  onClick={handleSubmitBossAnswer}
+                  className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                >
+                  {bossSubmitting ? 'Checking...' : 'Submit Answer'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {(!isBossMission || bossState.phase === 3) && (
+            <>
           {playData?.exercise?.prompt && (
             <p className="font-body text-sm sm:text-base text-text-primary break-words">
               {playData.exercise.prompt}
@@ -924,6 +1061,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
                 )}
               </div>
             </div>
+          )}
+            </>
           )}
         </section>
         </div>

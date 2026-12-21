@@ -49,3 +49,12 @@ All routes sit behind `authenticate` (DB-backed JWT) and `createUserRateLimiter`
   - `POST /api/missions/:id/battle/attack` requires `total === mission.exercise.tests.length` when tests exist, returning `400 INVALID_TOTAL` otherwise.
   - `GET /api/me/progress` (behind `authenticate` + per-user rate limit) returns `{ totalXp, level, xpIntoLevel, xpForNextLevel, trophies, clears }` for the logged-in user only.
 - **Trust Note:** Because browser sandbox execution and pass/fail judging can be forged by the client, all rewards are computed and bounded server-side by unlocked missions, first-clear-only XP, the `500` XP/day cap, `INVALID_TOTAL` validation, and server-clock timing.
+
+## 5. Day 26: World 1 Boss Fight (3 Phases)
+- **Server-Owned Boss Session:** Stored on `UserProgress.battleSession` (`bossPhase: 1..3`, `bossHp: 0..3`, shared `lives: 0..3`).
+- **Adaptive Phase Questions & Fallback:** Phases `1` and `2` serve one multiple-choice question each across distinct concepts ranked by `aiBridgeService.getBossMixWeights` (falling back to fixed concept order when AI is unavailable). `correctIndex` never leaves the server.
+- **Endpoints (`/api/missions/:id/boss/*`, behind `authenticate`, `questFlowLimiter`, ObjectId validation, and `404` for locked/missing/foreign missions):**
+  - `POST /start`: starts or resumes the boss session (resets lives/phase/bossHp after `defeated`).
+  - `GET /phase`: returns the current phase (`1..3`), `bossHp`, `lives`, and sanitized question (or combo prompt in phase `3`).
+  - `POST /answer`: validates `{ phase, choice }`; correct advances phase and drops `bossHp`; wrong costs `1` life (`0` lives = `defeated` with recap).
+  - `POST /combo`: phase `3` final code exercise (`{ passedCount, total }`, `INVALID_TOTAL` enforced, `1` s cooldown); clearing all tests atomically claims `cleared`, sets `bossHp: 0`, and awards XP via `computeXp(..., { isBoss: true })` (`1.5x` boss multiplier, bounded by first-clear-only and `500` XP/day cap).

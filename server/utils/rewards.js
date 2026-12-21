@@ -14,14 +14,15 @@ const SPEED_BONUS_MIN_MS = 5000;
 const SPEED_BONUS_MAX_MS = 300000;
 const DAILY_XP_CAP = 500;
 const MAX_HINTS_PER_SESSION = 10;
+const BOSS_XP_MULTIPLIER = 1.5;
 
-export { DAILY_XP_CAP, MAX_HINTS_PER_SESSION };
+export { BOSS_XP_MULTIPLIER, DAILY_XP_CAP, MAX_HINTS_PER_SESSION };
 
 /**
  * Pure XP calculation for a cleared mission.
  * Never reads Date.now() or Math.random(); bad inputs fall back to safe defaults.
  */
-export function computeXp({ difficulty, livesLeft, elapsedMs, hintsUsed } = {}) {
+export function computeXp({ difficulty, livesLeft, elapsedMs, hintsUsed, isBoss = false } = {}) {
   const livesNum = Number(livesLeft);
   if (!Number.isFinite(livesNum) || livesNum <= 0) {
     return 0;
@@ -45,7 +46,8 @@ export function computeXp({ difficulty, livesLeft, elapsedMs, hintsUsed } = {}) 
 
   const floorXp = 0.5 * baseAccuracy;
   const raw = baseAccuracy + speedBonus - 5 * safeHints;
-  const xp = Math.floor(Math.max(floorXp, raw));
+  const multiplied = Math.max(floorXp, raw) * (isBoss ? BOSS_XP_MULTIPLIER : 1);
+  const xp = Math.floor(multiplied);
 
   return Number.isFinite(xp) && xp >= 0 ? xp : 0;
 }

@@ -93,6 +93,24 @@ const UserProgressSchema = new mongoose.Schema({
     updatedAt: {
       type: Date,
     },
+    bossPhase: {
+      type: Number,
+      min: 1,
+      max: 3,
+    },
+    bossHp: {
+      type: Number,
+      min: 0,
+      max: 3,
+    },
+    phaseConcepts: {
+      type: [String],
+      default: undefined,
+    },
+    phaseQuestions: {
+      type: [mongoose.Schema.Types.Mixed],
+      default: undefined,
+    },
   },
 }, {
   timestamps: true,
