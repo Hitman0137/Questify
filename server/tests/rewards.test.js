@@ -342,6 +342,35 @@ describe('Day 25 Server Reward Flow, Hardening, Hints & /api/me/progress', () =>
     assert.equal(harness.getStoredUser().xp, 42);
   });
 
+  it('derives leveledUp from xp rather than stale stored level', async () => {
+    const missionDoc = makeMissionDoc({ difficulty: 'easy' });
+    const id = String(missionDoc._id);
+    const harness = createFakeStoreHarness({
+      missionDoc,
+      initialUser: {
+        _id: 'u1',
+        xp: 100,
+        level: 1,
+        trophies: [],
+        dailyXp: { day: '', xp: 0 },
+      },
+    });
+
+    await harness.controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, makeMockRes(), (e) => { throw e; });
+    const res = makeMockRes();
+    await harness.controller.postBattleAttack(
+      { user: { id: 'u1' }, params: { id }, body: { passedCount: 3, total: 3 } },
+      res,
+      (e) => { throw e; }
+    );
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.data.reward.xpAwarded, 20);
+    assert.equal(res.body.data.reward.level, levelFromXp(120));
+    assert.equal(res.body.data.reward.level, 2);
+    assert.equal(res.body.data.reward.leveledUp, false);
+  });
+
   it('two parallel clears pay only once via atomic claim', async () => {
     const missionDoc = makeMissionDoc({ difficulty: 'easy' });
     const id = String(missionDoc._id);
