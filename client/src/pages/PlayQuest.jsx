@@ -1,8 +1,9 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { LessonBlocks } from '../components/LessonText'
 import BattleScene, { BattleSceneErrorBoundary } from '../game/battle/BattleScene'
 import { runCode } from '../game/sandbox/sandboxRunner'
+import { AuthContext } from '../context/authContextValue'
 import {
   checkMissionBlanks,
   getGuideRecap,
@@ -19,6 +20,7 @@ import {
   createInitialBattleState,
   shouldSyncBattleMode,
 } from '../utils/battleSessionUtils'
+import { formatRewardPanel } from '../utils/rewardPanelUtils'
 import { classifyMissionError } from '../utils/missionUtils'
 import {
   createGuideProgressPoster,
@@ -38,6 +40,7 @@ const STEPS = [
 
 export default function PlayQuest({ onAttackResult } = {}) {
   const { id } = useParams()
+  const auth = useContext(AuthContext)
   const [status, setStatus] = useState('loading')
   const [errorKind, setErrorKind] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
@@ -287,6 +290,9 @@ export default function PlayQuest({ onAttackResult } = {}) {
         try {
           const attackData = await postBattleAttack(id, { passedCount, total })
           setBattleState((prev) => applyBattleAttackResponse(prev, attackData))
+          if (attackData?.reward && typeof auth?.refreshProgress === 'function') {
+            auth.refreshProgress()
+          }
         } catch {
           setBattleState((prev) => applyBattleAttackFailure(prev))
         }
@@ -414,6 +420,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
 
   const mission = playData?.mission || {}
   const activeCard = guideCards[guideState.activeIndex] || null
+  const rewardPanel = formatRewardPanel(battleState.reward)
 
   return (
     <article className="w-full max-w-[min(1280px,90vw)] mx-auto space-y-gutter-lg overflow-x-hidden min-w-0">
@@ -759,6 +766,44 @@ export default function PlayQuest({ onAttackResult } = {}) {
                   Try again
                 </button>
               </div>
+            </div>
+          )}
+
+          {rewardPanel && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-md bg-surface-low border border-neon-emerald/70 p-4 space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-headline text-xl text-neon-emerald">Quest cleared</h3>
+                <div
+                  aria-label={`${rewardPanel.stars} of 3 stars`}
+                  className="flex items-center gap-1 font-label text-base text-neon-gold"
+                >
+                  {Array.from({ length: 3 }, (_, idx) => (
+                    <span key={idx} aria-hidden="true">
+                      {idx < rewardPanel.stars ? '★' : '☆'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <p className="font-label text-sm uppercase tracking-wider text-neon-cyan">
+                {rewardPanel.xpLabel}
+              </p>
+              {rewardPanel.leveledUp && (
+                <p className="font-body text-sm text-neon-gold">{rewardPanel.levelUpNote}</p>
+              )}
+              {rewardPanel.trophiesUnlocked.length > 0 && (
+                <p className="font-body text-sm text-text-primary">
+                  Trophies unlocked: {rewardPanel.trophiesUnlocked.join(', ')}
+                </p>
+              )}
+              {rewardPanel.cappedByDailyLimit && (
+                <p className="font-body text-xs text-text-secondary">
+                  {rewardPanel.cappedNote}
+                </p>
+              )}
             </div>
           )}
 

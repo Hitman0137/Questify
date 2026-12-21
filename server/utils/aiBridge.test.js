@@ -185,6 +185,7 @@ test('bridge routes enforce 401, validation, IDOR/404, rate limit, data minimisa
         isMissionUnlocked: (id) => String(id) === missionId,
       },
     }),
+    recordHintUsed: async () => {},
   });
 
   const { server, baseUrl } = await startTestApp({ service, maxRequests: 6 });
@@ -312,6 +313,7 @@ test('bridge routes audit: 401 on every route, invalid/missing missionId, logger
         isMissionUnlocked: (id) => String(id) === validMissionId,
       },
     }),
+    recordHintUsed: async () => {},
   });
 
   const { server, baseUrl } = await startTestApp({ service, maxRequests: 2 });
@@ -357,6 +359,128 @@ test('bridge routes audit: 401 on every route, invalid/missing missionId, logger
     console.log = origLog;
     console.warn = origWarn;
     console.error = origErr;
+    server.close();
+  }
+});
+
+test('hint route still returns 200 with normal body when recordHintUsed throws', async () => {
+  const userId = new mongoose.Types.ObjectId().toString();
+  const missionId = new mongoose.Types.ObjectId().toString();
+  const warnLogs = [];
+  const origWarn = console.warn;
+  console.warn = (...args) => warnLogs.push(args.join(' '));
+
+  const service = createAiBridgeService({
+    aiClient: {
+      async getHint() {
+        return { ok: true, data: { reply: 'Check your loop bounds.' } };
+      },
+    },
+    MissionModel: {
+      findOne: () => ({
+        select: () => ({
+          lean: async () => ({
+            _id: missionId,
+            title: 'Loops',
+            description: 'Loop quest',
+            exercise: { hint: 'Fallback hint' },
+          }),
+        }),
+      }),
+    },
+    loadUnlockState: async () => ({
+      unlockState: { isMissionUnlocked: (id) => String(id) === missionId },
+    }),
+    recordHintUsed: async () => {
+      throw new Error(`db failure for ${userId}`);
+    },
+  });
+
+  const { server, baseUrl } = await startTestApp({ service, maxRequests: 10 });
+  try {
+    const res = await fetch(`${baseUrl}/api/ai/hint`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userId}` },
+      body: JSON.stringify({ missionId, learnerCode: 'for (let i = 0; i < 3; i++) {}' }),
+    });
+    assert.equal(res.status, 200);
+    const json = await res.json();
+    assert.equal(json.success, true);
+    assert.deepEqual(json.data, { hint: 'Check your loop bounds.', source: 'ai' });
+    assert.equal(warnLogs.some((m) => m.includes('Hint counter update failed')), true);
+    assert.equal(warnLogs.join('\n').includes(userId), false);
+  } finally {
+    console.warn = origWarn;
+    server.close();
+  }
+});
+
+test('recordHintUsed is called once per served hint and never on 401, invalid id, or unknown mission', async () => {
+  const userId = new mongoose.Types.ObjectId().toString();
+  const validMissionId = new mongoose.Types.ObjectId().toString();
+  const unknownMissionId = new mongoose.Types.ObjectId().toString();
+  const calls = [];
+
+  const service = createAiBridgeService({
+    aiClient: {
+      async getHint() {
+        return { ok: false, reason: 'network_error' };
+      },
+    },
+    MissionModel: {
+      findOne: (q) => ({
+        select: () => ({
+          lean: async () =>
+            String(q._id) === validMissionId
+              ? { _id: validMissionId, title: 'T', description: 'D', exercise: { hint: 'Use let.' } }
+              : null,
+        }),
+      }),
+    },
+    loadUnlockState: async () => ({
+      unlockState: { isMissionUnlocked: (id) => String(id) === validMissionId },
+    }),
+    recordHintUsed: async (payload) => {
+      calls.push(payload);
+    },
+  });
+
+  const { server, baseUrl } = await startTestApp({ service, maxRequests: 10 });
+  try {
+    // 401 without token
+    const unauth = await fetch(`${baseUrl}/api/ai/hint`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ missionId: validMissionId, learnerCode: 'x' }),
+    });
+    assert.equal(unauth.status, 401);
+
+    // Invalid missionId (400)
+    const invalid = await fetch(`${baseUrl}/api/ai/hint`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userId}` },
+      body: JSON.stringify({ missionId: 'not-an-id', learnerCode: 'x' }),
+    });
+    assert.equal(invalid.status, 400);
+
+    // Unknown missionId (404)
+    const unknown = await fetch(`${baseUrl}/api/ai/hint`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userId}` },
+      body: JSON.stringify({ missionId: unknownMissionId, learnerCode: 'x' }),
+    });
+    assert.equal(unknown.status, 404);
+    assert.equal(calls.length, 0);
+
+    // Valid served hint
+    const ok = await fetch(`${baseUrl}/api/ai/hint`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${userId}` },
+      body: JSON.stringify({ missionId: validMissionId, learnerCode: 'x' }),
+    });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(calls, [{ userId, missionId: validMissionId }]);
+  } finally {
     server.close();
   }
 });

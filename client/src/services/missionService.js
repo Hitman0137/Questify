@@ -37,3 +37,8 @@ export async function postBattleAttack(id, { passedCount, total }) {
   })
   return response.data.data
 }
+
+export async function getMyProgress() {
+  const response = await api.get('/me/progress')
+  return response.data.data
+}

@@ -409,8 +409,41 @@ describe('Quest Flow Service, Controller & Rate Limiting', () => {
 });
 
 describe('Day 23B Battle Session & Lives', () => {
-  function createBattleHarness({ missionDoc, initialProgress = null, unlocked = true, attackCooldownMs = 1000 } = {}) {
+  function setNested(obj, pathStr, val) {
+    const parts = pathStr.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = val;
+  }
+
+  function getNested(obj, pathStr) {
+    return pathStr.split('.').reduce((acc, k) => (acc && typeof acc === 'object' ? acc[k] : undefined), obj);
+  }
+
+  function matchesFilter(doc, filter) {
+    if (!doc) return false;
+    for (const [key, cond] of Object.entries(filter || {})) {
+      if (key === 'user' || key === 'mission') continue;
+      const val = getNested(doc, key);
+      if (cond && typeof cond === 'object' && !Array.isArray(cond)) {
+        if ('$nin' in cond && cond.$nin.includes(val)) return false;
+        if ('$ne' in cond && val === cond.$ne) return false;
+        if ('$lt' in cond && !(val < cond.$lt)) return false;
+      } else if (val !== cond) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function createBattleHarness({ missionDoc, initialProgress = null, initialUser = null, unlocked = true, attackCooldownMs = 1000 } = {}) {
     let storedProgress = initialProgress ? structuredClone(initialProgress) : null;
+    let storedUser = initialUser
+      ? structuredClone(initialUser)
+      : { _id: 'u1', xp: 0, level: 1, trophies: [], dailyXp: { day: '', xp: 0 } };
     let fakeNow = 10_000;
     const MissionModel = {
       findOne() {
@@ -425,6 +458,31 @@ describe('Day 23B Battle Session & Lives', () => {
         };
       },
     };
+    const UserModel = {
+      findById() {
+        return {
+          select() {
+            return {
+              async lean() {
+                return storedUser ? structuredClone(storedUser) : null;
+              },
+            };
+          },
+        };
+      },
+      async findOneAndUpdate(filter, update) {
+        if (!matchesFilter(storedUser, filter)) return null;
+        for (const [k, v] of Object.entries(update.$set || {})) {
+          setNested(storedUser, k, v);
+        }
+        if (update.$addToSet?.trophies?.$each) {
+          const set = new Set(storedUser.trophies || []);
+          for (const t of update.$addToSet.trophies.$each) set.add(t);
+          storedUser.trophies = Array.from(set);
+        }
+        return structuredClone(storedUser);
+      },
+    };
     const UserProgressModel = {
       findOne() {
         return {
@@ -437,16 +495,30 @@ describe('Day 23B Battle Session & Lives', () => {
           },
         };
       },
-      async findOneAndUpdate(_filter, update) {
-        storedProgress = {
-          ...(storedProgress || {}),
-          ...update.$set,
-        };
-        return storedProgress;
+      async countDocuments(filter) {
+        if (!storedProgress) return 0;
+        if (filter?.status && storedProgress.status !== filter.status) return 0;
+        return 1;
+      },
+      async findOneAndUpdate(filter, update, options = {}) {
+        if (!storedProgress) {
+          if (!options.upsert) return null;
+          storedProgress = {};
+          for (const [k, v] of Object.entries(update.$setOnInsert || {})) {
+            setNested(storedProgress, k, v);
+          }
+        } else if (!matchesFilter(storedProgress, filter)) {
+          return null;
+        }
+        for (const [k, v] of Object.entries(update.$set || {})) {
+          setNested(storedProgress, k, v);
+        }
+        return structuredClone(storedProgress);
       },
     };
     const service = createQuestFlowService({
       MissionModel,
+      UserModel,
       UserProgressModel,
       loadUnlockState: async () => ({ unlockState: { isMissionUnlocked: () => unlocked } }),
       attackCooldownMs,
@@ -456,6 +528,7 @@ describe('Day 23B Battle Session & Lives', () => {
     return {
       controller,
       getStoredProgress: () => storedProgress,
+      getStoredUser: () => storedUser,
       advanceTime: (ms) => { fakeNow += ms; },
     };
   }
@@ -510,7 +583,7 @@ describe('Day 23B Battle Session & Lives', () => {
     assert.deepEqual(r3.body.data, { lives: 3, attempts: 3, status: 'active' });
   });
 
-  it('cleared attack sets cleared status with no XP or mission completion', async () => {
+  it('cleared attack sets cleared status and awards Day 25 first-clear reward', async () => {
     const missionDoc = makeMissionDoc();
     const id = String(missionDoc._id);
     const { controller, getStoredProgress } = createBattleHarness({ missionDoc });
@@ -523,8 +596,11 @@ describe('Day 23B Battle Session & Lives', () => {
     assert.equal(res.body.data.status, 'cleared');
     assert.equal(res.body.data.lives, 3);
     assert.equal(res.body.data.defeated, false);
-    assert.equal(getStoredProgress().xpEarned, undefined);
-    assert.equal(getStoredProgress().status, undefined);
+    assert.ok(res.body.data.reward);
+    assert.equal(res.body.data.reward.xpAwarded, 20);
+    assert.equal(res.body.data.reward.stars, 3);
+    assert.equal(getStoredProgress().xpAwarded, 20);
+    assert.equal(getStoredProgress().status, 'completed');
   });
 
   it('enforces per-user attack cooldown and rate limit, and returns 404 for locked/missing', async () => {

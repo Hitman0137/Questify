@@ -14,6 +14,7 @@ import worldRoutes from './routes/worldRoutes.js';
 import missionRoutes from './routes/missionRoutes.js';
 import quizRoutes from './routes/quizRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
+import meRoutes from './routes/meRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -55,6 +56,7 @@ app.use('/api/worlds', authenticate, worldRoutes);
 app.use('/api/missions', authenticate, missionRoutes);
 app.use('/api/quizzes', authenticate, quizRoutes);
 app.use('/api/ai', authenticate, aiRateLimiter, aiRoutes);
+app.use('/api/me', authenticate, meRoutes);
 
 // Admin routes (require admin role)
 app.use('/api/admin', authenticate, requireRole('admin'), adminRoutes);

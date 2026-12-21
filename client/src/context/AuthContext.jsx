@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../services/api'
+import { getMyProgress } from '../services/missionService'
 import { AuthContext, TOKEN_KEY } from './authContextValue'
 
 export function AuthProvider({ children }) {
@@ -88,8 +89,27 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  const refreshProgress = useCallback(async () => {
+    try {
+      const progress = await getMyProgress()
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              xp: progress.totalXp,
+              level: progress.level,
+              trophies: progress.trophies,
+            }
+          : prev
+      )
+      return progress
+    } catch {
+      return null
+    }
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, status, login, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, status, login, logout, refreshUser, refreshProgress }}>
       {children}
     </AuthContext.Provider>
   )

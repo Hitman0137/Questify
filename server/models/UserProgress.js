@@ -30,7 +30,21 @@ const UserProgressSchema = new mongoose.Schema({
     min: [0, 'XP earned cannot be negative'],
     default: 0,
   },
+  xpAwarded: {
+    type: Number,
+    min: [0, 'XP awarded cannot be negative'],
+    default: 0,
+  },
+  bestStars: {
+    type: Number,
+    min: 0,
+    max: 3,
+    default: 0,
+  },
   completedAt: {
+    type: Date,
+  },
+  clearedAt: {
     type: Date,
   },
   guideProgress: {
@@ -57,6 +71,12 @@ const UserProgressSchema = new mongoose.Schema({
     attempts: {
       type: Number,
       min: 0,
+      default: 0,
+    },
+    hintsUsed: {
+      type: Number,
+      min: 0,
+      max: 10,
       default: 0,
     },
     status: {

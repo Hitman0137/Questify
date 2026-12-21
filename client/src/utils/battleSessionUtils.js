@@ -8,6 +8,7 @@ export function createInitialBattleState() {
     status: 'active',
     defeated: false,
     serverNote: '',
+    reward: null,
   }
 }
 
@@ -25,6 +26,7 @@ export function applyBattleStartResponse(prevState, data) {
     status,
     defeated: status === 'defeated',
     serverNote: '',
+    reward: status === 'active' ? null : prevState.reward,
   }
 }
 
@@ -36,6 +38,11 @@ export function applyBattleAttackResponse(prevState, data) {
   const attempts = Number.isInteger(data.attempts) ? data.attempts : prevState.attempts
   const status = typeof data.status === 'string' ? data.status : prevState.status
   const defeated = Boolean(data.defeated || status === 'defeated')
+  const reward = data.reward && typeof data.reward === 'object'
+    ? data.reward
+    : status === 'cleared'
+      ? prevState.reward
+      : null
   return {
     ...prevState,
     lives,
@@ -43,6 +50,7 @@ export function applyBattleAttackResponse(prevState, data) {
     status,
     defeated,
     serverNote: '',
+    reward,
   }
 }
 

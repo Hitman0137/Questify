@@ -1,7 +1,9 @@
 import Mission from '../models/Mission.js';
 import QuizAttempt from '../models/QuizAttempt.js';
+import UserProgress from '../models/UserProgress.js';
 import { defaultAiClient } from './aiClient.js';
 import { loadUserUnlockState } from '../utils/missionAccess.js';
+import { MAX_HINTS_PER_SESSION } from '../utils/rewards.js';
 
 function summarizeAttempts(attempts) {
   const summaries = [];
@@ -60,8 +62,42 @@ export function createAiBridgeService({
   aiClient = defaultAiClient,
   MissionModel = Mission,
   QuizAttemptModel = QuizAttempt,
+  UserProgressModel = UserProgress,
   loadUnlockState = loadUserUnlockState,
+  recordHintUsed,
 } = {}) {
+  const recordHintUsedFn =
+    typeof recordHintUsed === 'function'
+      ? recordHintUsed
+      : async ({ userId, missionId }) =>
+          UserProgressModel.findOneAndUpdate(
+            {
+              user: userId,
+              mission: missionId,
+              'battleSession.status': 'active',
+              $or: [
+                { 'battleSession.hintsUsed': { $lt: MAX_HINTS_PER_SESSION } },
+                { 'battleSession.hintsUsed': { $exists: false } },
+              ],
+            },
+            { $inc: { 'battleSession.hintsUsed': 1 } }
+          );
+
+  async function safeRecordHintUsed(userId, missionId) {
+    let timer;
+    try {
+      await Promise.race([
+        Promise.resolve().then(() => recordHintUsedFn({ userId, missionId })),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('timeout')), 500);
+        }),
+      ]);
+    } catch {
+      console.warn('Hint counter update failed');
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function resolveUnlockedMissionForUser(userId, missionId) {
     const mission = await MissionModel.findOne({ _id: missionId, isPublished: true })
       .select('_id title description exercise lessonSections isBoss world order')
@@ -119,15 +155,17 @@ export function createAiBridgeService({
       hintLevel,
     });
 
-    if (aiRes.ok) {
-      return { data: { hint: aiRes.data.reply, source: 'ai' } };
-    }
-
     const staticHint =
       mission.exercise?.hint ||
       mission.lessonSections?.[0]?.body?.slice(0, 300) ||
       'Hint unavailable right now — review the lesson examples and try again.';
-    return { data: { hint: staticHint, source: 'fallback' } };
+
+    const response = aiRes.ok
+      ? { data: { hint: aiRes.data.reply, source: 'ai' } }
+      : { data: { hint: staticHint, source: 'fallback' } };
+
+    await safeRecordHintUsed(userId, missionId);
+    return response;
   }
 
   async function analyzeMistake({ userId, missionId, attemptId, learnerCode, errorOutput }) {

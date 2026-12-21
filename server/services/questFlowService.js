@@ -1,8 +1,17 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import Mission from '../models/Mission.js';
+import User from '../models/User.js';
 import UserProgress from '../models/UserProgress.js';
 import { defaultAiBridgeService } from './aiBridgeService.js';
 import { loadUserUnlockState } from '../utils/missionAccess.js';
+import {
+  DAILY_XP_CAP,
+  computeXp,
+  evaluateTrophies,
+  getUtcDayString,
+  levelFromXp,
+  starsFromLives,
+} from '../utils/rewards.js';
 
 function buildGuideCards(mission) {
   const sections = Array.isArray(mission?.lessonSections) ? mission.lessonSections : [];
@@ -35,6 +44,7 @@ function sanitizePlayExercise(exercise) {
 
 export function createQuestFlowService({
   MissionModel = Mission,
+  UserModel = User,
   UserProgressModel = UserProgress,
   loadUnlockState = loadUserUnlockState,
   aiBridgeService = defaultAiBridgeService,
@@ -48,7 +58,7 @@ export function createQuestFlowService({
     }
 
     const mission = await MissionModel.findOne({ _id: missionId, isPublished: true })
-      .select('_id title slug description order gameName world isBoss topicTags lessonSections exercise.prompt exercise.starterCode exercise.hint exercise.blanks exercise.tests')
+      .select('_id title slug description order gameName world isBoss difficulty topicTags lessonSections exercise.prompt exercise.starterCode exercise.hint exercise.blanks exercise.tests')
       .lean();
 
     if (!mission) {
@@ -251,6 +261,7 @@ export function createQuestFlowService({
       nextSession = {
         lives: 3,
         attempts: 0,
+        hintsUsed: 0,
         status: 'active',
         startedAt: now,
         updatedAt: now,
@@ -259,6 +270,7 @@ export function createQuestFlowService({
       nextSession = {
         lives: 3,
         attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
+        hintsUsed: 0,
         status: 'active',
         startedAt: now,
         updatedAt: now,
@@ -267,6 +279,7 @@ export function createQuestFlowService({
       nextSession = {
         lives: Number.isInteger(prev.lives) ? prev.lives : 3,
         attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
+        hintsUsed: Number.isInteger(prev.hintsUsed) ? prev.hintsUsed : 0,
         status: prev.status || 'active',
         startedAt: prev.startedAt,
         updatedAt: now,
@@ -295,10 +308,134 @@ export function createQuestFlowService({
     };
   }
 
+  async function applyClearRewards({ userId, mission, existing, lives, nowMs, now }) {
+    const prev = existing?.battleSession;
+    const startedAt = prev?.startedAt || now;
+    const elapsedMs = Math.max(0, nowMs - new Date(startedAt).getTime());
+    const hintsUsed = Number.isInteger(prev?.hintsUsed) ? prev.hintsUsed : 0;
+    const stars = starsFromLives(lives);
+    const prevBestStars = Number.isInteger(existing?.bestStars) ? existing.bestStars : 0;
+    const nextBestStars = Math.max(prevBestStars, stars);
+    const alreadyPaidMission = (existing?.xpAwarded || 0) > 0;
+    const rawXp = alreadyPaidMission
+      ? 0
+      : computeXp({
+          difficulty: mission.difficulty,
+          livesLeft: lives,
+          elapsedMs,
+          hintsUsed,
+        });
+
+    const today = getUtcDayString(nowMs);
+    const totalClears = await UserProgressModel.countDocuments({ user: userId, status: 'completed' });
+
+    let awardedXp = 0;
+    let rewardLevel = 1;
+    let leveledUp = false;
+    let trophiesUnlocked = [];
+    let rewardTotalXp = 0;
+    let cappedByDailyLimit = false;
+    let userUpdated = false;
+
+    for (let retry = 0; retry < 3; retry++) {
+      const user = await UserModel.findById(userId).select('xp level trophies dailyXp').lean();
+      if (!user) break;
+
+      const prevXp = Number.isFinite(user.xp) ? user.xp : 0;
+      const prevLevel = levelFromXp(prevXp);
+      const prevDailyDay = typeof user.dailyXp?.day === 'string' ? user.dailyXp.day : '';
+      const prevDailyXp = Number.isFinite(user.dailyXp?.xp) ? user.dailyXp.xp : 0;
+      const usedToday = prevDailyDay === today ? prevDailyXp : 0;
+      const remainingCap = Math.max(0, DAILY_XP_CAP - usedToday);
+      const candidateXp = rawXp > 0 ? Math.min(rawXp, remainingCap) : 0;
+      const isCapped = rawXp > 0 && candidateXp < rawXp;
+      const nextTotalXp = prevXp + candidateXp;
+      const nextLevel = levelFromXp(nextTotalXp);
+      const newTrophies = evaluateTrophies({
+        totalClears,
+        stars,
+        alreadyHave: user.trophies || [],
+      });
+
+      const filter = { _id: userId, xp: prevXp };
+      if (user.dailyXp && typeof user.dailyXp.day === 'string') {
+        filter['dailyXp.day'] = user.dailyXp.day;
+        filter['dailyXp.xp'] = prevDailyXp;
+      }
+
+      const update = {
+        $set: {
+          xp: nextTotalXp,
+          level: nextLevel,
+          dailyXp: {
+            day: today,
+            xp: usedToday + candidateXp,
+          },
+        },
+      };
+      if (newTrophies.length > 0) {
+        update.$addToSet = { trophies: { $each: newTrophies } };
+      }
+
+      const updatedUser = await UserModel.findOneAndUpdate(filter, update, { new: true });
+      if (updatedUser) {
+        awardedXp = candidateXp;
+        rewardLevel = nextLevel;
+        leveledUp = nextLevel > prevLevel;
+        trophiesUnlocked = newTrophies;
+        rewardTotalXp = nextTotalXp;
+        cappedByDailyLimit = isCapped;
+        userUpdated = true;
+        break;
+      }
+    }
+
+    if (!userUpdated) {
+      awardedXp = 0;
+      trophiesUnlocked = [];
+      leveledUp = false;
+      cappedByDailyLimit = false;
+    }
+
+    await UserProgressModel.findOneAndUpdate(
+      { user: userId, mission: mission._id },
+      {
+        $set: {
+          bestStars: nextBestStars,
+          clearedAt: existing?.clearedAt || now,
+          completedAt: existing?.completedAt || now,
+          ...(awardedXp > 0 ? { xpAwarded: awardedXp, xpEarned: awardedXp } : {}),
+        },
+      },
+      { new: true }
+    );
+
+    return {
+      xpAwarded: awardedXp,
+      stars,
+      level: rewardLevel,
+      leveledUp,
+      trophiesUnlocked,
+      totalXp: rewardTotalXp,
+      cappedByDailyLimit,
+    };
+  }
+
   async function recordBattleAttack({ userId, missionId, passedCount, total }) {
     const resolved = await resolveAccessibleMission(userId, missionId);
     if (resolved.error) return resolved;
     const { mission } = resolved;
+
+    const missionTests = Array.isArray(mission.exercise?.tests) ? mission.exercise.tests : [];
+    if (missionTests.length > 0 && total !== missionTests.length) {
+      return {
+        error: {
+          status: 400,
+          code: 'INVALID_TOTAL',
+          message: `total must equal mission test count (${missionTests.length})`,
+        },
+      };
+    }
 
     const nowMs = nowFn();
     const userKey = String(userId);
@@ -315,14 +452,14 @@ export function createQuestFlowService({
     lastAttackAt.set(userKey, nowMs);
 
     const existing = await UserProgressModel.findOne({ user: userId, mission: mission._id })
-      .select('battleSession')
+      .select('battleSession status bestStars xpAwarded clearedAt completedAt')
       .lean();
     const prev = existing?.battleSession;
     const now = new Date(nowMs);
 
-    let lives = Number.isInteger(prev?.lives) ? prev.lives : 3;
-    let attempts = Number.isInteger(prev?.attempts) ? prev.attempts : 0;
-    let status = prev?.status || 'active';
+    const lives = Number.isInteger(prev?.lives) ? prev.lives : 3;
+    const attempts = Number.isInteger(prev?.attempts) ? prev.attempts : 0;
+    const status = prev?.status || 'active';
 
     if (status === 'defeated' || status === 'cleared') {
       const defeated = status === 'defeated';
@@ -339,44 +476,121 @@ export function createQuestFlowService({
     }
 
     const startedAt = prev?.startedAt || now;
+    const nextAttempts = attempts + 1;
 
-    attempts += 1;
     if (passedCount < total) {
-      lives = Math.max(0, lives - 1);
-      status = lives === 0 ? 'defeated' : 'active';
-    } else if (lives > 0) {
-      status = 'cleared';
+      const nextLives = Math.max(0, lives - 1);
+      const nextStatus = nextLives === 0 ? 'defeated' : 'active';
+      await UserProgressModel.findOneAndUpdate(
+        { user: userId, mission: mission._id },
+        {
+          $set: {
+            'battleSession.lives': nextLives,
+            'battleSession.attempts': nextAttempts,
+            'battleSession.status': nextStatus,
+            'battleSession.startedAt': startedAt,
+            'battleSession.updatedAt': now,
+          },
+          $setOnInsert: {
+            user: userId,
+            mission: mission._id,
+            status: 'in_progress',
+            'battleSession.hintsUsed': 0,
+          },
+        },
+        { upsert: true, new: true }
+      );
+
+      const defeated = nextStatus === 'defeated';
+      return {
+        data: {
+          lives: nextLives,
+          attempts: nextAttempts,
+          status: nextStatus,
+          defeated,
+          recapAvailable: defeated,
+        },
+      };
     }
 
-    const nextSession = {
-      lives,
-      attempts,
-      status,
-      startedAt,
-      updatedAt: now,
-    };
+    if (passedCount === total && lives > 0 && status === 'active') {
+      const hasActiveDoc = existing?.battleSession?.status === 'active';
+      const claimFilter = hasActiveDoc
+        ? { user: userId, mission: mission._id, 'battleSession.status': 'active' }
+        : { user: userId, mission: mission._id, 'battleSession.status': { $nin: ['cleared', 'defeated'] } };
 
-    await UserProgressModel.findOneAndUpdate(
-      { user: userId, mission: mission._id },
-      {
-        $set: { battleSession: nextSession },
-        $setOnInsert: {
-          user: userId,
-          mission: mission._id,
-          status: 'in_progress',
+      let claimed = null;
+      try {
+        claimed = await UserProgressModel.findOneAndUpdate(
+          claimFilter,
+          {
+            $set: {
+              'battleSession.lives': lives,
+              'battleSession.attempts': nextAttempts,
+              'battleSession.status': 'cleared',
+              'battleSession.startedAt': startedAt,
+              'battleSession.updatedAt': now,
+              status: 'completed',
+            },
+            $setOnInsert: {
+              user: userId,
+              mission: mission._id,
+              'battleSession.hintsUsed': 0,
+            },
+          },
+          { upsert: !hasActiveDoc, new: true }
+        );
+      } catch (err) {
+        if (err?.code !== 11000) throw err;
+        claimed = null;
+      }
+
+      if (!claimed) {
+        const latest = await UserProgressModel.findOne({ user: userId, mission: mission._id })
+          .select('battleSession')
+          .lean();
+        const latestStatus = latest?.battleSession?.status || 'cleared';
+        const defeated = latestStatus === 'defeated';
+        return {
+          data: {
+            lives: Number.isInteger(latest?.battleSession?.lives) ? latest.battleSession.lives : lives,
+            attempts: Number.isInteger(latest?.battleSession?.attempts) ? latest.battleSession.attempts : attempts,
+            status: latestStatus,
+            defeated,
+            recapAvailable: defeated,
+            alreadyFinal: true,
+          },
+        };
+      }
+
+      const reward = await applyClearRewards({
+        userId,
+        mission,
+        existing,
+        lives,
+        nowMs,
+        now,
+      });
+
+      return {
+        data: {
+          lives,
+          attempts: nextAttempts,
+          status: 'cleared',
+          defeated: false,
+          recapAvailable: false,
+          reward,
         },
-      },
-      { upsert: true, new: true }
-    );
+      };
+    }
 
-    const defeated = status === 'defeated';
     return {
       data: {
         lives,
         attempts,
         status,
-        defeated,
-        recapAvailable: defeated,
+        defeated: false,
+        recapAvailable: false,
       },
     };
   }
