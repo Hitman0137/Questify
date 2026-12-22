@@ -47,15 +47,16 @@ import {
 } from '../game/combat/specialFx'
 import {
   createWorldProps,
-  drawWorldProp,
-  getGroundTileOffset,
   worldToScreenX,
 } from '../game/combat/worldScroll'
-import GameCanvas from '../game/engine/GameCanvas'
+import CombatStageCanvas, {
+  drawCombatEnemy,
+  drawCombatHero,
+  drawCombatStageBackground,
+} from '../game/battle/CombatStageCanvas'
+import { getWorldArtConfig, getWorldTheme } from '../game/battle/worldThemes'
 import {
-  computeGroundedY,
   computeIntegerScale,
-  GROUND_TILE_PERIOD,
   roundPos,
   STAGE_HEIGHT,
   STAGE_WIDTH,
@@ -544,42 +545,16 @@ export default function CombatDemo() {
     const shakeX = st.shakeFrames > 0 ? (st.shakeFrames % 2 === 0 ? shakeMag : -Math.max(1, Math.floor(shakeMag / 2))) : 0
     const shakeY = (st.stageShakeY || 0) + (st.shakeFrames > 0 ? (st.shakeFrames % 2 === 0 ? 1 : -1) : 0)
 
-    // 1. Fixed far background + optional mid/near
-    const farTex = bundle.getTexture('bg_w1_far')
-    if (farTex?.image) ctx.drawImage(farTex.image, 0, shakeY)
-    for (const midName of ['bg_w1_mid', 'bg_w1_near']) {
-      const tex = bundle.getTexture(midName)
-      if (tex?.image) ctx.drawImage(tex.image, 0, shakeY)
-    }
-
-    // 2. Ground band scrolling 1:1 with 32 px period
-    const groundTex = bundle.getTexture('bg_w1_ground')
-    const gx = getGroundTileOffset(st.cameraX)
-    if (groundTex?.image) {
-      ctx.drawImage(groundTex.image, -gx + shakeX, WALKING_LINE_Y + shakeY)
-      if (gx > 0) {
-        ctx.drawImage(
-          groundTex.image,
-          0,
-          0,
-          GROUND_TILE_PERIOD,
-          70,
-          STAGE_WIDTH - gx + shakeX,
-          WALKING_LINE_Y + shakeY,
-          GROUND_TILE_PERIOD,
-          70
-        )
-      }
-    } else {
-      ctx.fillStyle = W1_PALETTE.olive
-      ctx.fillRect(0, WALKING_LINE_Y + shakeY, STAGE_WIDTH, 70)
-    }
-
-    // 3. Deterministic props standing on y = 200
-    for (const prop of propsRef.current) {
-      const sx = worldToScreenX(prop.worldX, st.cameraX) + shakeX
-      drawWorldProp(ctx, prop, sx, WALKING_LINE_Y + shakeY)
-    }
+    // 1-3. Shared World 1 background, ground, and props
+    drawCombatStageBackground(ctx, {
+      bundle,
+      art: getWorldArtConfig({ worldNumber: 1 }),
+      theme: getWorldTheme('neon-foundations'),
+      cameraX: st.cameraX,
+      shakeX,
+      shakeY,
+      props: propsRef.current,
+    })
 
     // 3b. Special dim overlay + charge dithered ellipse on ground
     const dimAlpha = computeSpecialDimAlpha({
@@ -622,86 +597,34 @@ export default function CombatDemo() {
     }
 
     // 4. Hero (fixed screen x = 72 + recoil + knockback)
-    const heroSp = bundle.getSprite('hero_w1_sergeant')
-    if (heroSp?.image) {
-      const dx = roundPos(HERO_SCREEN_X + (st.heroRecoilX || 0) + (st.heroKnockbackX || 0) - heroSp.pivot.x) + shakeX
-      const dy = computeGroundedY(heroSp.pivot.y, WALKING_LINE_Y) + shakeY
-      if (st.heroHurtFlashFrames > 0 && !st.reducedMotion && typeof document !== 'undefined') {
-        if (!heroTintCanvasRef.current) {
-          heroTintCanvasRef.current = document.createElement('canvas')
-        }
-        const scratch = heroTintCanvasRef.current
-        if (scratch.width !== heroSp.frameWidth || scratch.height !== heroSp.frameHeight) {
-          scratch.width = heroSp.frameWidth
-          scratch.height = heroSp.frameHeight
-        }
-        const sctx = scratch.getContext('2d')
-        if (sctx) {
-          sctx.clearRect(0, 0, heroSp.frameWidth, heroSp.frameHeight)
-          sctx.globalCompositeOperation = 'source-over'
-          sctx.globalAlpha = 1
-          sctx.drawImage(
-            heroSp.image,
-            players.hero.frameIndex * heroSp.frameWidth,
-            0,
-            heroSp.frameWidth,
-            heroSp.frameHeight,
-            0,
-            0,
-            heroSp.frameWidth,
-            heroSp.frameHeight
-          )
-          sctx.globalCompositeOperation = 'source-atop'
-          sctx.globalAlpha = 0.6
-          sctx.fillStyle = W1_PALETTE.white
-          sctx.fillRect(0, 0, heroSp.frameWidth, heroSp.frameHeight)
-          ctx.drawImage(scratch, dx, dy)
-        }
-      } else {
-        ctx.drawImage(
-          heroSp.image,
-          players.hero.frameIndex * heroSp.frameWidth,
-          0,
-          heroSp.frameWidth,
-          heroSp.frameHeight,
-          dx,
-          dy,
-          heroSp.frameWidth,
-          heroSp.frameHeight
-        )
-      }
-    }
-
-    // Floating "-1" heart text above hero for 700 ms
-    if (st.heroMinusOneTimerMs > 0) {
-      const rise = Math.round(((HERO_MINUS_ONE_MS - st.heroMinusOneTimerMs) / HERO_MINUS_ONE_MS) * 14)
-      ctx.fillStyle = W1_PALETTE.outline
-      ctx.font = '8px monospace'
-      ctx.fillText('-1', HERO_SCREEN_X - 5, WALKING_LINE_Y - 76 - rise + 1)
-      ctx.fillStyle = W1_PALETTE.orange
-      ctx.fillText('-1', HERO_SCREEN_X - 6, WALKING_LINE_Y - 76 - rise)
-    }
+    drawCombatHero(ctx, {
+      bundle,
+      heroSpriteKey: 'hero_w1_sergeant',
+      heroPlayer: players.hero,
+      heroX: HERO_SCREEN_X + (st.heroRecoilX || 0) + (st.heroKnockbackX || 0),
+      shakeX,
+      shakeY,
+      heroHurtFlashFrames: st.heroHurtFlashFrames,
+      reducedMotion: st.reducedMotion,
+      tintCanvasRef: heroTintCanvasRef,
+      heroMinusOneTimerMs: st.heroMinusOneTimerMs,
+    })
 
     // 5. Current enemy
     const enemy = st.enemy
-    const enemySp = bundle.getSprite(enemy.spriteKey)
     const enemyPlayer = players[enemy.spriteKey]
-    if (enemy && enemy.state !== 'removed' && enemySp?.image && enemyPlayer) {
+    if (enemy && enemy.state !== 'removed' && enemyPlayer) {
       const exScreen = worldToScreenX(enemy.worldX, st.cameraX)
-      const fIdx = st.motion.forceIdle0 ? 0 : enemyPlayer.frameIndex
-      const dx = roundPos(exScreen - enemySp.pivot.x) + shakeX
-      const dy = computeGroundedY(enemySp.pivot.y, WALKING_LINE_Y) + roundPos(st.motion.yOff) + shakeY
-      ctx.drawImage(
-        enemySp.image,
-        fIdx * enemySp.frameWidth,
-        0,
-        enemySp.frameWidth,
-        enemySp.frameHeight,
-        dx,
-        dy,
-        enemySp.frameWidth,
-        enemySp.frameHeight
-      )
+      drawCombatEnemy(ctx, {
+        bundle,
+        enemySpriteKey: enemy.spriteKey,
+        enemyPlayer,
+        enemyScreenX: exScreen,
+        yOff: st.motion.yOff,
+        forceIdle0: st.motion.forceIdle0,
+        shakeX,
+        shakeY,
+      })
 
       // Runtime enemy health bar above enemy
       const hb = dir.getEnemyHurtbox()
@@ -1187,7 +1110,7 @@ export default function CombatDemo() {
         onClick={handleStageClick}
         className="relative w-full h-[62vh] min-h-[300px] border border-surface-high rounded overflow-hidden"
       >
-        <GameCanvas onUpdate={onUpdate} onRender={onRender} ariaLabel="Combat Demo Stage" />
+        <CombatStageCanvas onUpdate={onUpdate} onRender={onRender} ariaLabel="Combat Demo Stage" />
         <div className="absolute top-1 right-2 flex items-center gap-1.5 pointer-events-none">
           <span className="px-1 py-0.5 bg-black/80 border border-neon-amber/60 text-[9px] font-mono text-neon-amber">
             DEMO

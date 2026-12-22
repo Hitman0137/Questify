@@ -1,4 +1,4 @@
-import { MAX_BATTLE_LIVES } from './battleSessionUtils.js'
+import { isBattleFinished, MAX_BATTLE_LIVES } from './battleSessionUtils.js'
 
 export function isMcPlayMode(playData) {
   return playData?.battleMode === 'mc'
@@ -11,6 +11,7 @@ export function createInitialMcState() {
     attempts: 0,
     status: 'active',
     defeated: false,
+    alreadyFinal: false,
     currentIndex: 0,
     totalQuestions: 0,
     question: null,
@@ -21,7 +22,8 @@ export function createInitialMcState() {
 }
 
 export function canSubmitMcAnswer(mcState, selectedChoice) {
-  if (!mcState || mcState.status !== 'active' || !mcState.question) return false
+  if (isBattleFinished(mcState)) return false
+  if (mcState.status !== 'active' || !mcState.question) return false
   return Number.isInteger(selectedChoice) && selectedChoice >= 0
 }
 
@@ -33,6 +35,7 @@ export function applyMcBattleResponse(prevState, data) {
   const attempts = Number.isInteger(data.attempts) ? data.attempts : prevState.attempts
   const status = typeof data.status === 'string' ? data.status : prevState.status
   const defeated = Boolean(data.defeated || status === 'defeated')
+  const alreadyFinal = Boolean(data.alreadyFinal)
   const totalQuestions = Number.isInteger(data.totalQuestions) && data.totalQuestions >= 0
     ? data.totalQuestions
     : prevState.totalQuestions
@@ -59,6 +62,7 @@ export function applyMcBattleResponse(prevState, data) {
     attempts,
     status,
     defeated,
+    alreadyFinal,
     currentIndex,
     totalQuestions,
     question,

@@ -1,4 +1,4 @@
-﻿import { MAX_BATTLE_LIVES } from './battleSessionUtils.js'
+﻿import { isBattleFinished, MAX_BATTLE_LIVES } from './battleSessionUtils.js'
 
 export const TOTAL_BOSS_PHASES = 3
 
@@ -9,6 +9,7 @@ export function createInitialBossState() {
     attempts: 0,
     status: 'active',
     defeated: false,
+    alreadyFinal: false,
     phase: 1,
     bossHp: TOTAL_BOSS_PHASES,
     maxBossHp: TOTAL_BOSS_PHASES,
@@ -24,7 +25,8 @@ export function shouldUseBossMode(mission) {
 }
 
 export function canSubmitBossAnswer(bossState, selectedChoice, isMcBoss = false) {
-  if (!bossState || bossState.status !== 'active') return false
+  if (isBattleFinished(bossState)) return false
+  if (bossState.status !== 'active') return false
   const maxMcPhase = isMcBoss ? TOTAL_BOSS_PHASES : 2
   if (bossState.phase < 1 || bossState.phase > maxMcPhase) return false
   return Number.isInteger(selectedChoice) && selectedChoice >= 0
@@ -38,15 +40,18 @@ export function applyBossSessionResponse(prevState, data) {
   const attempts = Number.isInteger(data.attempts) ? data.attempts : prevState.attempts
   const status = typeof data.status === 'string' ? data.status : prevState.status
   const defeated = Boolean(data.defeated || status === 'defeated')
+  const alreadyFinal = Boolean(data.alreadyFinal)
   const phase = Number.isInteger(data.phase)
     ? Math.max(1, Math.min(TOTAL_BOSS_PHASES, data.phase))
     : prevState.phase
   const maxBossHp = Number.isInteger(data.maxBossHp) && data.maxBossHp > 0
     ? data.maxBossHp
     : prevState.maxBossHp
-  const bossHp = Number.isInteger(data.bossHp)
-    ? Math.max(0, Math.min(maxBossHp, data.bossHp))
-    : prevState.bossHp
+  const bossHp = status === 'cleared'
+    ? 0
+    : Number.isInteger(data.bossHp)
+      ? Math.max(0, Math.min(maxBossHp, data.bossHp))
+      : prevState.bossHp
   const question = data.question !== undefined ? data.question : prevState.question
   const reward = data.reward && typeof data.reward === 'object'
     ? data.reward
@@ -67,6 +72,7 @@ export function applyBossSessionResponse(prevState, data) {
     attempts,
     status,
     defeated,
+    alreadyFinal,
     phase,
     bossHp,
     maxBossHp,

@@ -7,9 +7,24 @@ export function createInitialBattleState() {
     attempts: 0,
     status: 'active',
     defeated: false,
+    alreadyFinal: false,
     serverNote: '',
     reward: null,
   }
+}
+
+export function isBattleFinished(state) {
+  if (!state || typeof state !== 'object') return false
+  if (state.status === 'cleared' || state.status === 'defeated') return true
+  if (Boolean(state.alreadyFinal) || Boolean(state.defeated)) return true
+  if (Number.isInteger(state.lives) && state.lives <= 0) return true
+  return false
+}
+
+export function isBattleCleared(state) {
+  if (!state || typeof state !== 'object') return false
+  if (state.defeated || state.status === 'defeated') return false
+  return state.status === 'cleared' || Boolean(state.alreadyFinal)
 }
 
 export function applyBattleStartResponse(prevState, data) {
@@ -19,12 +34,15 @@ export function applyBattleStartResponse(prevState, data) {
     : prevState.lives
   const attempts = Number.isInteger(data.attempts) ? data.attempts : prevState.attempts
   const status = typeof data.status === 'string' ? data.status : prevState.status
+  const defeated = Boolean(data.defeated || status === 'defeated')
+  const alreadyFinal = Boolean(data.alreadyFinal)
   return {
     ...prevState,
     lives,
     attempts,
     status,
-    defeated: status === 'defeated',
+    defeated,
+    alreadyFinal,
     serverNote: '',
     reward: status === 'active' ? null : prevState.reward,
   }
@@ -38,6 +56,7 @@ export function applyBattleAttackResponse(prevState, data) {
   const attempts = Number.isInteger(data.attempts) ? data.attempts : prevState.attempts
   const status = typeof data.status === 'string' ? data.status : prevState.status
   const defeated = Boolean(data.defeated || status === 'defeated')
+  const alreadyFinal = Boolean(data.alreadyFinal)
   const reward = data.reward && typeof data.reward === 'object'
     ? data.reward
     : status === 'cleared'
@@ -49,6 +68,7 @@ export function applyBattleAttackResponse(prevState, data) {
     attempts,
     status,
     defeated,
+    alreadyFinal,
     serverNote: '',
     reward,
   }

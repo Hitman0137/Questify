@@ -17,21 +17,24 @@ export function createBattleSceneState({
   maxLives = DEFAULT_HERO_LIVES,
   enemyMaxHp = DEFAULT_ENEMY_HP,
   defeated = false,
+  cleared = false,
 } = {}) {
   const safeMaxLives = Number.isFinite(maxLives) && maxLives > 0 ? Math.round(maxLives) : DEFAULT_HERO_LIVES
   const safeLives = defeated ? 0 : clampLives(lives, safeMaxLives)
   const safeEnemyMax = Number.isFinite(enemyMaxHp) && enemyMaxHp > 0 ? Math.round(enemyMaxHp) : DEFAULT_ENEMY_HP
   const isDefeated = Boolean(defeated || safeLives <= 0)
+  const isCleared = Boolean(cleared && !isDefeated)
 
   return {
     heroHp: safeLives,
     heroMaxHp: safeMaxLives,
-    enemyHp: safeEnemyMax,
+    enemyHp: isCleared ? 0 : safeEnemyMax,
     enemyMaxHp: safeEnemyMax,
-    phase: isDefeated ? 'defeated' : 'idle',
+    phase: isDefeated ? 'defeated' : isCleared ? 'cleared' : 'idle',
     phaseTimer: 0,
     pendingOutcome: null,
     defeated: isDefeated,
+    cleared: isCleared,
     elapsed: 0,
   }
 }
@@ -50,19 +53,31 @@ export function reduce(sceneState, event) {
           : state.heroMaxHp
       const nextHp = clampLives(event.lives, nextMax)
       const isDefeated = Boolean(event.defeated || nextHp <= 0)
+      const isCleared = Boolean(event.cleared && !isDefeated)
+      const nextPhase = isDefeated
+        ? 'defeated'
+        : isCleared
+          ? state.phaseTimer > 0
+            ? state.phase
+            : 'cleared'
+          : state.phase === 'defeated' || state.phase === 'cleared'
+            ? 'idle'
+            : state.phase
       return {
         ...state,
         heroHp: isDefeated ? 0 : nextHp,
         heroMaxHp: nextMax,
+        enemyHp: isCleared ? 0 : state.cleared ? state.enemyMaxHp : state.enemyHp,
         defeated: isDefeated,
-        phase: isDefeated ? 'defeated' : state.phase === 'defeated' ? 'idle' : state.phase,
+        cleared: isCleared,
+        phase: nextPhase,
         phaseTimer: isDefeated ? 0 : state.phaseTimer,
         pendingOutcome: isDefeated ? null : state.pendingOutcome,
       }
     }
 
     case 'ATTACK_RESULT': {
-      if (state.defeated) {
+      if (state.defeated || state.cleared) {
         return state
       }
       return {
@@ -78,6 +93,7 @@ export function reduce(sceneState, event) {
         ...state,
         heroHp: 0,
         defeated: true,
+        cleared: false,
         phase: 'defeated',
         phaseTimer: 0,
         pendingOutcome: null,
@@ -95,6 +111,7 @@ export function reduce(sceneState, event) {
         maxLives: nextMax,
         enemyMaxHp: state.enemyMaxHp,
         defeated: false,
+        cleared: false,
       })
     }
 
@@ -150,7 +167,8 @@ export function reduce(sceneState, event) {
       return {
         ...state,
         elapsed: nextElapsed,
-        phase: state.defeated ? 'defeated' : 'idle',
+        enemyHp: state.cleared ? 0 : state.enemyHp,
+        phase: state.defeated ? 'defeated' : state.cleared ? 'cleared' : 'idle',
         phaseTimer: 0,
         pendingOutcome: null,
       }

@@ -1,8 +1,33 @@
 import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import GameCanvas from '../engine/GameCanvas'
+import { createAnimPlayer, loadWorldManifest } from '../assets/manifestLoader'
+import { createCombatAnimPlayer } from '../combat/combatAnim'
+import {
+  BULLET_SPEED,
+  HERO_MINUS_ONE_MS,
+  HERO_SCREEN_X,
+  MUZZLE_OFFSET_X,
+  MUZZLE_OFFSET_Y,
+} from '../combat/combatConfig'
+import {
+  createBulletPool,
+  despawnBullet,
+  getActiveBullets,
+  spawnBullet,
+  stepBulletPool,
+} from '../combat/projectiles'
+import { createWorldProps } from '../combat/worldScroll'
 import { roundPos, STAGE_HEIGHT, STAGE_WIDTH, WALKING_LINE_Y } from '../engine/scaling'
-import { createBattleSceneState, reduce } from './battleSceneState'
-import { getWorldTheme } from './worldThemes'
+import Hearts from '../ui/Hearts'
+import CombatStageCanvas, {
+  drawCombatEnemy,
+  drawCombatHero,
+  drawCombatProjectiles,
+  drawCombatStageBackground,
+} from './CombatStageCanvas'
+import { getWorldArtConfig, getWorldTheme } from './worldThemes'
+
+const ENEMY_SCREEN_X = 340
+const BOSS_SCREEN_X = 330
 
 function readReducedMotionPreference() {
   try {
@@ -35,182 +60,6 @@ function getReducedMotionServerSnapshot() {
   return false
 }
 
-function drawHeroSprite(ctx, x, y, phase, defeated, reducedMotion, elapsed, theme) {
-  if (defeated || phase === 'defeated') {
-    // Hero down pose on the ground
-    const downY = WALKING_LINE_Y - 16
-    ctx.fillStyle = '#1b1f1a'
-    ctx.fillRect(x - 6, downY, 44, 16)
-    ctx.fillStyle = '#3a4048'
-    ctx.fillRect(x - 4, downY + 2, 26, 12)
-    ctx.fillStyle = '#4f5e32'
-    ctx.fillRect(x + 22, downY + 3, 14, 10)
-    ctx.fillStyle = '#6b7480'
-    ctx.fillRect(x + 2, downY + 5, 8, 5)
-    return
-  }
-
-  const isHurt = phase === 'hero_hurt'
-  const isAttack = phase === 'hero_attack'
-  const shakeX = isHurt && !reducedMotion ? (Math.floor(elapsed * 40) % 2 === 0 ? -3 : 3) : 0
-  const drawX = roundPos(x + shakeX)
-  const drawY = roundPos(y)
-
-  // Outline
-  ctx.fillStyle = '#1b1f1a'
-  ctx.fillRect(drawX, drawY - 46, 30, 46)
-
-  // Helmet + body
-  ctx.fillStyle = isHurt ? '#fb7185' : theme.heroPrimary
-  ctx.fillRect(drawX + 2, drawY - 44, 26, 20)
-  ctx.fillStyle = isHurt ? '#ffffff' : '#3a4048'
-  ctx.fillRect(drawX + 3, drawY - 24, 24, 16)
-
-  // Visor
-  ctx.fillStyle = isHurt ? '#ffffff' : theme.heroAccent
-  ctx.fillRect(drawX + 14, drawY - 39, 12, 8)
-
-  // Boots
-  ctx.fillStyle = '#2f3a25'
-  ctx.fillRect(drawX + 4, drawY - 8, 9, 8)
-  ctx.fillRect(drawX + 17, drawY - 8, 9, 8)
-
-  // Blaster / weapon
-  ctx.fillStyle = '#a5aeb8'
-  ctx.fillRect(drawX + 26, drawY - 22, isAttack ? 14 : 10, 6)
-
-  if (isAttack) {
-    ctx.fillStyle = '#5fd3e8'
-    ctx.fillRect(drawX + 42, drawY - 21, 18, 4)
-  }
-}
-
-function drawEnemySprite(ctx, x, y, phase, reducedMotion, elapsed, theme) {
-  const isHit = phase === 'enemy_hit'
-  const isAttack = phase === 'enemy_attack'
-  const shakeX = isHit && !reducedMotion ? (Math.floor(elapsed * 40) % 2 === 0 ? -4 : 4) : 0
-  const drawX = roundPos(x + shakeX)
-  const drawY = roundPos(y)
-
-  // Outline
-  ctx.fillStyle = '#1b1f1a'
-  ctx.fillRect(drawX, drawY - 52, 38, 52)
-
-  // Body
-  ctx.fillStyle = isHit ? '#ffffff' : theme.enemyPrimary
-  ctx.fillRect(drawX + 2, drawY - 50, 34, 42)
-  ctx.fillStyle = isHit ? '#facc15' : theme.enemyAccent
-  ctx.fillRect(drawX + 5, drawY - 46, 28, 28)
-
-  // Eyes
-  ctx.fillStyle = isHit ? '#1b1f1a' : '#facc15'
-  ctx.fillRect(drawX + 9, drawY - 38, 7, 7)
-  ctx.fillRect(drawX + 22, drawY - 38, 7, 7)
-
-  // Base treads
-  ctx.fillStyle = '#3a4048'
-  ctx.fillRect(drawX + 4, drawY - 8, 30, 8)
-
-  if (isAttack) {
-    ctx.fillStyle = '#fb7185'
-    ctx.fillRect(drawX - 22, drawY - 30, 18, 5)
-  }
-}
-
-function drawBossSprite(ctx, x, y, phase, reducedMotion, elapsed, theme) {
-  const isHit = phase === 'enemy_hit'
-  const isAttack = phase === 'enemy_attack'
-  const shakeX = isHit && !reducedMotion ? (Math.floor(elapsed * 40) % 2 === 0 ? -5 : 5) : 0
-  const drawX = roundPos(x + shakeX)
-  const drawY = roundPos(y)
-
-  // Larger boss outline (64x84 vs normal enemy 38x52)
-  ctx.fillStyle = '#1b1f1a'
-  ctx.fillRect(drawX - 10, drawY - 84, 64, 84)
-
-  // Armored core
-  ctx.fillStyle = isHit ? '#ffffff' : theme.bossPrimary
-  ctx.fillRect(drawX - 7, drawY - 81, 58, 70)
-  ctx.fillStyle = isHit ? '#facc15' : theme.bossAccent
-  ctx.fillRect(drawX - 2, drawY - 74, 48, 46)
-
-  // Crown horns
-  ctx.fillStyle = '#facc15'
-  ctx.fillRect(drawX - 4, drawY - 90, 10, 8)
-  ctx.fillRect(drawX + 38, drawY - 90, 10, 8)
-
-  // Boss eyes
-  ctx.fillStyle = isHit ? '#1b1f1a' : '#22d3ee'
-  ctx.fillRect(drawX + 6, drawY - 62, 10, 10)
-  ctx.fillRect(drawX + 28, drawY - 62, 10, 10)
-
-  // Heavy treads
-  ctx.fillStyle = '#334155'
-  ctx.fillRect(drawX - 4, drawY - 12, 52, 12)
-
-  if (isAttack) {
-    ctx.fillStyle = '#fb7185'
-    ctx.fillRect(drawX - 34, drawY - 46, 26, 8)
-  }
-}
-
-function drawHealthBars(ctx, state, { isBoss = false, bossHp = null, bossMaxHp = 3, theme, worldConfig = null } = {}) {
-  // Hero bar: segmented into thirds (server lives)
-  const heroBarX = 20
-  const heroBarY = 24
-  const heroBarW = 120
-  const heroBarH = 12
-  const segments = Math.max(1, state.heroMaxHp)
-  const gap = 3
-  const segW = Math.floor((heroBarW - gap * (segments - 1)) / segments)
-
-  const heroLabel = worldConfig?.heroName ? String(worldConfig.heroName).toUpperCase() : 'HERO'
-  ctx.font = 'bold 10px monospace'
-  ctx.fillStyle = theme.labelColor
-  ctx.fillText(`${heroLabel} ${state.heroHp}/${state.heroMaxHp}`, heroBarX, heroBarY - 6)
-
-  for (let i = 0; i < segments; i += 1) {
-    const sx = heroBarX + i * (segW + gap)
-    ctx.fillStyle = '#0f172a'
-    ctx.fillRect(sx - 1, heroBarY - 1, segW + 2, heroBarH + 2)
-    if (i < state.heroHp) {
-      ctx.fillStyle = state.heroHp === 1 ? '#fb7185' : '#34d399'
-    } else {
-      ctx.fillStyle = '#1e293b'
-    }
-    ctx.fillRect(sx, heroBarY, segW, heroBarH)
-  }
-
-  // Enemy bar: boss HP thirds in boss mode, visual-only HP bar otherwise
-  const enemyBarW = 120
-  const enemyBarH = 12
-  const enemyBarX = STAGE_WIDTH - enemyBarW - 20
-  const enemyBarY = 24
-  const displayEnemyHp = isBoss && Number.isInteger(bossHp) ? bossHp : state.enemyHp
-  const displayEnemyMaxHp = isBoss && Number.isInteger(bossMaxHp) && bossMaxHp > 0 ? bossMaxHp : state.enemyMaxHp
-  const ratio = displayEnemyMaxHp > 0 ? Math.max(0, Math.min(1, displayEnemyHp / displayEnemyMaxHp)) : 0
-  const fillW = Math.round(enemyBarW * ratio)
-
-  const enemyLabel = isBoss
-    ? (worldConfig?.bossName ? String(worldConfig.bossName).toUpperCase() : 'BOSS')
-    : (worldConfig?.enemyNames?.[0] ? String(worldConfig.enemyNames[0]).toUpperCase() : 'ENEMY')
-  ctx.fillStyle = '#facc15'
-  ctx.fillText(
-    `${enemyLabel} ${displayEnemyHp}/${displayEnemyMaxHp}`,
-    enemyBarX,
-    enemyBarY - 6
-  )
-
-  ctx.fillStyle = '#0f172a'
-  ctx.fillRect(enemyBarX - 1, enemyBarY - 1, enemyBarW + 2, enemyBarH + 2)
-  ctx.fillStyle = '#1e293b'
-  ctx.fillRect(enemyBarX, enemyBarY, enemyBarW, enemyBarH)
-  if (fillW > 0) {
-    ctx.fillStyle = '#fb7185'
-    ctx.fillRect(enemyBarX, enemyBarY, fillW, enemyBarH)
-  }
-}
-
 export class BattleSceneErrorBoundary extends Component {
   constructor(props) {
     super(props)
@@ -222,7 +71,7 @@ export class BattleSceneErrorBoundary extends Component {
   }
 
   componentDidCatch() {
-    // Scene failure must never block the code editor
+    // Scene failure must never block the quest controls
   }
 
   render() {
@@ -236,7 +85,11 @@ export class BattleSceneErrorBoundary extends Component {
 export default function BattleScene({
   lives = 3,
   maxLives = 3,
+  enemyHp = 100,
+  enemyMaxHp = 100,
+  enemyName = null,
   defeated = false,
+  cleared = false,
   battleEvent = null,
   isBoss = false,
   bossHp = null,
@@ -254,157 +107,318 @@ export default function BattleScene({
   )
   const reducedMotionRef = useRef(reducedMotion)
 
-  const stateRef = useRef(null)
+  const art = getWorldArtConfig(worldConfig)
+  const theme = getWorldTheme(worldConfig)
+  const enemySpriteKey = isBoss ? art.bossSprite : art.enemySprite
+  const enemyX = isBoss ? BOSS_SCREEN_X : ENEMY_SCREEN_X
+
+  const bundleRef = useRef(null)
+  const playersRef = useRef(null)
+  const heroTintCanvasRef = useRef(null)
+  const propsRef = useRef(createWorldProps(1337, 6, 95))
   const lastEventIdRef = useRef(null)
 
-  const [hud, setHud] = useState(() => {
-    const initial = createBattleSceneState({ lives, maxLives, defeated })
-    return {
-      heroHp: initial.heroHp,
-      heroMaxHp: initial.heroMaxHp,
-      enemyHp: initial.enemyHp,
-      enemyMaxHp: initial.enemyMaxHp,
-      defeated: initial.defeated,
-    }
+  const animRef = useRef({
+    pool: createBulletPool(16),
+    heroHurtFlashFrames: 0,
+    heroMinusOneTimerMs: 0,
+    shakeFrames: 0,
+    hitSpark: null,
+    pendingCleared: false,
+    pendingDefeated: false,
+    defeated: Boolean(defeated),
+    cleared: Boolean(cleared),
   })
-
-  const syncHudIfChanged = useCallback((next) => {
-    setHud((prev) => {
-      if (
-        prev.heroHp === next.heroHp &&
-        prev.heroMaxHp === next.heroMaxHp &&
-        prev.enemyHp === next.enemyHp &&
-        prev.enemyMaxHp === next.enemyMaxHp &&
-        prev.defeated === next.defeated
-      ) {
-        return prev
-      }
-      return {
-        heroHp: next.heroHp,
-        heroMaxHp: next.heroMaxHp,
-        enemyHp: next.enemyHp,
-        enemyMaxHp: next.enemyMaxHp,
-        defeated: next.defeated,
-      }
-    })
-  }, [])
 
   useEffect(() => {
     reducedMotionRef.current = reducedMotion
   }, [reducedMotion])
 
   useEffect(() => {
-    if (!stateRef.current) {
-      stateRef.current = createBattleSceneState({ lives, maxLives, defeated })
-    } else {
-      stateRef.current = reduce(stateRef.current, {
-        type: 'SYNC_LIVES',
-        lives,
-        maxLives,
-        defeated,
-      })
+    animRef.current.defeated = Boolean(defeated)
+    animRef.current.cleared = Boolean(cleared)
+
+    const players = playersRef.current
+    if (!players) return
+    if (defeated && !animRef.current.pendingDefeated && players.hero.animName !== 'die') {
+      players.hero.playOneShot('die', { holdLastFrame: true })
     }
-    syncHudIfChanged(stateRef.current)
-  }, [lives, maxLives, defeated, syncHudIfChanged])
+    if (cleared && !animRef.current.pendingCleared && players.enemy.animName !== 'die') {
+      players.enemy.playOneShot('die', { holdLastFrame: true })
+    }
+    if (!defeated && !cleared) {
+      if (players.hero.animName === 'die') players.hero.playLoop('idle')
+      if (players.enemy.animName === 'die') players.enemy.playLoop('idle')
+    }
+  }, [defeated, cleared])
+
+  useEffect(() => {
+    let active = true
+    loadWorldManifest(art.manifestWorld).then((bundle) => {
+      if (!active) return
+      bundleRef.current = bundle
+      const initialHeroAnim = animRef.current.defeated ? 'die' : 'idle'
+      const initialEnemyAnim = animRef.current.cleared ? 'die' : 'idle'
+      const heroPlayer = createCombatAnimPlayer(bundle.getSprite(art.heroSprite), initialHeroAnim)
+      const enemyPlayer = createCombatAnimPlayer(bundle.getSprite(enemySpriteKey), initialEnemyAnim)
+      if (initialHeroAnim === 'die') heroPlayer.playOneShot('die', { holdLastFrame: true })
+      if (initialEnemyAnim === 'die') enemyPlayer.playOneShot('die', { holdLastFrame: true })
+
+      playersRef.current = {
+        hero: heroPlayer,
+        enemy: enemyPlayer,
+        hitSpark: createAnimPlayer(bundle.getSprite(art.fxHitSpark), 'idle', { loop: false }),
+        shockwave: createAnimPlayer(bundle.getSprite(art.fxShockwave), 'idle', { loop: true }),
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [art.manifestWorld, art.heroSprite, art.fxHitSpark, art.fxShockwave, enemySpriteKey])
+
+  const applySceneEvents = useCallback(
+    (events) => {
+      const players = playersRef.current
+      const st = animRef.current
+      const noMotion = reducedMotionRef.current
+
+      for (const ev of events) {
+        if (!ev || typeof ev !== 'object') continue
+        if (ev.type === 'RESET') {
+          st.pool = createBulletPool(16)
+          st.heroHurtFlashFrames = 0
+          st.heroMinusOneTimerMs = 0
+          st.shakeFrames = 0
+          st.hitSpark = null
+          st.pendingCleared = false
+          st.pendingDefeated = false
+          st.defeated = false
+          st.cleared = false
+          if (players) {
+            players.hero.playLoop('idle')
+            players.enemy.playLoop('idle')
+          }
+        } else if (ev.type === 'HERO_ATTACK') {
+          st.pendingCleared = Boolean(ev.cleared)
+          if (noMotion) {
+            if (players) {
+              if (ev.cleared) {
+                players.enemy.playOneShot('die', { holdLastFrame: true })
+                st.pendingCleared = false
+              } else {
+                players.enemy.playOneShot('hurt', { holdLastFrame: false, returnTo: 'idle' })
+              }
+            }
+          } else {
+            if (players) {
+              players.hero.playOneShot('attack', { holdLastFrame: false, returnTo: 'idle' })
+            }
+            spawnBullet(st.pool, {
+              owner: 'hero',
+              x: HERO_SCREEN_X + MUZZLE_OFFSET_X,
+              y: WALKING_LINE_Y + MUZZLE_OFFSET_Y,
+              dirX: 1,
+              dirY: 0,
+              speed: BULLET_SPEED,
+              kind: 'normal',
+            })
+          }
+        } else if (ev.type === 'ENEMY_ATTACK') {
+          st.pendingDefeated = Boolean(ev.defeated)
+          if (noMotion) {
+            st.heroMinusOneTimerMs = HERO_MINUS_ONE_MS
+            if (players) {
+              if (ev.defeated) {
+                players.hero.playOneShot('die', { holdLastFrame: true })
+                st.pendingDefeated = false
+              } else {
+                players.hero.playOneShot('hurt', { holdLastFrame: false, returnTo: 'idle' })
+              }
+            }
+          } else {
+            if (players) {
+              players.enemy.playOneShot('attack', { holdLastFrame: false, returnTo: 'idle' })
+            }
+            spawnBullet(st.pool, {
+              owner: 'enemy',
+              x: enemyX - 18,
+              y: WALKING_LINE_Y - 28,
+              dirX: -1,
+              dirY: 0,
+              speed: isBoss ? 180 : 240,
+              kind: isBoss ? 'golem_wave' : 'enemy',
+            })
+          }
+        } else if (ev.type === 'ENEMY_DOWN') {
+          st.cleared = true
+          st.pendingCleared = false
+          if (players) {
+            players.enemy.playOneShot('die', { holdLastFrame: true })
+          }
+        } else if (ev.type === 'HERO_DOWN') {
+          st.defeated = true
+          st.pendingDefeated = false
+          if (players) {
+            players.hero.playOneShot('die', { holdLastFrame: true })
+          }
+        }
+      }
+    },
+    [enemyX, isBoss]
+  )
 
   useEffect(() => {
     if (!battleEvent || typeof battleEvent !== 'object') return
     if (battleEvent.id !== undefined && battleEvent.id === lastEventIdRef.current) return
     lastEventIdRef.current = battleEvent.id ?? null
 
-    if (battleEvent.type === 'attack') {
-      stateRef.current = reduce(stateRef.current, {
-        type: 'ATTACK_RESULT',
-        allPassed: Boolean(battleEvent.allPassed),
-        passedCount: battleEvent.passedCount,
-        total: battleEvent.total,
-      })
-      syncHudIfChanged(stateRef.current)
-    } else if (battleEvent.type === 'reset') {
-      stateRef.current = reduce(stateRef.current, {
-        type: 'RESET',
-        lives,
-        maxLives,
-      })
-      syncHudIfChanged(stateRef.current)
+    if (Array.isArray(battleEvent.events)) {
+      applySceneEvents(battleEvent.events)
+      return
     }
-  }, [battleEvent, lives, maxLives, syncHudIfChanged])
+
+    // Legacy event shape fallback
+    if (battleEvent.type === 'reset') {
+      applySceneEvents([{ type: 'RESET' }])
+    } else if (battleEvent.type === 'attack') {
+      applySceneEvents([
+        battleEvent.allPassed
+          ? { type: 'HERO_ATTACK', cleared: Boolean(cleared) }
+          : { type: 'ENEMY_ATTACK', defeated: Boolean(defeated) },
+      ])
+    }
+  }, [battleEvent, applySceneEvents, cleared, defeated])
 
   const handleUpdate = useCallback(
     (dt) => {
-      if (!stateRef.current) return
-      const next = reduce(stateRef.current, { type: 'TICK', dt })
-      stateRef.current = next
-      syncHudIfChanged(next)
+      const players = playersRef.current
+      const bundle = bundleRef.current
+      const st = animRef.current
+      if (!players || !bundle) return
+
+      players.hero.step(dt)
+      players.enemy.step(dt)
+      players.shockwave.step(dt)
+
+      stepBulletPool(st.pool, dt, 0)
+
+      for (const b of getActiveBullets(st.pool)) {
+        if (b.owner === 'hero' && b.x >= enemyX - 16) {
+          despawnBullet(b)
+          st.shakeFrames = reducedMotionRef.current ? 0 : 4
+          players.hitSpark.reset()
+          st.hitSpark = { x: enemyX - 6, y: WALKING_LINE_Y - 26 }
+          if (st.pendingCleared || st.cleared) {
+            st.pendingCleared = false
+            players.enemy.playOneShot('die', { holdLastFrame: true })
+          } else {
+            players.enemy.playOneShot('hurt', { holdLastFrame: false, returnTo: 'idle' })
+          }
+        } else if (b.owner === 'enemy' && b.x <= HERO_SCREEN_X + 12) {
+          despawnBullet(b)
+          st.shakeFrames = reducedMotionRef.current ? 0 : 4
+          st.heroHurtFlashFrames = reducedMotionRef.current ? 0 : 3
+          st.heroMinusOneTimerMs = HERO_MINUS_ONE_MS
+          if (st.pendingDefeated || st.defeated) {
+            st.pendingDefeated = false
+            players.hero.playOneShot('die', { holdLastFrame: true })
+          } else {
+            players.hero.playOneShot('hurt', { holdLastFrame: false, returnTo: 'idle' })
+          }
+        }
+      }
+
+      if (st.hitSpark) {
+        players.hitSpark.step(dt)
+        if (players.hitSpark.finished) {
+          st.hitSpark = null
+        }
+      }
+      if (st.shakeFrames > 0) st.shakeFrames -= 1
+      if (st.heroHurtFlashFrames > 0) st.heroHurtFlashFrames -= 1
+      if (st.heroMinusOneTimerMs > 0) {
+        st.heroMinusOneTimerMs = Math.max(0, st.heroMinusOneTimerMs - dt * 1000)
+      }
     },
-    [syncHudIfChanged]
+    [enemyX]
   )
 
-  const handleRender = useCallback((ctx) => {
-    const state = stateRef.current
-    if (!state) return
-    const noMotion = reducedMotionRef.current
-    const theme = getWorldTheme(worldConfig)
+  const handleRender = useCallback(
+    (ctx) => {
+      const bundle = bundleRef.current
+      const players = playersRef.current
+      const st = animRef.current
+      const noMotion = reducedMotionRef.current
 
-    // Background sky
-    ctx.fillStyle = theme.skyColor
-    ctx.fillRect(0, 0, STAGE_WIDTH, WALKING_LINE_Y)
+      const shakeX = !noMotion && st.shakeFrames > 0 ? (st.shakeFrames % 2 === 0 ? 2 : -1) : 0
+      const shakeY = !noMotion && st.shakeFrames > 0 ? (st.shakeFrames % 2 === 0 ? 1 : -1) : 0
 
-    // Subtle pixel stars
-    ctx.fillStyle = '#1e293b'
-    ctx.fillRect(48, 56, 2, 2)
-    ctx.fillRect(142, 42, 2, 2)
-    ctx.fillRect(236, 70, 2, 2)
-    ctx.fillRect(320, 48, 2, 2)
-    ctx.fillRect(422, 64, 2, 2)
+      // 1. Background layers + scrolling ground + W1 props
+      drawCombatStageBackground(ctx, {
+        bundle,
+        art,
+        theme,
+        cameraX: 0,
+        shakeX,
+        shakeY,
+        props: propsRef.current,
+      })
 
-    // Flat ground strip
-    ctx.fillStyle = theme.groundColor
-    ctx.fillRect(0, WALKING_LINE_Y, STAGE_WIDTH, STAGE_HEIGHT - WALKING_LINE_Y)
-    ctx.fillStyle = theme.groundLineColor
-    ctx.fillRect(0, WALKING_LINE_Y, STAGE_WIDTH, 2)
+      if (!bundle || !players) return
 
-    // Idle bobbing & attack lunges (disabled when prefers-reduced-motion)
-    const heroBob = noMotion || state.defeated ? 0 : roundPos(Math.sin(state.elapsed * 4) * 2)
-    const enemyBob = noMotion ? 0 : roundPos(Math.sin(state.elapsed * 3.5 + 1.2) * 2)
+      // 2. Hero sprite + floating -1
+      drawCombatHero(ctx, {
+        bundle,
+        heroSpriteKey: art.heroSprite,
+        heroPlayer: players.hero,
+        heroX: HERO_SCREEN_X,
+        shakeX,
+        shakeY,
+        heroHurtFlashFrames: st.heroHurtFlashFrames,
+        reducedMotion: noMotion,
+        tintCanvasRef: heroTintCanvasRef,
+        heroMinusOneTimerMs: st.heroMinusOneTimerMs,
+      })
 
-    const heroLunge = !noMotion && state.phase === 'hero_attack' ? 28 : 0
-    const enemyLunge = !noMotion && state.phase === 'enemy_attack' ? -28 : 0
+      // 3. Enemy / Boss sprite
+      drawCombatEnemy(ctx, {
+        bundle,
+        enemySpriteKey,
+        enemyPlayer: players.enemy,
+        enemyScreenX: enemyX,
+        shakeX,
+        shakeY,
+      })
 
-    drawHeroSprite(
-      ctx,
-      104 + heroLunge,
-      WALKING_LINE_Y + heroBob,
-      state.phase,
-      state.defeated,
-      noMotion,
-      state.elapsed,
-      theme
-    )
-    if (isBoss) {
-      drawBossSprite(
-        ctx,
-        328 + enemyLunge,
-        WALKING_LINE_Y + enemyBob,
-        state.phase,
-        noMotion,
-        state.elapsed,
-        theme
-      )
-    } else {
-      drawEnemySprite(
-        ctx,
-        336 + enemyLunge,
-        WALKING_LINE_Y + enemyBob,
-        state.phase,
-        noMotion,
-        state.elapsed,
-        theme
-      )
-    }
+      // 4. Projectiles
+      drawCombatProjectiles(ctx, {
+        bundle,
+        pool: st.pool,
+        shockwaveSpriteKey: art.fxShockwave,
+        shockwavePlayer: players.shockwave,
+        cameraX: 0,
+      })
 
-    drawHealthBars(ctx, state, { isBoss, bossHp, bossMaxHp, theme, worldConfig })
-  }, [isBoss, bossHp, bossMaxHp, worldConfig])
+      // 5. Hit spark FX
+      if (st.hitSpark) {
+        const sparkSp = bundle.getSprite(art.fxHitSpark)
+        if (sparkSp?.image) {
+          ctx.drawImage(
+            sparkSp.image,
+            players.hitSpark.frameIndex * sparkSp.frameWidth,
+            0,
+            sparkSp.frameWidth,
+            sparkSp.frameHeight,
+            roundPos(st.hitSpark.x - sparkSp.pivot.x),
+            roundPos(st.hitSpark.y - sparkSp.pivot.y),
+            sparkSp.frameWidth,
+            sparkSp.frameHeight
+          )
+        }
+      }
+    },
+    [art, enemySpriteKey, enemyX, theme]
+  )
 
   useEffect(() => {
     const el = wrapperRef.current
@@ -427,8 +441,16 @@ export default function BattleScene({
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  const ariaLabel = `Battle scene: Hero ${hud.heroHp} of ${hud.heroMaxHp} HP, Enemy ${hud.enemyHp} of ${hud.enemyMaxHp} HP${
-    hud.defeated ? ', Hero defeated' : ''
+  const displayEnemyHp = isBoss && Number.isInteger(bossHp) ? (cleared ? 0 : bossHp) : enemyHp
+  const displayEnemyMaxHp = isBoss && Number.isInteger(bossMaxHp) && bossMaxHp > 0 ? bossMaxHp : enemyMaxHp
+  const enemyRatio = displayEnemyMaxHp > 0 ? Math.max(0, Math.min(1, displayEnemyHp / displayEnemyMaxHp)) : 0
+  const heroLabel = worldConfig?.heroName || 'Hero'
+  const resolvedEnemyName =
+    enemyName ||
+    (isBoss ? worldConfig?.bossName || 'Boss' : worldConfig?.enemyNames?.[0] || 'Bug Enemy')
+
+  const ariaLabel = `Battle scene: ${heroLabel} ${lives} of ${maxLives} hearts, ${resolvedEnemyName} ${displayEnemyHp} of ${displayEnemyMaxHp} HP${
+    defeated ? ', Hero defeated' : cleared ? ', Victory! Enemy defeated' : ''
   }`
 
   const isMobileFit = containerWidth > 0 && containerWidth < STAGE_WIDTH
@@ -439,27 +461,63 @@ export default function BattleScene({
     !isMobileFit && expanded ? { height: `${STAGE_HEIGHT * maxScale}px` } : undefined
 
   return (
-    <div
-      ref={wrapperRef}
-      style={wrapperHeightStyle}
-      className={`relative w-full rounded-md border border-outline-variant/70 bg-[#070b14] overflow-hidden ${
-        isMobileFit ? 'aspect-video' : expanded ? '' : 'aspect-video max-h-[270px]'
-      }`}
-    >
-      <GameCanvas
-        onUpdate={handleUpdate}
-        onRender={handleRender}
-        ariaLabel={ariaLabel}
-        className={`!bg-[#070b14] ${isMobileFit ? '[&_canvas]:!w-full [&_canvas]:!h-auto' : ''}`}
-      />
-      <button
-        type="button"
-        aria-pressed={expanded}
-        onClick={() => setExpanded((prev) => !prev)}
-        className="absolute bottom-2 right-2 z-10 px-2.5 py-1 rounded border border-neon-cyan/60 bg-[#070b14]/90 font-label text-[10px] uppercase tracking-wider text-neon-cyan hover:bg-neon-cyan/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+    <div className="w-full rounded-md border border-outline-variant/70 bg-[#070b14] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2 bg-[#0b1020] border-b border-outline-variant/60">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-label text-[11px] uppercase tracking-wider text-neon-cyan truncate">
+            {heroLabel}
+          </span>
+          <Hearts lives={lives} maxLives={maxLives} />
+          <span className="font-label text-[11px] text-text-secondary tabular-nums">
+            {lives}/{maxLives}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 min-w-0 ml-auto">
+          <span className="font-label text-[11px] uppercase tracking-wider text-neon-gold truncate">
+            {resolvedEnemyName}
+          </span>
+          <div
+            role="progressbar"
+            aria-label={`${resolvedEnemyName} HP`}
+            aria-valuenow={displayEnemyHp}
+            aria-valuemin={0}
+            aria-valuemax={displayEnemyMaxHp}
+            className="w-24 sm:w-32 h-3 rounded-sm border border-[#1B1F1A] bg-[#1e293b] overflow-hidden shrink-0"
+          >
+            <div
+              className="h-full bg-neon-crimson transition-[width] duration-200 motion-reduce:transition-none"
+              style={{ width: `${Math.round(enemyRatio * 100)}%` }}
+            />
+          </div>
+          <span className="font-label text-[11px] text-text-secondary tabular-nums shrink-0">
+            {displayEnemyHp}/{displayEnemyMaxHp}
+          </span>
+        </div>
+      </div>
+
+      <div
+        ref={wrapperRef}
+        style={wrapperHeightStyle}
+        className={`relative w-full bg-[#070b14] overflow-hidden ${
+          isMobileFit ? 'aspect-video' : expanded ? '' : 'aspect-video max-h-[270px]'
+        }`}
       >
-        {expanded ? 'Shrink' : 'Expand'}
-      </button>
+        <CombatStageCanvas
+          onUpdate={handleUpdate}
+          onRender={handleRender}
+          ariaLabel={ariaLabel}
+          className={`!bg-[#070b14] ${isMobileFit ? '[&_canvas]:!w-full [&_canvas]:!h-auto' : ''}`}
+        />
+        <button
+          type="button"
+          aria-pressed={expanded}
+          onClick={() => setExpanded((prev) => !prev)}
+          className="absolute bottom-2 right-2 z-10 px-2.5 py-1 rounded border border-neon-cyan/60 bg-[#070b14]/90 font-label text-[10px] uppercase tracking-wider text-neon-cyan hover:bg-neon-cyan/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+        >
+          {expanded ? 'Shrink' : 'Expand'}
+        </button>
+      </div>
     </div>
   )
 }

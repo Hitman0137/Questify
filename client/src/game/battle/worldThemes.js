@@ -74,3 +74,32 @@ export function getWorldTheme(worldConfigOrThemeId) {
       : worldConfigOrThemeId.themeId
   return WORLD_THEMES[key] || WORLD_THEMES['neon-foundations']
 }
+
+const W1_ART_CONFIG = {
+  manifestWorld: 'w1',
+  heroSprite: 'hero_w1_sergeant',
+  enemySprite: 'enemy_w1_typo_bug',
+  altEnemySprite: 'enemy_w1_nan_slime',
+  bossSprite: 'boss_w1_syntax_golem',
+  backgrounds: ['bg_w1_far', 'bg_w1_mid', 'bg_w1_near'],
+  groundTexture: 'bg_w1_ground',
+  fxHitSpark: 'fx_hit_spark',
+  fxSmokePuff: 'fx_smoke_puff',
+  fxShockwave: 'fx_shockwave',
+}
+
+export const WORLD_ART_CONFIGS = {
+  1: W1_ART_CONFIG,
+  2: { ...W1_ART_CONFIG },
+  3: { ...W1_ART_CONFIG },
+  4: { ...W1_ART_CONFIG },
+  5: { ...W1_ART_CONFIG },
+}
+
+export function getWorldArtConfig(worldConfig) {
+  const num = Number(worldConfig?.worldNumber)
+  if (Number.isInteger(num) && WORLD_ART_CONFIGS[num]) {
+    return WORLD_ART_CONFIGS[num]
+  }
+  return WORLD_ART_CONFIGS[1]
+}

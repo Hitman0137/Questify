@@ -110,3 +110,61 @@ export function resolveQuestArenaTarget(data) {
   }
   return '/learning-path'
 }
+
+export function resolveNextQuestChoice(worlds, currentMissionId) {
+  if (!Array.isArray(worlds) || worlds.length === 0 || !currentMissionId) {
+    return { kind: 'world_map', reason: 'no_next', mission: null, worldOrder: null }
+  }
+
+  const targetId = String(currentMissionId).trim()
+  if (!targetId) {
+    return { kind: 'world_map', reason: 'no_next', mission: null, worldOrder: null }
+  }
+
+  const sortedWorlds = [...worlds].sort((a, b) => {
+    const ao = Number.isFinite(a?.order) ? a.order : Number.MAX_SAFE_INTEGER
+    const bo = Number.isFinite(b?.order) ? b.order : Number.MAX_SAFE_INTEGER
+    return ao - bo
+  })
+
+  for (const world of sortedWorlds) {
+    const rawMissions = Array.isArray(world?.missions) ? world.missions : []
+    const missions = [...rawMissions].sort((a, b) => {
+      const ao = Number.isFinite(a?.order) ? a.order : Number.MAX_SAFE_INTEGER
+      const bo = Number.isFinite(b?.order) ? b.order : Number.MAX_SAFE_INTEGER
+      return ao - bo
+    })
+
+    const idx = missions.findIndex((m) => m && String(m._id) === targetId)
+    if (idx === -1) continue
+
+    const rawWorldOrder = Number.isInteger(world?.order) && world.order >= 1 && world.order <= 5
+      ? world.order
+      : 1
+
+    if (idx >= missions.length - 1) {
+      return { kind: 'world_map', reason: 'last_in_world', mission: null, worldOrder: rawWorldOrder }
+    }
+
+    const nextMission = missions[idx + 1]
+    const nextStatus = resolveMissionStatus(nextMission)
+    if (nextStatus === 'locked' || !nextMission?._id) {
+      return {
+        kind: 'world_map',
+        reason: 'locked_next',
+        mission: nextMission || null,
+        worldOrder: rawWorldOrder,
+      }
+    }
+
+    return {
+      kind: 'next',
+      reason: 'next_unlocked',
+      mission: nextMission,
+      worldOrder: rawWorldOrder,
+      target: `/missions/${encodeURIComponent(String(nextMission._id))}/play`,
+    }
+  }
+
+  return { kind: 'world_map', reason: 'no_next', mission: null, worldOrder: null }
+}
