@@ -1,6 +1,44 @@
 import { isBattleCleared, isBattleFinished } from '../../utils/battleSessionUtils.js'
 
 /**
+ * Compute wave progress (current 1-based enemy index and total enemies) from server state.
+ * - MC: N = totalQuestions (required correct answers). Reloading at 3 of 6 starts at enemy 4.
+ * - Boss: 1 boss enemy.
+ * - Code quest: 1 enemy.
+ */
+export function computeWaveProgress({ mode = 'code', battleState = null, isBoss = false } = {}) {
+  const cleared = isBattleCleared(battleState)
+
+  if (isBoss || mode !== 'mc') {
+    return {
+      currentEnemyIndex: 1,
+      totalEnemies: 1,
+      clearedCount: cleared ? 1 : 0,
+      cleared,
+    }
+  }
+
+  const totalEnemies =
+    Number.isInteger(battleState?.totalQuestions) && battleState.totalQuestions > 0
+      ? battleState.totalQuestions
+      : 1
+  const correct =
+    Number.isInteger(battleState?.currentIndex) && battleState.currentIndex >= 0
+      ? Math.min(totalEnemies, battleState.currentIndex)
+      : 0
+  const currentEnemyIndex = cleared
+    ? totalEnemies
+    : Math.min(totalEnemies, correct + 1)
+
+  return {
+    currentEnemyIndex,
+    totalEnemies,
+    clearedCount: correct,
+    cleared,
+  }
+}
+
+/**
  * Compute enemy HP and maxHP from server battle state.
  * - MC: (required - correct) / required, min 1 until cleared
  * - Boss: remaining phases (bossHp / maxBossHp), min 1 until cleared
@@ -53,12 +91,14 @@ export function mapServerResponseToSceneEvents({
   prevState = null,
   nextState = null,
   response = null,
+  special = false,
 } = {}) {
   const { hp: enemyHp, maxHp: enemyMaxHp, cleared } = computeEnemyHpFromBattle({
     mode,
     battleState: nextState,
     isBoss,
   })
+  const wave = computeWaveProgress({ mode, battleState: nextState, isBoss })
   const lives = Number.isInteger(nextState?.lives) ? nextState.lives : 3
   const maxLives = Number.isInteger(nextState?.maxLives) ? nextState.maxLives : 3
   const defeated = Boolean(nextState?.defeated || (Number.isInteger(lives) && lives <= 0))
@@ -66,6 +106,8 @@ export function mapServerResponseToSceneEvents({
   const base = {
     enemyHp,
     enemyMaxHp,
+    waveIndex: wave.currentEnemyIndex,
+    totalWaves: wave.totalEnemies,
     lives,
     maxLives,
     defeated,
@@ -81,7 +123,17 @@ export function mapServerResponseToSceneEvents({
   if (prevState?.defeated && nextState?.status === 'active' && !defeated) {
     return {
       ...base,
-      events: [{ type: 'RESET', lives, maxLives }],
+      events: [
+        {
+          type: 'RESET',
+          lives,
+          maxLives,
+          waveIndex: wave.currentEnemyIndex,
+          totalWaves: wave.totalEnemies,
+          enemyHp,
+          enemyMaxHp,
+        },
+      ],
     }
   }
 
@@ -89,7 +141,7 @@ export function mapServerResponseToSceneEvents({
   if (response.alreadyFinal || isBattleFinished(prevState)) {
     const events = []
     if (cleared && !isBattleCleared(prevState)) {
-      events.push({ type: 'ENEMY_DOWN' })
+      events.push({ type: 'ENEMY_DOWN' }, { type: 'CLEARED' })
     } else if (defeated && !prevState?.defeated) {
       events.push({ type: 'HERO_DOWN' })
     }
@@ -110,18 +162,81 @@ export function mapServerResponseToSceneEvents({
     response.passedCount < response.total
 
   if (response.correct === true || isCodePass || (cleared && !isBattleCleared(prevState))) {
-    return {
-      ...base,
-      events: [{ type: 'HERO_ATTACK', cleared }],
+    const events = [{ type: 'HERO_ATTACK', cleared, isBoss, special: Boolean(special) }]
+    if (isBoss && !cleared) {
+      events.push({ type: 'BOSS_DAMAGE', bossHp: enemyHp, maxBossHp: enemyMaxHp })
     }
+    if (cleared) {
+      events.push({ type: 'ENEMY_DIES' }, { type: 'CLEARED' })
+    } else if (mode === 'mc' && !isBoss) {
+      events.push(
+        { type: 'ENEMY_DIES' },
+        {
+          type: 'ADVANCE_ENEMY',
+          nextEnemyIndex: wave.currentEnemyIndex,
+          totalEnemies: wave.totalEnemies,
+        }
+      )
+    }
+    return { ...base, events }
   }
 
   if (response.correct === false || isCodeFail) {
-    return {
-      ...base,
-      events: [{ type: 'ENEMY_ATTACK', defeated }],
+    const events = [
+      { type: 'ENEMY_ATTACK', defeated, isBoss },
+      { type: 'HEART_LOST', lives, maxLives },
+    ]
+    if (defeated) {
+      events.push({ type: 'HERO_DOWN' })
     }
+    return { ...base, events }
   }
 
   return base
+}
+
+/**
+ * Create a server-backed outcome provider for WaveBattleStage.
+ * Never decides correctness or rewards locally; delegates to the caller's server request.
+ */
+export function createServerOutcomeProvider({
+  requestOutcome,
+  mode = 'mc',
+  isBoss = false,
+  getState = () => null,
+  applyResponse = (prev, data) => data || prev,
+  onEvents = null,
+} = {}) {
+  return {
+    async requestAttackOutcome(questIndex, payload = {}) {
+      if (typeof requestOutcome !== 'function') {
+        return { correct: false, ignored: true, events: [] }
+      }
+      const prevState = getState()
+      if (isBattleFinished(prevState)) {
+        return { correct: false, ignored: true, alreadyFinal: true, events: [] }
+      }
+      const response = await requestOutcome(payload, { questIndex })
+      const nextState = applyResponse(prevState, response)
+      const mapped = mapServerResponseToSceneEvents({
+        mode,
+        isBoss,
+        prevState,
+        nextState,
+        response,
+        special: Boolean(payload?.special),
+      })
+      onEvents?.(mapped, { prevState, nextState, response })
+      return {
+        ...mapped,
+        response,
+        correct:
+          response?.correct === true ||
+          mapped.events.some((ev) => ev.type === 'HERO_ATTACK'),
+      }
+    },
+    clear() {
+      // Server owns persistent state; nothing to clear locally.
+    },
+  }
 }

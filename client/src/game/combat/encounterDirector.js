@@ -68,14 +68,26 @@ export function resolveHeroSpecialAnim(heroSidecar) {
   return 'idle'
 }
 
-export function getQuestEnemySpec(questIndex) {
-  if (questIndex > TOTAL_QUEST_COUNT) {
-    return { kind: 'syntax_golem', spriteKey: 'boss_w1_syntax_golem', isBoss: true, maxHp: 3 }
+export function getQuestEnemySpec(
+  questIndex,
+  {
+    totalQuests = TOTAL_QUEST_COUNT,
+    includeBossAtEnd = true,
+    isBoss = false,
+    enemyMaxHp = 1,
+    enemySprites = ['enemy_w1_nan_slime', 'enemy_w1_typo_bug'],
+    enemyKinds = ['nan_slime', 'typo_bug'],
+    bossSpriteKey = 'boss_w1_syntax_golem',
+  } = {}
+) {
+  if (isBoss || (includeBossAtEnd && questIndex > totalQuests)) {
+    const safeMaxHp = Number.isInteger(enemyMaxHp) && enemyMaxHp > 0 ? enemyMaxHp : 3
+    return { kind: 'syntax_golem', spriteKey: bossSpriteKey, isBoss: true, maxHp: safeMaxHp }
   }
-  const isOdd = questIndex % 2 === 1
-  return isOdd
-    ? { kind: 'nan_slime', spriteKey: 'enemy_w1_nan_slime', isBoss: false, maxHp: 1 }
-    : { kind: 'typo_bug', spriteKey: 'enemy_w1_typo_bug', isBoss: false, maxHp: 1 }
+  const idx = Math.max(0, (Number.isInteger(questIndex) ? questIndex : 1) - 1)
+  const spriteKey = enemySprites[idx % enemySprites.length] || 'enemy_w1_nan_slime'
+  const kind = enemyKinds[idx % enemyKinds.length] || 'nan_slime'
+  return { kind, spriteKey, isBoss: false, maxHp: 1 }
 }
 
 export function createEncounterDirector({
@@ -84,11 +96,37 @@ export function createEncounterDirector({
   reducedMotion = false,
   failRestartScope = FAIL_RESTART_SCOPE,
   specialStyle = SPECIAL_STYLE,
+  totalQuests = TOTAL_QUEST_COUNT,
+  initialQuestIndex = 1,
+  isBoss = false,
+  initialEnemyHp = null,
+  enemyMaxHp = 1,
+  initialLives = MAX_DISPLAY_LIVES,
+  initialStatus = 'active',
+  includeBossAtEnd = true,
+  autoRestartOnFail = true,
+  pauseOnBossIncoming = true,
+  heroSpriteKey = 'hero_w1_sergeant',
+  enemySprites = ['enemy_w1_nan_slime', 'enemy_w1_typo_bug'],
+  enemyKinds = ['nan_slime', 'typo_bug'],
+  bossSpriteKey = 'boss_w1_syntax_golem',
 } = {}) {
   const pool = createBulletPool()
+  const safeTotalQuests = Number.isInteger(totalQuests) && totalQuests > 0 ? totalQuests : TOTAL_QUEST_COUNT
+  const safeInitialQuest = Math.max(1, Number.isInteger(initialQuestIndex) ? initialQuestIndex : 1)
+  const safeInitialLives = Number.isInteger(initialLives) ? Math.max(0, initialLives) : MAX_DISPLAY_LIVES
+  const specConfig = {
+    totalQuests: safeTotalQuests,
+    includeBossAtEnd,
+    isBoss,
+    enemyMaxHp: isBoss ? (Number.isInteger(enemyMaxHp) && enemyMaxHp > 0 ? enemyMaxHp : 3) : 1,
+    enemySprites,
+    enemyKinds,
+    bossSpriteKey,
+  }
 
-  const spawnQuestEnemy = (questIndex, cameraX, offscreenRightOffset = 36) => {
-    const spec = getQuestEnemySpec(questIndex)
+  const spawnQuestEnemy = (questIndex, cameraX, offscreenRightOffset = 36, overrideHp = null) => {
+    const spec = getQuestEnemySpec(questIndex, specConfig)
     const worldX = Math.round(cameraX + STAGE_WIDTH + offscreenRightOffset)
     const enemy = createEnemyState({
       id: `q_${questIndex}_${spec.kind}`,
@@ -98,22 +136,41 @@ export function createEncounterDirector({
       maxHp: spec.maxHp,
       isBoss: spec.isBoss,
     })
+    if (Number.isInteger(overrideHp)) {
+      enemy.hp = Math.max(0, Math.min(enemy.maxHp, overrideHp))
+    }
     const motion = createEnemyMotionState(worldX)
     return { enemy, motion }
   }
 
-  const initial = spawnQuestEnemy(1, 0, 28)
+  const initial = spawnQuestEnemy(safeInitialQuest, 0, 28, initialEnemyHp)
+  const startPhase =
+    initialStatus === 'cleared'
+      ? 'CLEARED'
+      : initialStatus === 'defeated'
+        ? 'DEFEATED'
+        : 'APPROACH'
+
+  if (startPhase === 'CLEARED') {
+    initial.enemy.hp = 0
+    initial.enemy.state = 'removed'
+  }
 
   const state = {
-    phase: 'APPROACH',
-    questIndex: 1,
-    displayLives: MAX_DISPLAY_LIVES,
+    phase: startPhase,
+    questIndex: safeInitialQuest,
+    totalQuests: safeTotalQuests,
+    includeBossAtEnd,
+    autoRestartOnFail,
+    pauseOnBossIncoming,
+    heroSpriteKey,
+    displayLives: safeInitialLives,
     specialMeter: 0,
     cameraX: 0,
     cameraRawX: 0,
     advanceRemaining: 0,
     nextSpawnedInAdvance: false,
-    heroAnim: 'idle',
+    heroAnim: startPhase === 'DEFEATED' ? 'die' : 'idle',
     heroAttackFrameCount: 0,
     heroAttackElapsed: 0,
     enemyAnim: 'idle',
@@ -173,8 +230,8 @@ export function createEncounterDirector({
   })
 
   const getHeroHurtbox = () => {
-    const sc = state.sidecars.hero_w1_sergeant
-    const pb = state.pixelBoundsBySprite.hero_w1_sergeant || null
+    const sc = state.sidecars[state.heroSpriteKey]
+    const pb = state.pixelBoundsBySprite[state.heroSpriteKey] || null
     const heroWorldX = Math.round(state.cameraX + HERO_SCREEN_X)
     return deriveHurtboxFromSidecar(sc, heroWorldX, WALKING_LINE_Y, pb, 0)
   }
@@ -199,18 +256,113 @@ export function createEncounterDirector({
     state.specialStyle = style === 'barrage' ? 'barrage' : 'beam'
   }
 
-  const submitOutcome = ({ correct, specialMeter, kind = 'normal' }) => {
+  const submitOutcome = ({
+    correct,
+    specialMeter,
+    kind = 'normal',
+    cleared = null,
+    defeated = null,
+    lives = null,
+    enemyHp = null,
+  }) => {
     if (state.phase !== 'ENGAGED') return false
     if (specialMeter !== undefined) {
       state.specialMeter = specialMeter
     }
-    state.pendingOutcome = { correct: Boolean(correct), kind: kind === 'special' ? 'special' : 'normal' }
+    const isSpecial = kind === 'special' && Boolean(correct)
+    state.pendingOutcome = {
+      correct: Boolean(correct),
+      kind: isSpecial ? 'special' : 'normal',
+      cleared,
+      defeated,
+      lives,
+      enemyHp,
+    }
+    if (isSpecial) {
+      state.heroAnim = resolveHeroSpecialAnim(state.sidecars[state.heroSpriteKey])
+      state.specialDimActive = true
+      state.specialDimElapsedMs = 0
+      state.specialDimFadeOutMs = -1
+      state.specialBannerTimerMs = SPECIAL_BANNER_MS
+      if (state.specialStyle === 'beam') {
+        state.phase = 'BEAM_CHARGE'
+        state.beamElapsedMs = 0
+        state.beamLength = 0
+        state.beamTargetLength = 0
+        state.heroRecoilX = 0
+        state.specialBannerName = SPECIAL_BEAM_NAME_W1
+        state.fxEvents.push({
+          type: 'beam_charge_start',
+          worldX: Math.round(state.cameraX + HERO_SCREEN_X),
+          y: WALKING_LINE_Y - 44,
+        })
+        return true
+      }
+      state.phase = 'SPECIAL_CHARGE'
+      state.specialChargeElapsedMs = 0
+      state.specialBannerName = SPECIAL_NAME_W1
+      state.specialBarrageFired = 0
+      state.specialBarrageHits = 0
+      state.specialBarrageTimerMs = 0
+      state.fxEvents.push({
+        type: 'special_charge_start',
+        worldX: Math.round(state.cameraX + HERO_SCREEN_X),
+        y: WALKING_LINE_Y - 44,
+      })
+      return true
+    }
     state.phase = 'FIRE'
-    state.heroAnim = kind === 'special' ? 'ultimate' : 'attack'
+    state.heroAnim = 'attack'
     state.heroAttackFrameCount = 0
     state.heroAttackElapsed = 0
     state.bulletSpawnedForShot = false
     return true
+  }
+
+  const resetDirector = ({
+    lives = MAX_DISPLAY_LIVES,
+    questIndex = 1,
+    enemyHp = null,
+  } = {}) => {
+    for (const b of getActiveBullets(state.pool)) {
+      despawnBullet(b)
+    }
+    state.questIndex = Math.max(1, Number.isInteger(questIndex) ? questIndex : 1)
+    state.displayLives = Number.isInteger(lives) ? Math.max(0, lives) : MAX_DISPLAY_LIVES
+    state.heroAnim = 'idle'
+    state.enemyAnim = 'idle'
+    state.pendingOutcome = null
+    state.bannerText = ''
+    state.bannerTimerMs = 0
+    state.heroHurtHoldMs = 0
+    state.heroHurtFlashFrames = 0
+    state.heroKnockbackX = 0
+    state.heroKnockbackTimerMs = 0
+    state.heroMinusOneTimerMs = 0
+    state.hitStopFrames = 0
+    state.shakeFrames = 0
+    state.stageShakeY = 0
+    const next = spawnQuestEnemy(state.questIndex, state.cameraX, 28, enemyHp)
+    state.enemy = next.enemy
+    state.motion = next.motion
+    state.phase = 'APPROACH'
+  }
+
+  const forceCleared = () => {
+    state.pendingOutcome = null
+    state.heroAnim = 'idle'
+    if (state.enemy) {
+      state.enemy.hp = 0
+      state.enemy.state = 'removed'
+    }
+    state.phase = 'CLEARED'
+  }
+
+  const forceDefeated = () => {
+    state.pendingOutcome = null
+    state.displayLives = 0
+    state.heroAnim = 'die'
+    state.phase = 'DEFEATED'
   }
 
   const enterSpecialQuestion = () => {
@@ -226,7 +378,7 @@ export function createEncounterDirector({
     }
     if (correct) {
       state.pendingOutcome = { correct: true, kind: 'special' }
-      state.heroAnim = resolveHeroSpecialAnim(state.sidecars.hero_w1_sergeant)
+      state.heroAnim = resolveHeroSpecialAnim(state.sidecars[state.heroSpriteKey])
       state.specialDimActive = true
       state.specialDimElapsedMs = 0
       state.specialDimFadeOutMs = -1
@@ -339,6 +491,24 @@ export function createEncounterDirector({
     if (state.phase === 'APPROACH') {
       state.heroAnim = 'idle'
       state.enemyAnim = 'idle'
+      const hb0 = getEnemyHurtbox()
+      const muzzle0 = getMuzzleWorldPos()
+      const engageDist0 = resolveSafeEngageDistance(state.enemy.kind, hb0?.width)
+      const targetHurtboxX0 = muzzle0.x + engageDist0
+
+      if (state.reducedMotion && hb0) {
+        const snapDelta = targetHurtboxX0 - hb0.x
+        state.enemy.worldX += snapDelta
+        state.motion.worldX = state.enemy.worldX
+        state.motion.rawX = state.enemy.worldX
+        state.motion.yOff = 0
+        state.motion.forceIdle0 = false
+        state.motion.stageShakeY = 0
+        state.stageShakeY = 0
+        state.phase = state.enemy.isBoss && state.pauseOnBossIncoming ? 'BOSS_INCOMING' : 'ENGAGED'
+        return state
+      }
+
       state.motion = stepCombatEnemyMotion(state.enemy.kind, state.motion, {
         dtSec: dt,
         reducedMotion: state.reducedMotion,
@@ -360,20 +530,27 @@ export function createEncounterDirector({
         state.motion.forceIdle0 = false
         state.motion.stageShakeY = 0
         state.stageShakeY = 0
-        state.phase = state.enemy.isBoss ? 'BOSS_INCOMING' : 'ENGAGED'
+        state.phase = state.enemy.isBoss && state.pauseOnBossIncoming ? 'BOSS_INCOMING' : 'ENGAGED'
       }
       return state
     }
 
-    if (state.phase === 'ENGAGED' || state.phase === 'SPECIAL_QUESTION' || state.phase === 'BOSS_INCOMING') {
-      state.heroAnim = 'idle'
+    if (
+      state.phase === 'ENGAGED' ||
+      state.phase === 'SPECIAL_QUESTION' ||
+      state.phase === 'BOSS_INCOMING' ||
+      state.phase === 'CLEARED' ||
+      state.phase === 'DEFEATED'
+    ) {
+      state.heroAnim = state.phase === 'DEFEATED' ? 'die' : 'idle'
       state.enemyAnim = 'idle'
       return state
     }
 
     if (state.phase === 'BEAM_CHARGE') {
       state.beamElapsedMs += dt * 1000
-      if (state.beamElapsedMs >= SPECIAL_BEAM_CHARGE_MS) {
+      const chargeMs = state.reducedMotion ? 120 : SPECIAL_BEAM_CHARGE_MS
+      if (state.beamElapsedMs >= chargeMs) {
         state.phase = 'BEAM_EXTEND'
         state.beamElapsedMs = 0
       }
@@ -403,10 +580,11 @@ export function createEncounterDirector({
     if (state.phase === 'BEAM_SUSTAIN') {
       state.beamElapsedMs += dt * 1000
       state.enemyAnim = 'hurt'
-      state.heroRecoilX = -SPECIAL_BEAM_RECOIL_PX
+      state.heroRecoilX = state.reducedMotion ? 0 : -SPECIAL_BEAM_RECOIL_PX
       state.shakePx = SPECIAL_BEAM_SHAKE_PX
       state.shakeFrames = state.reducedMotion ? 0 : 2
-      if (state.beamElapsedMs >= SPECIAL_BEAM_SUSTAIN_MS) {
+      const sustainMs = state.reducedMotion ? 150 : SPECIAL_BEAM_SUSTAIN_MS
+      if (state.beamElapsedMs >= sustainMs) {
         state.phase = 'BEAM_FADE'
         state.beamElapsedMs = 0
         state.heroRecoilX = 0
@@ -417,14 +595,22 @@ export function createEncounterDirector({
     if (state.phase === 'BEAM_FADE') {
       state.beamElapsedMs += dt * 1000
       state.heroRecoilX = 0
-      if (state.beamElapsedMs >= SPECIAL_BEAM_FADE_MS) {
+      const fadeMs = state.reducedMotion ? 80 : SPECIAL_BEAM_FADE_MS
+      if (state.beamElapsedMs >= fadeMs) {
         const muzzle = getMuzzleWorldPos()
         const impactX = muzzle.x + state.beamLength
         const fps = state.sidecars[state.enemy.spriteKey]?.fps || 10
         applyHitToEnemy(state.enemy, SPECIAL_DAMAGE_MULTIPLIER, fps)
+        if (state.pendingOutcome?.cleared === true) {
+          state.enemy.hp = 0
+        } else if (Number.isInteger(state.pendingOutcome?.enemyHp)) {
+          state.enemy.hp = Math.max(state.pendingOutcome?.cleared === false ? 1 : 0, state.pendingOutcome.enemyHp)
+        } else if (state.pendingOutcome?.cleared === false && state.enemy.hp <= 0) {
+          state.enemy.hp = 1
+        }
         state.enemyAnim = 'hurt'
         state.heroAnim = 'idle'
-        state.hitStopFrames = SPECIAL_HIT_STOP_FRAMES
+        state.hitStopFrames = state.reducedMotion ? 0 : SPECIAL_HIT_STOP_FRAMES
         state.shakePx = SPECIAL_SHAKE_PX
         state.shakeFrames = state.reducedMotion ? 0 : SPECIAL_SHAKE_FRAMES
         state.specialDimFadeOutMs = 0
@@ -454,7 +640,7 @@ export function createEncounterDirector({
 
     if (state.phase === 'FIRE') {
       state.heroAttackElapsed += dt
-      const fps = state.sidecars.hero_w1_sergeant?.fps || 10
+      const fps = state.sidecars[state.heroSpriteKey]?.fps || 10
       state.heroAttackFrameCount = Math.floor(state.heroAttackElapsed * fps)
       const isSpecial = state.pendingOutcome?.kind === 'special'
       const fireFrame = isSpecial ? SPECIAL_FIRE_FRAME : HERO_ATTACK_FRAME
@@ -543,9 +729,16 @@ export function createEncounterDirector({
 
             const fps = state.sidecars[state.enemy.spriteKey]?.fps || 10
             applyHitToEnemy(state.enemy, b.damage, fps)
+            if (state.pendingOutcome?.cleared === true) {
+              state.enemy.hp = 0
+            } else if (Number.isInteger(state.pendingOutcome?.enemyHp)) {
+              state.enemy.hp = Math.max(state.pendingOutcome?.cleared === false ? 1 : 0, state.pendingOutcome.enemyHp)
+            } else if (state.pendingOutcome?.cleared === false && state.enemy.hp <= 0) {
+              state.enemy.hp = 1
+            }
             state.enemyAnim = 'hurt'
             state.heroAnim = 'idle'
-            state.hitStopFrames = HIT_STOP_FRAMES
+            state.hitStopFrames = state.reducedMotion ? 0 : HIT_STOP_FRAMES
             state.shakePx = HIT_SHAKE_PX
             state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
             state.fxEvents.push({ type: 'hit_spark', worldX: impactX, y: impactY })
@@ -618,7 +811,7 @@ export function createEncounterDirector({
         state.retaliateFallbackUsed = Boolean(isFallback)
         state.retaliateContactMs = isFallback ? null : Math.round(state.retaliateElapsedMs)
 
-        const hurtResolved = resolveHeroHurtAnim(state.sidecars.hero_w1_sergeant)
+        const hurtResolved = resolveHeroHurtAnim(state.sidecars[state.heroSpriteKey])
         state.heroAnim = hurtResolved.anim
         if (hurtResolved.fellBack) state.heroHurtMissingWarning = true
         state.heroHurtHoldMs = HERO_HURT_MIN_MS
@@ -626,10 +819,14 @@ export function createEncounterDirector({
         state.heroKnockbackX = state.reducedMotion ? 0 : -HERO_KNOCKBACK_PX
         state.heroKnockbackTimerMs = state.reducedMotion ? 0 : HERO_KNOCKBACK_RETURN_MS
         state.heroMinusOneTimerMs = HERO_MINUS_ONE_MS
-        state.hitStopFrames = HERO_HIT_STOP_FRAMES
+        state.hitStopFrames = state.reducedMotion ? 0 : HERO_HIT_STOP_FRAMES
         state.shakePx = HERO_HIT_SHAKE_PX
         state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
-        state.displayLives = Math.max(0, state.displayLives - state.pendingLivesDelta)
+        if (Number.isInteger(state.pendingOutcome?.lives)) {
+          state.displayLives = Math.max(0, state.pendingOutcome.lives)
+        } else {
+          state.displayLives = Math.max(0, state.displayLives - state.pendingLivesDelta)
+        }
         state.pendingLivesDelta = 0
         state.fxEvents.push({ type: 'hit_spark', worldX: contactX, y: contactY })
       }
@@ -716,7 +913,8 @@ export function createEncounterDirector({
           if (b.owner === 'enemy') despawnBullet(b)
         }
         state.enemyAnim = 'idle'
-        if (state.displayLives <= 0) {
+        const isDefeated = Boolean(state.pendingOutcome?.defeated) || state.displayLives <= 0
+        if (isDefeated) {
           state.heroAnim = 'die'
           state.phase = 'HERO_DYING'
         } else {
@@ -730,6 +928,10 @@ export function createEncounterDirector({
     if (state.phase === 'HERO_DYING') {
       state.heroAnim = 'die'
       if (heroDieFinished) {
+        if (!state.autoRestartOnFail) {
+          state.phase = 'DEFEATED'
+          return state
+        }
         state.failTimerMs = QUEST_FAIL_HOLD_MS
         state.bannerText = 'QUEST FAILED'
         state.phase = 'QUEST_FAILED'
@@ -758,15 +960,33 @@ export function createEncounterDirector({
     if (state.phase === 'HOLD') {
       state.holdTimerMs -= dt * 1000
       if (state.holdTimerMs <= 0) {
-        state.advanceRemaining = ADVANCE_DISTANCE
+        const shouldClear =
+          state.pendingOutcome?.cleared === true ||
+          (!state.includeBossAtEnd && state.questIndex >= state.totalQuests)
+        if (shouldClear) {
+          state.heroAnim = 'idle'
+          state.phase = 'CLEARED'
+          return state
+        }
+        state.advanceRemaining = state.reducedMotion ? 0 : ADVANCE_DISTANCE
         state.nextSpawnedInAdvance = false
-        state.heroAnim = 'run'
+        state.heroAnim = state.reducedMotion ? 'idle' : 'run'
         state.phase = 'ADVANCE'
       }
       return state
     }
 
     if (state.phase === 'ADVANCE') {
+      if (state.reducedMotion) {
+        state.questIndex += 1
+        const next = spawnQuestEnemy(state.questIndex, state.cameraX, 32)
+        state.enemy = next.enemy
+        state.motion = next.motion
+        state.enemyAnim = 'idle'
+        state.heroAnim = 'idle'
+        state.phase = 'APPROACH'
+        return state
+      }
       const stepX = Math.min(state.advanceRemaining, ADVANCE_SPEED * dt)
       state.cameraRawX += stepX
       state.cameraX = Math.round(state.cameraRawX)
@@ -798,6 +1018,9 @@ export function createEncounterDirector({
     submitOutcome,
     enterSpecialQuestion,
     submitSpecialOutcome,
+    resetDirector,
+    forceCleared,
+    forceDefeated,
     step,
     getMuzzleWorldPos,
     getHeroHurtbox,

@@ -2,7 +2,12 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { LessonBlocks } from '../components/LessonText'
 import BattleScene, { BattleSceneErrorBoundary } from '../game/battle/BattleScene'
-import { computeEnemyHpFromBattle, mapServerResponseToSceneEvents } from '../game/battle/serverBattleAdapter'
+import {
+  computeEnemyHpFromBattle,
+  computeWaveProgress,
+  createServerOutcomeProvider,
+  mapServerResponseToSceneEvents,
+} from '../game/battle/serverBattleAdapter'
 import { useWarpNavigate } from '../game/transition/useWarpNavigate'
 import { runCode } from '../game/sandbox/sandboxRunner'
 import { AuthContext } from '../context/authContextValue'
@@ -92,6 +97,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const [bossState, setBossState] = useState(() => createInitialBossState())
   const [bossChoice, setBossChoice] = useState(null)
   const [bossSubmitting, setBossSubmitting] = useState(false)
+  const [battleAnimating, setBattleAnimating] = useState(false)
+  const [streak, setStreak] = useState(0)
   const [battleEvent, setBattleEvent] = useState(null)
   const battleEventSeqRef = useRef(0)
 
@@ -118,6 +125,38 @@ export default function PlayQuest({ onAttackResult } = {}) {
     battleState: activeBattle,
     isBoss: isBossMission,
   })
+  const waveInfo = computeWaveProgress({
+    mode: isMcMode ? 'mc' : 'code',
+    battleState: activeBattle,
+    isBoss: isBossMission,
+  })
+  const mcControlsLocked = battleFinished || battleAnimating || mcSubmitting
+  const bossControlsLocked = battleFinished || battleAnimating || bossSubmitting
+  const codeControlsLocked = battleFinished || battleAnimating || sandboxRunning
+
+  const activeBattleRef = useRef(activeBattle)
+  useEffect(() => {
+    activeBattleRef.current = activeBattle
+  }, [activeBattle])
+
+  const serverOutcomeProvider = useMemo(
+    () =>
+      createServerOutcomeProvider({
+        mode: isMcMode ? 'mc' : 'code',
+        isBoss: isBossMission,
+        getState: () => activeBattleRef.current,
+        requestOutcome: async (payload) => {
+          if (isBossMission) {
+            return postBossAnswer(id, payload)
+          }
+          if (isMcMode) {
+            return postBattleAnswer(id, payload)
+          }
+          return postBattleAttack(id, payload)
+        },
+      }),
+    [id, isBossMission, isMcMode]
+  )
 
   const poster = useMemo(
     () =>
@@ -155,6 +194,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
       setBossState(createInitialBossState())
       setBossChoice(null)
       setBossSubmitting(false)
+      setBattleAnimating(false)
+      setStreak(0)
       setBattleEvent(null)
       setRecapState({ open: false, loading: false, error: '', cards: [] })
       setNextQuestState({ loading: false, navigating: false, choice: null })
@@ -300,19 +341,66 @@ export default function PlayQuest({ onAttackResult } = {}) {
         if (isBossMission) {
           const data = await startBossSession(id)
           if (!cancelled) {
-            setBossState((prev) => applyBossSessionResponse(prev, data))
+            const nextBoss = applyBossSessionResponse(createInitialBossState(), data)
+            setBossState(nextBoss)
             setBossChoice(null)
+            battleEventSeqRef.current += 1
+            setBattleEvent({
+              id: battleEventSeqRef.current,
+              events: [
+                {
+                  type: 'SYNC',
+                  lives: nextBoss.lives,
+                  waveIndex: 1,
+                  totalWaves: 1,
+                  enemyHp: nextBoss.bossHp,
+                  cleared: isBattleCleared(nextBoss),
+                  defeated: nextBoss.defeated,
+                },
+              ],
+            })
           }
         } else if (mcMode) {
           const data = await startBattleSession(id)
           if (!cancelled) {
-            setMcState((prev) => applyMcBattleResponse(prev, data))
+            const nextMc = applyMcBattleResponse(createInitialMcState(), data)
+            setMcState(nextMc)
             setMcChoice(null)
+            const wave = computeWaveProgress({ mode: 'mc', battleState: nextMc, isBoss: false })
+            battleEventSeqRef.current += 1
+            setBattleEvent({
+              id: battleEventSeqRef.current,
+              events: [
+                {
+                  type: 'SYNC',
+                  lives: nextMc.lives,
+                  waveIndex: wave.currentEnemyIndex,
+                  totalWaves: wave.totalEnemies,
+                  cleared: isBattleCleared(nextMc),
+                  defeated: nextMc.defeated,
+                },
+              ],
+            })
           }
         } else {
           const data = await startBattleSession(id)
           if (!cancelled) {
-            setBattleState((prev) => applyBattleStartResponse(prev, data))
+            const nextBattle = applyBattleStartResponse(createInitialBattleState(), data)
+            setBattleState(nextBattle)
+            battleEventSeqRef.current += 1
+            setBattleEvent({
+              id: battleEventSeqRef.current,
+              events: [
+                {
+                  type: 'SYNC',
+                  lives: nextBattle.lives,
+                  waveIndex: 1,
+                  totalWaves: 1,
+                  cleared: isBattleCleared(nextBattle),
+                  defeated: nextBattle.defeated,
+                },
+              ],
+            })
           }
         }
       } catch {
@@ -397,11 +485,13 @@ export default function PlayQuest({ onAttackResult } = {}) {
         setBattleState((prev) => applyBattleStartResponse(prev, data))
       }
       setSandboxResult(null)
+      setStreak(0)
+      setBattleAnimating(false)
       setNextQuestState({ loading: false, navigating: false, choice: null })
       battleEventSeqRef.current += 1
       setBattleEvent({
         id: battleEventSeqRef.current,
-        events: [{ type: 'RESET', lives: 3, maxLives: 3 }],
+        events: [{ type: 'RESET', lives: 3, maxLives: 3, waveIndex: 1 }],
       })
     } catch {
       if (isBossMission) {
@@ -421,18 +511,26 @@ export default function PlayQuest({ onAttackResult } = {}) {
   }
 
   const handleSelectMcChoice = (idx) => {
-    if (battleFinished || mcSubmitting) return
+    if (mcControlsLocked) return
     setMcChoice(idx)
   }
 
   const handleSubmitMcAnswer = async () => {
-    if (battleFinished || !canSubmitMcAnswer(mcState, mcChoice) || mcSubmitting) return
+    if (mcControlsLocked || !canSubmitMcAnswer(mcState, mcChoice)) return
     setMcSubmitting(true)
     try {
       const data = await postBattleAnswer(id, { choice: mcChoice })
       const nextMc = applyMcBattleResponse(mcState, data)
       setMcState(nextMc)
       setMcChoice(null)
+      const useSpecial = data?.correct === true && !data?.alreadyFinal && streak >= 5
+      if (!data?.alreadyFinal) {
+        if (data?.correct === true) {
+          setStreak((s) => (useSpecial ? 0 : Math.min(5, s + 1)))
+        } else if (data?.correct === false) {
+          setStreak(0)
+        }
+      }
       if (data?.reward && typeof auth?.refreshProgress === 'function') {
         auth.refreshProgress()
       }
@@ -442,6 +540,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
         prevState: mcState,
         nextState: nextMc,
         response: data,
+        special: useSpecial,
       })
       if (mapped.events.length > 0) {
         battleEventSeqRef.current += 1
@@ -455,12 +554,12 @@ export default function PlayQuest({ onAttackResult } = {}) {
   }
 
   const handleSelectBossChoice = (idx) => {
-    if (battleFinished || bossSubmitting) return
+    if (bossControlsLocked) return
     setBossChoice(idx)
   }
 
   const handleSubmitBossAnswer = async () => {
-    if (battleFinished || !canSubmitBossAnswer(bossState, bossChoice, isMcMode) || bossSubmitting) return
+    if (bossControlsLocked || !canSubmitBossAnswer(bossState, bossChoice, isMcMode)) return
     setBossSubmitting(true)
     try {
       const data = await postBossAnswer(id, {
@@ -470,6 +569,14 @@ export default function PlayQuest({ onAttackResult } = {}) {
       const nextBoss = applyBossSessionResponse(bossState, data)
       setBossState(nextBoss)
       setBossChoice(null)
+      const useSpecial = data?.correct === true && !data?.alreadyFinal && streak >= 5
+      if (!data?.alreadyFinal) {
+        if (data?.correct === true) {
+          setStreak((s) => (useSpecial ? 0 : Math.min(5, s + 1)))
+        } else if (data?.correct === false) {
+          setStreak(0)
+        }
+      }
       if (data?.reward && typeof auth?.refreshProgress === 'function') {
         auth.refreshProgress()
       }
@@ -479,6 +586,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
         prevState: bossState,
         nextState: nextBoss,
         response: data,
+        special: useSpecial,
       })
       if (mapped.events.length > 0) {
         battleEventSeqRef.current += 1
@@ -492,7 +600,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
   }
 
   const handleExecuteSandbox = async (mode) => {
-    if (battleFinished || sandboxRunning) return
+    if (codeControlsLocked) return
     setSandboxRunning(true)
     try {
       const outcome = await runCode(codeValue, tests)
@@ -524,6 +632,14 @@ export default function PlayQuest({ onAttackResult } = {}) {
             nextState = applyBattleAttackResponse(prevState, attackData)
             setBattleState(nextState)
           }
+          const useSpecial = allPassed && !attackData?.alreadyFinal && streak >= 5
+          if (!attackData?.alreadyFinal) {
+            if (allPassed) {
+              setStreak((s) => (useSpecial ? 0 : Math.min(5, s + 1)))
+            } else {
+              setStreak(0)
+            }
+          }
           if (attackData?.reward && typeof auth?.refreshProgress === 'function') {
             auth.refreshProgress()
           }
@@ -533,6 +649,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
             prevState,
             nextState,
             response: { ...attackData, passedCount, total },
+            special: useSpecial,
           })
           if (mapped.events.length > 0) {
             battleEventSeqRef.current += 1
@@ -939,6 +1056,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
               <BattleScene
                 lives={activeBattle.lives}
                 maxLives={activeBattle.maxLives}
+                waveIndex={waveInfo.currentEnemyIndex}
+                totalWaves={waveInfo.totalEnemies}
                 enemyHp={enemyHpInfo.hp}
                 enemyMaxHp={enemyHpInfo.maxHp}
                 defeated={activeBattle.defeated}
@@ -947,15 +1066,237 @@ export default function PlayQuest({ onAttackResult } = {}) {
                 isBoss={isBossMission}
                 bossHp={isBossMission ? bossState.bossHp : null}
                 bossMaxHp={bossState.maxBossHp}
+                streak={streak}
                 worldConfig={playData?.worldConfig || null}
+                outcomeProvider={serverOutcomeProvider}
+                onAnimatingChange={setBattleAnimating}
+                overlay={
+                  <div className="space-y-3 min-w-0">
+                    {activeBattle.serverNote && (
+                      <p role="status" className="font-body text-xs text-neon-gold">
+                        {activeBattle.serverNote}
+                      </p>
+                    )}
+
+                    {activeBattle.defeated && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-md bg-surface-low border border-neon-crimson/70 p-4 space-y-3"
+                      >
+                        <h3 className="font-headline text-xl text-neon-crimson">Defeated</h3>
+                        <p className="font-body text-sm text-text-secondary">
+                          You ran out of hearts. Review the guide cards or start a fresh attempt.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={handleSimulateDefeat}
+                            className="font-label text-xs uppercase tracking-wider px-4 py-2 rounded-md border border-neon-gold text-neon-gold hover:bg-neon-gold/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                          >
+                            Review these cards
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleTryAgain}
+                            className="arcade-btn bg-primary text-on-primary text-xs uppercase px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                          >
+                            Try again
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {battleCleared && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="rounded-md bg-surface-low border border-neon-emerald/70 p-4 space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="font-headline text-2xl text-neon-emerald">Victory!</h3>
+                          {rewardPanel && (
+                            <div
+                              aria-label={`${rewardPanel.stars} of 3 stars`}
+                              className="flex items-center gap-1 font-label text-base text-neon-gold"
+                            >
+                              {Array.from({ length: 3 }, (_, idx) => (
+                                <span key={idx} aria-hidden="true">
+                                  {idx < rewardPanel.stars ? '★' : '☆'}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        {rewardPanel ? (
+                          <>
+                            <p className="font-label text-sm uppercase tracking-wider text-neon-cyan">
+                              {rewardPanel.xpLabel}
+                            </p>
+                            {rewardPanel.leveledUp && (
+                              <p className="font-body text-sm text-neon-gold">{rewardPanel.levelUpNote}</p>
+                            )}
+                            {rewardPanel.trophiesUnlocked.length > 0 && (
+                              <p className="font-body text-sm text-text-primary">
+                                Trophies unlocked: {rewardPanel.trophiesUnlocked.join(', ')}
+                              </p>
+                            )}
+                            {rewardPanel.cappedByDailyLimit && (
+                              <p className="font-body text-xs text-text-secondary">
+                                {rewardPanel.cappedNote}
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="font-body text-sm text-text-secondary">
+                            Quest cleared! Choose your next quest or return to the World Map.
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          <button
+                            type="button"
+                            onClick={handleNextQuest}
+                            disabled={nextQuestState.navigating}
+                            className="arcade-btn bg-primary text-on-primary text-xs uppercase px-4 py-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                          >
+                            {nextQuestState.navigating
+                              ? 'Loading...'
+                              : nextQuestState.choice?.kind === 'world_map'
+                                ? 'Back to World Map'
+                                : 'Next Quest'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleReplay}
+                            className="font-label text-xs uppercase tracking-wider px-4 py-2 rounded-md border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                          >
+                            Replay
+                          </button>
+                          <Link
+                            to="/learning-path"
+                            className="font-label text-xs uppercase tracking-wider px-4 py-2 rounded-md border border-outline-variant text-text-secondary hover:border-neon-cyan hover:text-neon-cyan transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                          >
+                            World Map
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+
+                    {isMcMode && !isBossMission && !mcState.defeated && mcState.status !== 'cleared' && (
+                      <div className="rounded-md bg-surface-low border border-neon-cyan/60 p-4 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-label text-xs uppercase tracking-wider text-neon-gold">
+                            {mcState.currentIndex} of {mcState.totalQuestions} correct
+                            {mcState.question?.concept ? ` · ${mcState.question.concept}` : ''}
+                          </span>
+                        </div>
+                        <p className="font-body text-sm sm:text-base text-text-primary break-words">
+                          {mcState.question?.prompt || 'Loading question...'}
+                        </p>
+                        {Array.isArray(mcState.question?.choices) && (
+                          <div className="grid grid-cols-1 gap-2">
+                            {mcState.question.choices.map((choiceText, idx) => {
+                              const selected = mcChoice === idx
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  disabled={mcControlsLocked}
+                                  onClick={() => handleSelectMcChoice(idx)}
+                                  className={`text-left rounded-md border px-3.5 py-2.5 font-body text-sm transition-colors motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan ${
+                                    selected
+                                      ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan'
+                                      : 'border-outline-variant/70 bg-surface text-text-primary hover:border-neon-cyan/60'
+                                  }`}
+                                >
+                                  {choiceText}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
+                        {mcState.feedback && (
+                          <p role="status" className="font-body text-xs text-neon-gold">
+                            {mcState.feedback}
+                          </p>
+                        )}
+                        <div className="flex items-center justify-end">
+                          <button
+                            type="button"
+                            disabled={mcControlsLocked || !canSubmitMcAnswer(mcState, mcChoice)}
+                            onClick={handleSubmitMcAnswer}
+                            className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                          >
+                            {mcSubmitting ? 'Checking...' : 'Submit Answer'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {isBossMission && (bossState.phase < 3 || isMcMode) && !bossState.defeated && bossState.status !== 'cleared' && (
+                      <div className="rounded-md bg-surface-low border border-neon-magenta/60 p-4 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-label text-xs uppercase tracking-wider text-neon-gold">
+                            Phase {bossState.phase} of 3
+                            {bossState.question?.concept ? ` · ${bossState.question.concept}` : ''}
+                          </span>
+                          <span className="font-label text-xs uppercase tracking-wider text-neon-magenta">
+                            Boss HP {bossState.bossHp}/{bossState.maxBossHp}
+                          </span>
+                        </div>
+                        <p className="font-body text-sm sm:text-base text-text-primary break-words">
+                          {bossState.question?.prompt || 'Loading boss phase...'}
+                        </p>
+                        {Array.isArray(bossState.question?.choices) && (
+                          <div className="grid grid-cols-1 gap-2">
+                            {bossState.question.choices.map((choiceText, idx) => {
+                              const selected = bossChoice === idx
+                              return (
+                                <button
+                                  key={idx}
+                                  type="button"
+                                  disabled={bossControlsLocked}
+                                  onClick={() => handleSelectBossChoice(idx)}
+                                  className={`text-left rounded-md border px-3.5 py-2.5 font-body text-sm transition-colors motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan ${
+                                    selected
+                                      ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan'
+                                      : 'border-outline-variant/70 bg-surface text-text-primary hover:border-neon-cyan/60'
+                                  }`}
+                                >
+                                  {choiceText}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
+                        {bossState.feedback && (
+                          <p role="status" className="font-body text-xs text-neon-gold">
+                            {bossState.feedback}
+                          </p>
+                        )}
+                        <div className="flex items-center justify-end">
+                          <button
+                            type="button"
+                            disabled={bossControlsLocked || !canSubmitBossAnswer(bossState, bossChoice, isMcMode)}
+                            onClick={handleSubmitBossAnswer}
+                            className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+                          >
+                            {bossSubmitting ? 'Checking...' : 'Submit Answer'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                }
               />
             </BattleSceneErrorBoundary>
           </div>
 
+          {!isMcMode && (!isBossMission || bossState.phase === 3) && (
           <section aria-labelledby="code-step-heading" className="arcade-card p-gutter-lg space-y-5 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="code-step-heading" className="font-headline text-2xl text-neon-cyan">
-              {isBossMission ? `Boss Battle — Phase ${bossState.phase}/3` : isMcMode ? 'Quest Battle' : 'Code Challenge'}
+              {isBossMission ? `Boss Battle — Phase ${bossState.phase}/3` : 'Code Challenge'}
             </h2>
             <div className="flex flex-wrap items-center gap-4">
               {isBossMission && (
@@ -963,26 +1304,6 @@ export default function PlayQuest({ onAttackResult } = {}) {
                   Boss HP {bossState.bossHp}/{bossState.maxBossHp}
                 </span>
               )}
-              <div
-                aria-label={`Lives: ${activeBattle.lives} of ${activeBattle.maxLives}`}
-                className="flex items-center gap-1.5 font-label text-xs"
-              >
-                {Array.from({ length: activeBattle.maxLives }, (_, idx) => {
-                  const filled = idx < activeBattle.lives
-                  return (
-                    <span
-                      key={idx}
-                      aria-hidden="true"
-                      className={filled ? 'text-neon-crimson' : 'text-text-muted opacity-40'}
-                    >
-                      {filled ? '♥' : '♡'}
-                    </span>
-                  )
-                })}
-                <span className="text-text-secondary tabular-nums">
-                  {activeBattle.lives}/{activeBattle.maxLives}
-                </span>
-              </div>
               {blanks.length > 0 && (
                 <button
                   type="button"
@@ -995,220 +1316,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
             </div>
           </div>
 
-          {activeBattle.serverNote && (
-            <p role="status" className="font-body text-xs text-neon-gold">
-              {activeBattle.serverNote}
-            </p>
-          )}
-
-          {activeBattle.defeated && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="rounded-md bg-surface-low border border-neon-crimson/70 p-4 space-y-3"
-            >
-              <h3 className="font-headline text-xl text-neon-crimson">Defeated</h3>
-              <p className="font-body text-sm text-text-secondary">
-                You ran out of hearts. Review the guide cards or start a fresh attempt.
-              </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleSimulateDefeat}
-                  className="font-label text-xs uppercase tracking-wider px-4 py-2 rounded-md border border-neon-gold text-neon-gold hover:bg-neon-gold/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                >
-                  Review these cards
-                </button>
-                <button
-                  type="button"
-                  onClick={handleTryAgain}
-                  className="arcade-btn bg-primary text-on-primary text-xs uppercase px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                >
-                  Try again
-                </button>
-              </div>
-            </div>
-          )}
-
-          {battleCleared && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="rounded-md bg-surface-low border border-neon-emerald/70 p-4 space-y-3"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-headline text-2xl text-neon-emerald">Victory!</h3>
-                {rewardPanel && (
-                  <div
-                    aria-label={`${rewardPanel.stars} of 3 stars`}
-                    className="flex items-center gap-1 font-label text-base text-neon-gold"
-                  >
-                    {Array.from({ length: 3 }, (_, idx) => (
-                      <span key={idx} aria-hidden="true">
-                        {idx < rewardPanel.stars ? '★' : '☆'}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {rewardPanel ? (
-                <>
-                  <p className="font-label text-sm uppercase tracking-wider text-neon-cyan">
-                    {rewardPanel.xpLabel}
-                  </p>
-                  {rewardPanel.leveledUp && (
-                    <p className="font-body text-sm text-neon-gold">{rewardPanel.levelUpNote}</p>
-                  )}
-                  {rewardPanel.trophiesUnlocked.length > 0 && (
-                    <p className="font-body text-sm text-text-primary">
-                      Trophies unlocked: {rewardPanel.trophiesUnlocked.join(', ')}
-                    </p>
-                  )}
-                  {rewardPanel.cappedByDailyLimit && (
-                    <p className="font-body text-xs text-text-secondary">
-                      {rewardPanel.cappedNote}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="font-body text-sm text-text-secondary">
-                  Quest cleared! Choose your next quest or return to the World Map.
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={handleNextQuest}
-                  disabled={nextQuestState.navigating}
-                  className="arcade-btn bg-primary text-on-primary text-xs uppercase px-4 py-2 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                >
-                  {nextQuestState.navigating
-                    ? 'Loading...'
-                    : nextQuestState.choice?.kind === 'world_map'
-                      ? 'Back to World Map'
-                      : 'Next Quest'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReplay}
-                  className="font-label text-xs uppercase tracking-wider px-4 py-2 rounded-md border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                >
-                  Replay
-                </button>
-                <Link
-                  to="/learning-path"
-                  className="font-label text-xs uppercase tracking-wider px-4 py-2 rounded-md border border-outline-variant text-text-secondary hover:border-neon-cyan hover:text-neon-cyan transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                >
-                  World Map
-                </Link>
-              </div>
-            </div>
-          )}
-
-          {isMcMode && !isBossMission && !mcState.defeated && mcState.status !== 'cleared' && (
-            <div className="rounded-md bg-surface-low border border-neon-cyan/60 p-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-label text-xs uppercase tracking-wider text-neon-gold">
-                  {mcState.currentIndex} of {mcState.totalQuestions} correct
-                  {mcState.question?.concept ? ` · ${mcState.question.concept}` : ''}
-                </span>
-              </div>
-              <p className="font-body text-sm sm:text-base text-text-primary">
-                {mcState.question?.prompt || 'Loading question...'}
-              </p>
-              {Array.isArray(mcState.question?.choices) && (
-                <div className="grid grid-cols-1 gap-2">
-                  {mcState.question.choices.map((choiceText, idx) => {
-                    const selected = mcChoice === idx
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        disabled={battleFinished || mcSubmitting}
-                        onClick={() => handleSelectMcChoice(idx)}
-                        className={`text-left rounded-md border px-3.5 py-2.5 font-body text-sm transition-colors motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan ${
-                          selected
-                            ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan'
-                            : 'border-outline-variant/70 bg-surface text-text-primary hover:border-neon-cyan/60'
-                        }`}
-                      >
-                        {choiceText}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-              {mcState.feedback && (
-                <p role="status" className="font-body text-xs text-neon-gold">
-                  {mcState.feedback}
-                </p>
-              )}
-              <div className="flex items-center justify-end">
-                <button
-                  type="button"
-                  disabled={battleFinished || !canSubmitMcAnswer(mcState, mcChoice) || mcSubmitting}
-                  onClick={handleSubmitMcAnswer}
-                  className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                >
-                  {mcSubmitting ? 'Checking...' : 'Submit Answer'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {isBossMission && (bossState.phase < 3 || isMcMode) && !bossState.defeated && bossState.status !== 'cleared' && (
-            <div className="rounded-md bg-surface-low border border-neon-magenta/60 p-4 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-label text-xs uppercase tracking-wider text-neon-gold">
-                  Phase {bossState.phase} of 3
-                  {bossState.question?.concept ? ` · ${bossState.question.concept}` : ''}
-                </span>
-              </div>
-              <p className="font-body text-sm sm:text-base text-text-primary">
-                {bossState.question?.prompt || 'Loading boss phase...'}
-              </p>
-              {Array.isArray(bossState.question?.choices) && (
-                <div className="grid grid-cols-1 gap-2">
-                  {bossState.question.choices.map((choiceText, idx) => {
-                    const selected = bossChoice === idx
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        disabled={battleFinished || bossSubmitting}
-                        onClick={() => handleSelectBossChoice(idx)}
-                        className={`text-left rounded-md border px-3.5 py-2.5 font-body text-sm transition-colors motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan ${
-                          selected
-                            ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan'
-                            : 'border-outline-variant/70 bg-surface text-text-primary hover:border-neon-cyan/60'
-                        }`}
-                      >
-                        {choiceText}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-              {bossState.feedback && (
-                <p role="status" className="font-body text-xs text-neon-gold">
-                  {bossState.feedback}
-                </p>
-              )}
-              <div className="flex items-center justify-end">
-                <button
-                  type="button"
-                  disabled={battleFinished || !canSubmitBossAnswer(bossState, bossChoice, isMcMode) || bossSubmitting}
-                  onClick={handleSubmitBossAnswer}
-                  className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-                >
-                  {bossSubmitting ? 'Checking...' : 'Submit Answer'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {!isMcMode && (!isBossMission || bossState.phase === 3) && (
-            <>
+          <>
           {playData?.exercise?.prompt && (
             <p className="font-body text-sm sm:text-base text-text-primary break-words">
               {playData.exercise.prompt}
@@ -1269,7 +1377,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
           <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-outline-variant/40">
             <button
               type="button"
-              disabled={battleFinished || sandboxRunning}
+              disabled={codeControlsLocked}
               onClick={() => handleExecuteSandbox('run')}
               className="font-label text-xs uppercase tracking-wider px-4 py-2.5 rounded-md border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
             >
@@ -1277,7 +1385,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
             </button>
             <button
               type="button"
-              disabled={battleFinished || sandboxRunning}
+              disabled={codeControlsLocked}
               onClick={() => handleExecuteSandbox('attack')}
               className="arcade-btn bg-primary text-on-primary text-xs uppercase px-5 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
             >
@@ -1332,8 +1440,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
             </div>
           )}
             </>
-          )}
         </section>
+          )}
         </div>
       )}
     </article>
