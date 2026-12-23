@@ -169,6 +169,16 @@ function PlayQuestInner({ onAttackResult } = {}) {
   const mcControlsLocked = battleFinished || battleAnimating || animatingAdvance || mcSubmitting || mcSandboxRunning
   const bossControlsLocked = battleFinished || battleAnimating || animatingAdvance || bossSubmitting
   const codeControlsLocked = battleFinished || battleAnimating || sandboxRunning
+  const displayedMcQuestion = getQuestionDisplayState({
+    currentQuestion: mcState.question,
+    pendingQuestion: pendingMcQuestion,
+    animatingAdvance,
+  })
+  const displayedBossQuestion = getQuestionDisplayState({
+    currentQuestion: bossState.question,
+    pendingQuestion: pendingBossQuestion,
+    animatingAdvance,
+  })
 
   const serverOutcomes = useMemo(
     () =>
@@ -898,16 +908,6 @@ function PlayQuestInner({ onAttackResult } = {}) {
     )
   }
 
-  const displayedMcQuestion = getQuestionDisplayState({
-    currentQuestion: mcState.question,
-    pendingQuestion: pendingMcQuestion,
-    animatingAdvance,
-  })
-  const displayedBossQuestion = getQuestionDisplayState({
-    currentQuestion: bossState.question,
-    pendingQuestion: pendingBossQuestion,
-    animatingAdvance,
-  })
   const rewardPanel = formatRewardPanel(activeBattle.reward)
 
   return (
