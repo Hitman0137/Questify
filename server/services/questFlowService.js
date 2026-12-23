@@ -23,6 +23,7 @@ import {
   sanitizeBossQuestion,
   selectBossPhaseQuestions,
 } from '../data/world1BossQuestions.js';
+import { WORLD1_QUEST_QUESTIONS } from '../data/world1QuestQuestions.js';
 import { WORLD2_QUEST_QUESTIONS } from '../data/world2QuestQuestions.js';
 import { WORLD3_QUEST_QUESTIONS } from '../data/world3QuestQuestions.js';
 import { WORLD4_QUEST_QUESTIONS } from '../data/world4QuestQuestions.js';
@@ -49,7 +50,56 @@ const ALL_MC_BOSS_PHASES = {
 function getMcQuestQuestions(mission) {
   if (!mission || mission.isBoss) return null;
   const list = ALL_MC_QUEST_QUESTIONS[mission.slug];
-  return Array.isArray(list) && list.length > 0 ? list : null;
+  if (Array.isArray(list) && list.length > 0) return list;
+
+  const w1Choices = WORLD1_QUEST_QUESTIONS[mission.slug];
+  if (Array.isArray(w1Choices) && w1Choices.length > 0) {
+    const blanks = Array.isArray(mission.exercise?.blanks) ? mission.exercise.blanks : [];
+    const blankQuestions = blanks.map((b, idx) => ({
+      id: `${mission.slug}-blank-${idx + 1}`,
+      type: 'blanks',
+      concept: mission.topicTags?.[0] || mission.slug,
+      difficulty: mission.difficulty || 'easy',
+      prompt: b.prompt || 'Fill in the blanks.',
+      codeTemplate: b.codeTemplate || '',
+      answers: Array.isArray(b.answers) ? b.answers : [],
+    }));
+    const codeQuestion = {
+      id: `${mission.slug}-code-1`,
+      type: 'code',
+      concept: mission.topicTags?.[0] || mission.slug,
+      difficulty: mission.difficulty || 'easy',
+      prompt: mission.exercise?.prompt || 'Complete the coding challenge.',
+      starterCode: mission.exercise?.starterCode || '',
+      tests: Array.isArray(mission.exercise?.tests) ? mission.exercise.tests : [],
+    };
+    return [...w1Choices, ...blankQuestions, codeQuestion];
+  }
+  return null;
+}
+
+export function shuffleQuestionIds(questions, rngFn = Math.random) {
+  const ids = (Array.isArray(questions) ? questions : []).map((q) => q.id);
+  for (let i = ids.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rngFn() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  return ids;
+}
+
+export function resolveOrderedMcQuestions(mcQuestions, mcOrder) {
+  if (!Array.isArray(mcQuestions) || mcQuestions.length === 0) return [];
+  if (!Array.isArray(mcOrder) || mcOrder.length !== mcQuestions.length) {
+    return mcQuestions;
+  }
+  const byId = new Map(mcQuestions.map((q) => [q.id, q]));
+  const ordered = [];
+  for (const id of mcOrder) {
+    const found = byId.get(id);
+    if (!found) return mcQuestions;
+    ordered.push(found);
+  }
+  return ordered;
 }
 
 function getMcBossPhases(mission) {
@@ -96,6 +146,7 @@ export function createQuestFlowService({
   aiBridgeService = defaultAiBridgeService,
   attackCooldownMs = 1000,
   nowFn = () => Date.now(),
+  rngFn = Math.random,
 } = {}) {
   const lastAttackAt = new Map();
   async function resolveAccessibleMission(userId, missionId) {
@@ -319,12 +370,18 @@ export function createQuestFlowService({
     const now = new Date(nowFn());
 
     const mcQuestions = getMcQuestQuestions(mission);
+    const hasValidOrder =
+      Boolean(mcQuestions) &&
+      Array.isArray(prev?.mcOrder) &&
+      prev.mcOrder.length === mcQuestions.length;
+
     let nextSession;
     if (!prev || !prev.startedAt) {
       nextSession = {
         lives: 3,
         attempts: 0,
         mcIndex: 0,
+        ...(mcQuestions ? { mcOrder: shuffleQuestionIds(mcQuestions, rngFn) } : {}),
         hintsUsed: 0,
         status: 'active',
         startedAt: now,
@@ -335,6 +392,7 @@ export function createQuestFlowService({
         lives: 3,
         attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
         mcIndex: 0,
+        ...(mcQuestions ? { mcOrder: shuffleQuestionIds(mcQuestions, rngFn) } : {}),
         hintsUsed: 0,
         status: 'active',
         startedAt: now,
@@ -345,6 +403,9 @@ export function createQuestFlowService({
         lives: Number.isInteger(prev.lives) ? prev.lives : 3,
         attempts: Number.isInteger(prev.attempts) ? prev.attempts : 0,
         mcIndex: Number.isInteger(prev.mcIndex) ? prev.mcIndex : 0,
+        ...(mcQuestions
+          ? { mcOrder: hasValidOrder ? prev.mcOrder : shuffleQuestionIds(mcQuestions, rngFn) }
+          : {}),
         hintsUsed: Number.isInteger(prev.hintsUsed) ? prev.hintsUsed : 0,
         status: prev.status || 'active',
         startedAt: prev.startedAt,
@@ -366,7 +427,8 @@ export function createQuestFlowService({
     );
 
     if (mcQuestions) {
-      const idx = Math.min(mcQuestions.length - 1, Math.max(0, nextSession.mcIndex));
+      const orderedQuestions = resolveOrderedMcQuestions(mcQuestions, nextSession.mcOrder);
+      const idx = Math.min(orderedQuestions.length - 1, Math.max(0, nextSession.mcIndex));
       return {
         data: {
           lives: nextSession.lives,
@@ -374,8 +436,8 @@ export function createQuestFlowService({
           status: nextSession.status,
           mode: 'mc',
           currentIndex: nextSession.mcIndex,
-          totalQuestions: mcQuestions.length,
-          question: nextSession.status === 'cleared' ? null : sanitizeBossQuestion(mcQuestions[idx]),
+          totalQuestions: orderedQuestions.length,
+          question: nextSession.status === 'cleared' ? null : sanitizeBossQuestion(orderedQuestions[idx]),
         },
       };
     }
@@ -389,7 +451,7 @@ export function createQuestFlowService({
     };
   }
 
-  async function submitBattleMcAnswer({ userId, missionId, choice }) {
+  async function submitBattleMcAnswer({ userId, missionId, choice, passedCount, total, answers }) {
     const resolved = await resolveAccessibleMission(userId, missionId);
     if (resolved.error) return resolved;
     const { mission } = resolved;
@@ -419,6 +481,7 @@ export function createQuestFlowService({
     const prev = existing?.battleSession;
     const now = new Date(nowMs);
 
+    const orderedQuestions = resolveOrderedMcQuestions(mcQuestions, prev?.mcOrder);
     const lives = Number.isInteger(prev?.lives) ? prev.lives : 3;
     const attempts = Number.isInteger(prev?.attempts) ? prev.attempts : 0;
     const status = prev?.status || 'active';
@@ -436,15 +499,41 @@ export function createQuestFlowService({
           alreadyFinal: true,
           mode: 'mc',
           currentIndex,
-          totalQuestions: mcQuestions.length,
+          totalQuestions: orderedQuestions.length,
         },
       };
     }
 
     const startedAt = prev?.startedAt || now;
     const nextAttempts = attempts + 1;
-    const question = mcQuestions[Math.min(mcQuestions.length - 1, Math.max(0, currentIndex))];
-    const isCorrect = Boolean(question && choice === question.correctIndex);
+    const question = orderedQuestions[Math.min(orderedQuestions.length - 1, Math.max(0, currentIndex))];
+    let isCorrect = false;
+    if (question?.type === 'code') {
+      if (!Number.isInteger(passedCount) || !Number.isInteger(total)) {
+        return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'Code test results are required for this question' } };
+      }
+      const expectedTotal = Array.isArray(question.tests) ? question.tests.length : 0;
+      if (expectedTotal > 0 && total !== expectedTotal) {
+        return { error: { status: 400, code: 'INVALID_TOTAL', message: `total must equal question test count (${expectedTotal})` } };
+      }
+      isCorrect = total > 0 && passedCount === total;
+    } else if (question?.type === 'blanks') {
+      const expectedGroups = Array.isArray(question.answers) ? question.answers : [];
+      if (!Array.isArray(answers) || answers.length !== expectedGroups.length) {
+        return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'answers must match the expected blank count' } };
+      }
+      isCorrect =
+        expectedGroups.length > 0 &&
+        expectedGroups.every((acceptedList, bIdx) => {
+          const submitted = typeof answers[bIdx] === 'string' ? answers[bIdx].trim() : '';
+          return Array.isArray(acceptedList) && acceptedList.some((acc) => acc.trim() === submitted);
+        });
+    } else {
+      if (!Number.isInteger(choice)) {
+        return { error: { status: 400, code: 'VALIDATION_ERROR', message: 'choice is required for multiple-choice questions' } };
+      }
+      isCorrect = Boolean(question && choice === question.correctIndex);
+    }
 
     if (!isCorrect) {
       const nextLives = Math.max(0, lives - 1);
@@ -481,19 +570,20 @@ export function createQuestFlowService({
           recapAvailable: defeated,
           mode: 'mc',
           currentIndex,
-          totalQuestions: mcQuestions.length,
+          totalQuestions: orderedQuestions.length,
           question: sanitizeBossQuestion(question),
         },
       };
     }
 
     const nextIndex = currentIndex + 1;
-    if (nextIndex < mcQuestions.length) {
+    if (nextIndex < orderedQuestions.length) {
+      const refilledLives = 3;
       await UserProgressModel.findOneAndUpdate(
         { user: userId, mission: mission._id },
         {
           $set: {
-            'battleSession.lives': lives,
+            'battleSession.lives': refilledLives,
             'battleSession.attempts': nextAttempts,
             'battleSession.status': 'active',
             'battleSession.mcIndex': nextIndex,
@@ -513,15 +603,15 @@ export function createQuestFlowService({
       return {
         data: {
           correct: true,
-          lives,
+          lives: refilledLives,
           attempts: nextAttempts,
           status: 'active',
           defeated: false,
           recapAvailable: false,
           mode: 'mc',
           currentIndex: nextIndex,
-          totalQuestions: mcQuestions.length,
-          question: sanitizeBossQuestion(mcQuestions[nextIndex]),
+          totalQuestions: orderedQuestions.length,
+          question: sanitizeBossQuestion(orderedQuestions[nextIndex]),
         },
       };
     }
@@ -1172,8 +1262,10 @@ export function createQuestFlowService({
 
       const nextPhase = currentPhase + 1;
       const nextBossHp = Math.max(1, currentBossHp - 1);
+      const refilledLives = 3;
       const updatedSession = {
         ...prev,
+        lives: refilledLives,
         attempts: nextAttempts,
         bossPhase: nextPhase,
         bossHp: nextBossHp,
@@ -1184,6 +1276,7 @@ export function createQuestFlowService({
         { user: userId, mission: mission._id },
         {
           $set: {
+            'battleSession.lives': refilledLives,
             'battleSession.attempts': nextAttempts,
             'battleSession.bossPhase': nextPhase,
             'battleSession.bossHp': nextBossHp,
@@ -1195,7 +1288,7 @@ export function createQuestFlowService({
       return {
         data: {
           correct: true,
-          lives,
+          lives: refilledLives,
           attempts: nextAttempts,
           status: 'active',
           defeated: false,

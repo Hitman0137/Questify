@@ -543,7 +543,7 @@ describe('Day 23B Battle Session & Lives', () => {
   });
 
   it('battle/start creates and resumes session, and resets lives after defeat while keeping attempts', async () => {
-    const missionDoc = makeMissionDoc();
+    const missionDoc = makeMissionDoc({ slug: 'code-only-test-mission' });
     const id = String(missionDoc._id);
     const { controller, advanceTime } = createBattleHarness({ missionDoc });
 
@@ -628,7 +628,7 @@ describe('Day 23B Battle Session & Lives', () => {
   });
 
   it('attack after defeated or cleared changes nothing and returns alreadyFinal: true', async () => {
-    const missionDoc = makeMissionDoc();
+    const missionDoc = makeMissionDoc({ slug: 'code-only-test-mission' });
     const id = String(missionDoc._id);
 
     // 1. Attack after defeated

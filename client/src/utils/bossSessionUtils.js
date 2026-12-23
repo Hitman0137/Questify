@@ -50,8 +50,8 @@ export function applyBossSessionResponse(prevState, data) {
   const bossHp = status === 'cleared'
     ? 0
     : Number.isInteger(data.bossHp)
-      ? Math.max(0, Math.min(maxBossHp, data.bossHp))
-      : prevState.bossHp
+      ? Math.max(1, Math.min(maxBossHp, data.bossHp))
+      : Math.max(1, prevState.bossHp)
   const question = data.question !== undefined ? data.question : prevState.question
   const reward = data.reward && typeof data.reward === 'object'
     ? data.reward

@@ -55,6 +55,30 @@ export const WORLD4_QUEST_QUESTIONS = {
       choices: ['stopTimeout', 'clearTimeout', 'cancelTimer', 'abortTimeout'],
       correctIndex: 1,
     },
+    {
+      id: 'w4-cb-code-1',
+      type: 'code',
+      concept: 'callbacks',
+      difficulty: 'easy',
+      prompt: 'Write `runWithDouble(n)` that uses a callback helper `apply(val, cb)` to return `n * 2`.',
+      starterCode: 'function runWithDouble(n) {\n  function apply(val, cb) { return cb(val); }\n  \n}',
+      tests: [
+        { type: 'call', fn: 'runWithDouble', args: [6], expected: 12 },
+        { type: 'call', fn: 'runWithDouble', args: [-3], expected: -6 },
+      ],
+    },
+    {
+      id: 'w4-cb-code-2',
+      type: 'code',
+      concept: 'callbacks',
+      difficulty: 'easy',
+      prompt: 'Write `handleNodeCallback(err, data)` that returns `"error"` if `err` is truthy, otherwise returns `data`.',
+      starterCode: 'function handleNodeCallback(err, data) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'handleNodeCallback', args: [null, 'ok'], expected: 'ok' },
+        { type: 'call', fn: 'handleNodeCallback', args: ['boom', 'ok'], expected: 'error' },
+      ],
+    },
   ],
   promises: [
     {
@@ -106,6 +130,30 @@ export const WORLD4_QUEST_QUESTIONS = {
       prompt: 'What does `.then(x => x + 1)` return?',
       choices: ['The number x + 1 directly', 'A new Promise resolving to x + 1', 'undefined', 'A callback'],
       correctIndex: 1,
+    },
+    {
+      id: 'w4-pr-code-1',
+      type: 'code',
+      concept: 'promise-states',
+      difficulty: 'easy',
+      prompt: 'Write `isSettled(state)` that returns `true` if `state` is `"fulfilled"` or `"rejected"`, else `false`.',
+      starterCode: 'function isSettled(state) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'isSettled', args: ['fulfilled'], expected: true },
+        { type: 'call', fn: 'isSettled', args: ['rejected'], expected: true },
+        { type: 'call', fn: 'isSettled', args: ['pending'], expected: false },
+      ],
+    },
+    {
+      id: 'w4-pr-code-2',
+      type: 'code',
+      concept: 'promise-combinators',
+      difficulty: 'medium',
+      prompt: 'Write `allSettledCounts(results)` taking `[{ status: "fulfilled" }, { status: "rejected" }]` and returning `{ ok, fail }`.',
+      starterCode: 'function allSettledCounts(results) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'allSettledCounts', args: [[{ status: 'fulfilled' }, { status: 'rejected' }, { status: 'fulfilled' }]], expected: { ok: 2, fail: 1 } },
+      ],
     },
   ],
   'async-await': [
@@ -164,6 +212,30 @@ export const WORLD4_QUEST_QUESTIONS = {
       ],
       correctIndex: 1,
     },
+    {
+      id: 'w4-aa-code-1',
+      type: 'code',
+      concept: 'async-await',
+      difficulty: 'easy',
+      prompt: 'Write `isPromiseLike(val)` that returns `true` if `val !== null && typeof val === "object" && typeof val.then === "function"`.',
+      starterCode: 'function isPromiseLike(val) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'isPromiseLike', args: [{ x: 1 }], expected: false },
+        { type: 'call', fn: 'isPromiseLike', args: [null], expected: false },
+      ],
+    },
+    {
+      id: 'w4-aa-code-2',
+      type: 'code',
+      concept: 'async-error-handling',
+      difficulty: 'easy',
+      prompt: 'Write `withFallback(fnResult, fallback)` that returns `fnResult` if not `null`/`undefined`, else `fallback`.',
+      starterCode: 'function withFallback(fnResult, fallback) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'withFallback', args: ['data', 'none'], expected: 'data' },
+        { type: 'call', fn: 'withFallback', args: [null, 'none'], expected: 'none' },
+      ],
+    },
   ],
   'fetch-apis': [
     {
@@ -211,6 +283,29 @@ export const WORLD4_QUEST_QUESTIONS = {
       choices: ['POST', 'GET', 'PUT', 'HEAD'],
       correctIndex: 1,
     },
+    {
+      id: 'w4-fe-code-1',
+      type: 'code',
+      concept: 'response-ok-check',
+      difficulty: 'easy',
+      prompt: 'Write `isOkStatus(status)` that returns `true` when `status >= 200 && status <= 299`.',
+      starterCode: 'function isOkStatus(status) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'isOkStatus', args: [200], expected: true },
+        { type: 'call', fn: 'isOkStatus', args: [404], expected: false },
+      ],
+    },
+    {
+      id: 'w4-fe-code-2',
+      type: 'code',
+      concept: 'http-methods-json',
+      difficulty: 'easy',
+      prompt: 'Write `buildPostOptions(data)` returning `{ method: "POST", body: JSON.stringify(data) }`.',
+      starterCode: 'function buildPostOptions(data) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'buildPostOptions', args: [{ a: 1 }], expected: { method: 'POST', body: '{"a":1}' } },
+      ],
+    },
   ],
   'event-loop': [
     {
@@ -257,6 +352,29 @@ export const WORLD4_QUEST_QUESTIONS = {
         'The call stack clears automatically',
       ],
       correctIndex: 1,
+    },
+    {
+      id: 'w4-el-code-1',
+      type: 'code',
+      concept: 'execution-order',
+      difficulty: 'medium',
+      prompt: 'Write `orderQueues(syncItems, microItems, taskItems)` that returns one combined array in event-loop execution order.',
+      starterCode: 'function orderQueues(syncItems, microItems, taskItems) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'orderQueues', args: [[1, 4], [3], [2]], expected: [1, 4, 3, 2] },
+      ],
+    },
+    {
+      id: 'w4-el-code-2',
+      type: 'code',
+      concept: 'call-stack',
+      difficulty: 'easy',
+      prompt: 'Write `popStack(stack)` that returns the top (last) item of `stack` without mutating `stack`, or `null` if empty.',
+      starterCode: 'function popStack(stack) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'popStack', args: [['a', 'b']], expected: 'b' },
+        { type: 'call', fn: 'popStack', args: [[]], expected: null },
+      ],
     },
   ],
 };

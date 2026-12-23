@@ -14,6 +14,7 @@ export default function GameCanvas({
   className = '',
   ariaLabel = 'Game canvas',
   fillWidth = false,
+  fillContainer = false,
 }) {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
@@ -125,19 +126,28 @@ export default function GameCanvas({
         height={STAGE_HEIGHT}
         aria-label={ariaLabel}
         style={
-          fillWidth
+          fillContainer
             ? {
                 width: '100%',
-                height: 'auto',
-                aspectRatio: `${STAGE_WIDTH} / ${STAGE_HEIGHT}`,
+                height: '100%',
+                objectFit: 'cover',
+                objectPosition: '50% 78%',
                 imageRendering: 'pixelated',
                 display: 'block',
               }
-            : {
-                width: `${layout.width}px`,
-                height: `${layout.height}px`,
-                imageRendering: 'pixelated',
-              }
+            : fillWidth
+              ? {
+                  width: '100%',
+                  height: 'auto',
+                  aspectRatio: `${STAGE_WIDTH} / ${STAGE_HEIGHT}`,
+                  imageRendering: 'pixelated',
+                  display: 'block',
+                }
+              : {
+                  width: `${layout.width}px`,
+                  height: `${layout.height}px`,
+                  imageRendering: 'pixelated',
+                }
         }
       />
     </div>

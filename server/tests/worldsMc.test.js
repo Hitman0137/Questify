@@ -235,10 +235,13 @@ describe('Day 27A Worlds 2-5 MC Quests, MC Bosses & World Config', () => {
       assert.equal(JSON.stringify(startRes.body).includes('correctIndex'), false);
 
       // One wrong answer costs 1 life
-      const wrongChoice = (sample.questions[0].correctIndex + 1) % 4;
+      const firstQ = sample.questions.find((q) => q.id === startRes.body.data.question.id);
+      const wrongBody = firstQ.type === 'code'
+        ? { passedCount: 0, total: firstQ.tests.length }
+        : { choice: (firstQ.correctIndex + 1) % 4 };
       const wrongRes = makeMockRes();
       await harness.controller.postBattleAnswer(
-        { user: { id: 'u1' }, params: { id }, body: { choice: wrongChoice } },
+        { user: { id: 'u1' }, params: { id }, body: wrongBody },
         wrongRes,
         (e) => { throw e; }
       );
@@ -246,16 +249,22 @@ describe('Day 27A Worlds 2-5 MC Quests, MC Bosses & World Config', () => {
       assert.equal(wrongRes.body.data.lives, 2);
       assert.equal(wrongRes.body.data.reward, undefined);
 
-      // Answer all questions correctly
+      // Answer all shuffled questions correctly (refills lives to 3 on each next question)
+      let currentQ = wrongRes.body.data.question;
       let lastRes;
-      for (const q of sample.questions) {
+      for (let step = 0; step < sample.questions.length; step++) {
+        const fullQ = sample.questions.find((q) => q.id === currentQ.id);
+        const answerBody = fullQ.type === 'code'
+          ? { passedCount: fullQ.tests.length, total: fullQ.tests.length }
+          : { choice: fullQ.correctIndex };
         lastRes = makeMockRes();
         await harness.controller.postBattleAnswer(
-          { user: { id: 'u1' }, params: { id }, body: { choice: q.correctIndex } },
+          { user: { id: 'u1' }, params: { id }, body: answerBody },
           lastRes,
           (e) => { throw e; }
         );
         assert.equal(JSON.stringify(lastRes.body).includes('correctIndex'), false);
+        currentQ = lastRes.body.data.question;
       }
       assert.equal(lastRes.body.data.status, 'cleared');
       assert.ok(lastRes.body.data.reward);
@@ -289,13 +298,17 @@ describe('Day 27A Worlds 2-5 MC Quests, MC Bosses & World Config', () => {
       exercise: { prompt: '', starterCode: '', hint: '', tests: [] },
     };
     const harness = createHarness({ missionDoc });
-    await harness.controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, makeMockRes(), (e) => { throw e; });
+    const startRes = makeMockRes();
+    await harness.controller.postBattleStart({ user: { id: 'u1' }, params: { id } }, startRes, (e) => { throw e; });
 
-    const wrong = (WORLD2_QUEST_QUESTIONS.functions[0].correctIndex + 1) % 4;
+    const firstQ = WORLD2_QUEST_QUESTIONS.functions.find((q) => q.id === startRes.body.data.question.id);
+    const wrongBody = firstQ.type === 'code'
+      ? { passedCount: 0, total: firstQ.tests.length }
+      : { choice: (firstQ.correctIndex + 1) % 4 };
     for (let i = 1; i <= 3; i++) {
       const r = makeMockRes();
       await harness.controller.postBattleAnswer(
-        { user: { id: 'u1' }, params: { id }, body: { choice: wrong } },
+        { user: { id: 'u1' }, params: { id }, body: wrongBody },
         r,
         (e) => { throw e; }
       );
@@ -373,7 +386,7 @@ describe('Day 27A Worlds 2-5 MC Quests, MC Bosses & World Config', () => {
     assert.equal(r1.statusCode, 404);
     assert.deepEqual(r1.body, r2.body);
 
-    // World 1 remains code mode
+    // World 1 quests now use unified quiz mode (choice + blanks + code)
     const w1Id = String(new mongoose.Types.ObjectId());
     const w1Mission = {
       _id: w1Id,
@@ -389,7 +402,8 @@ describe('Day 27A Worlds 2-5 MC Quests, MC Bosses & World Config', () => {
     const w1Harness = createHarness({ missionDoc: w1Mission, worldDoc: { slug: 'world-1-foundations', order: 1 } });
     const w1Play = makeMockRes();
     await w1Harness.controller.getPlay({ user: { id: 'u1' }, params: { id: w1Id } }, w1Play, (e) => { throw e; });
-    assert.equal(w1Play.body.data.battleMode, 'code');
+    assert.equal(w1Play.body.data.battleMode, 'mc');
+    assert.equal(w1Play.body.data.questionCount, 4);
     assert.equal(w1Play.body.data.worldConfig.worldNumber, 1);
   });
 });

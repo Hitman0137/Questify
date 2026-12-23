@@ -40,6 +40,30 @@ export const WORLD5_QUEST_QUESTIONS = {
       choices: ['A single Element', 'A static NodeList', 'A JSON string', 'An HTML string'],
       correctIndex: 1,
     },
+    {
+      id: 'w5-dom-code-1',
+      type: 'code',
+      concept: 'classes-attributes',
+      difficulty: 'easy',
+      prompt: 'Write `toggleClass(classes, cls)` that returns a new array without `cls` if present, or with `cls` added if absent.',
+      starterCode: 'function toggleClass(classes, cls) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'toggleClass', args: [['btn', 'active'], 'active'], expected: ['btn'] },
+        { type: 'call', fn: 'toggleClass', args: [['btn'], 'active'], expected: ['btn', 'active'] },
+      ],
+    },
+    {
+      id: 'w5-dom-code-2',
+      type: 'code',
+      concept: 'dom-manipulation',
+      difficulty: 'easy',
+      prompt: 'Write `sanitizeText(text)` that trims `text` and returns `""` if null/undefined.',
+      starterCode: 'function sanitizeText(text) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'sanitizeText', args: ['  Hello  '], expected: 'Hello' },
+        { type: 'call', fn: 'sanitizeText', args: [null], expected: '' },
+      ],
+    },
   ],
   events: [
     {
@@ -91,6 +115,30 @@ export const WORLD5_QUEST_QUESTIONS = {
       prompt: 'Which property on a `KeyboardEvent` gives the key value like `"Enter"` or `"Escape"`?',
       choices: ['event.char', 'event.key', 'event.letter', 'event.button'],
       correctIndex: 1,
+    },
+    {
+      id: 'w5-ev-code-1',
+      type: 'code',
+      concept: 'event-object',
+      difficulty: 'easy',
+      prompt: 'Write `isSubmitKey(event)` that returns `true` when `event?.key === "Enter"`.',
+      starterCode: 'function isSubmitKey(event) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'isSubmitKey', args: [{ key: 'Enter' }], expected: true },
+        { type: 'call', fn: 'isSubmitKey', args: [{ key: 'Escape' }], expected: false },
+      ],
+    },
+    {
+      id: 'w5-ev-code-2',
+      type: 'code',
+      concept: 'bubbling-delegation',
+      difficulty: 'easy',
+      prompt: 'Write `isSelfTarget(event)` that returns `true` when `event.target === event.currentTarget`.',
+      starterCode: 'function isSelfTarget(event) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'isSelfTarget', args: [{ target: 'btn', currentTarget: 'btn' }], expected: true },
+        { type: 'call', fn: 'isSelfTarget', args: [{ target: 'span', currentTarget: 'btn' }], expected: false },
+      ],
     },
   ],
   forms: [
@@ -144,6 +192,29 @@ export const WORLD5_QUEST_QUESTIONS = {
       choices: ['mandatory', 'required', 'validate', 'nonempty'],
       correctIndex: 1,
     },
+    {
+      id: 'w5-fm-code-1',
+      type: 'code',
+      concept: 'client-validation',
+      difficulty: 'easy',
+      prompt: 'Write `isNonEmpty(value)` that returns `true` when `typeof value === "string" && value.trim().length > 0`.',
+      starterCode: 'function isNonEmpty(value) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'isNonEmpty', args: ['  Nova  '], expected: true },
+        { type: 'call', fn: 'isNonEmpty', args: ['   '], expected: false },
+      ],
+    },
+    {
+      id: 'w5-fm-code-2',
+      type: 'code',
+      concept: 'form-data',
+      difficulty: 'easy',
+      prompt: 'Write `normalizeEmail(email)` that trims and lowercases `email`.',
+      starterCode: 'function normalizeEmail(email) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'normalizeEmail', args: ['  Hero@Example.COM '], expected: 'hero@example.com' },
+      ],
+    },
   ],
   'web-storage': [
     {
@@ -195,6 +266,30 @@ export const WORLD5_QUEST_QUESTIONS = {
       prompt: 'What does `localStorage.getItem("missing")` return?',
       choices: ['undefined', '""', 'null', 'false'],
       correctIndex: 2,
+    },
+    {
+      id: 'w5-ws-code-1',
+      type: 'code',
+      concept: 'json-serialization',
+      difficulty: 'easy',
+      prompt: 'Write `serializeState(obj)` that converts `obj` to a JSON string.',
+      starterCode: 'function serializeState(obj) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'serializeState', args: [{ hp: 3 }], expected: '{"hp":3}' },
+      ],
+    },
+    {
+      id: 'w5-ws-code-2',
+      type: 'code',
+      concept: 'json-serialization',
+      difficulty: 'medium',
+      prompt: 'Write `parseStored(raw, fallback)` that parses `raw` with `JSON.parse` in `try/catch` and returns `fallback` if `raw` is null or invalid.',
+      starterCode: 'function parseStored(raw, fallback) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'parseStored', args: ['{"xp":50}', {}], expected: { xp: 50 } },
+        { type: 'call', fn: 'parseStored', args: [null, { xp: 0 }], expected: { xp: 0 } },
+        { type: 'call', fn: 'parseStored', args: ['{bad', { xp: 0 }], expected: { xp: 0 } },
+      ],
     },
   ],
 };

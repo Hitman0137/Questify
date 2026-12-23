@@ -40,6 +40,30 @@ export const WORLD3_QUEST_QUESTIONS = {
       choices: ['map.push(k, v)', 'map.set(k, v)', 'map.add(k, v)', 'map.put(k, v)'],
       correctIndex: 1,
     },
+    {
+      id: 'w3-arr-code-1',
+      type: 'code',
+      concept: 'arrow-functions',
+      difficulty: 'easy',
+      prompt: 'Write `const triple = (n) => ...` that returns `n * 3`.',
+      starterCode: 'const triple = (n) => {\n  \n};',
+      tests: [
+        { type: 'call', fn: 'triple', args: [4], expected: 12 },
+        { type: 'call', fn: 'triple', args: [-2], expected: -6 },
+      ],
+    },
+    {
+      id: 'w3-arr-code-2',
+      type: 'code',
+      concept: 'es6-collections',
+      difficulty: 'easy',
+      prompt: 'Write `uniqueCount(arr)` that returns the number of unique values using `Set`.',
+      starterCode: 'function uniqueCount(arr) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'uniqueCount', args: [[1, 2, 2, 3, 1]], expected: 3 },
+        { type: 'call', fn: 'uniqueCount', args: [[]], expected: 0 },
+      ],
+    },
   ],
   closures: [
     {
@@ -102,6 +126,30 @@ export const WORLD3_QUEST_QUESTIONS = {
       ],
       correctIndex: 1,
     },
+    {
+      id: 'w3-cl-code-1',
+      type: 'code',
+      concept: 'function-factories',
+      difficulty: 'medium',
+      prompt: 'Write `applyAdder(x, y)` that defines `const add = (n) => x + n;` and returns `add(y)`.',
+      starterCode: 'function applyAdder(x, y) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'applyAdder', args: [5, 3], expected: 8 },
+        { type: 'call', fn: 'applyAdder', args: [10, -4], expected: 6 },
+      ],
+    },
+    {
+      id: 'w3-cl-code-2',
+      type: 'code',
+      concept: 'private-state',
+      difficulty: 'medium',
+      prompt: 'Write `runCounter(steps)` that uses a closure `inc()` over `let count = 0`, calls it `steps` times, and returns `count`.',
+      starterCode: 'function runCounter(steps) {\n  let count = 0;\n  \n  return count;\n}',
+      tests: [
+        { type: 'call', fn: 'runCounter', args: [3], expected: 3 },
+        { type: 'call', fn: 'runCounter', args: [0], expected: 0 },
+      ],
+    },
   ],
   'this-call-apply-bind': [
     {
@@ -154,6 +202,28 @@ export const WORLD3_QUEST_QUESTIONS = {
       choices: ['globalThis', 'undefined', 'null', 'fn'],
       correctIndex: 1,
     },
+    {
+      id: 'w3-th-code-1',
+      type: 'code',
+      concept: 'call-apply-bind',
+      difficulty: 'medium',
+      prompt: 'Write `readName(obj)` that invokes `function getName() { return this.name; }` with `obj` using `.call(obj)`.',
+      starterCode: 'function readName(obj) {\n  function getName() { return this.name; }\n  \n}',
+      tests: [
+        { type: 'call', fn: 'readName', args: [{ name: 'Bit' }], expected: 'Bit' },
+      ],
+    },
+    {
+      id: 'w3-th-code-2',
+      type: 'code',
+      concept: 'call-apply-bind',
+      difficulty: 'medium',
+      prompt: 'Write `boundAdd(obj, bonus)` using `function add(b) { return this.base + b; }.bind(obj)(bonus)`.',
+      starterCode: 'function boundAdd(obj, bonus) {\n  function add(b) { return this.base + b; }\n  \n}',
+      tests: [
+        { type: 'call', fn: 'boundAdd', args: [{ base: 10 }, 5], expected: 15 },
+      ],
+    },
   ],
   'classes-prototypes': [
     {
@@ -200,6 +270,29 @@ export const WORLD3_QUEST_QUESTIONS = {
       prompt: 'How do you declare a private field inside a JavaScript class?',
       choices: ['private hp;', '_hp = 100;', '#hp = 100;', 'const hp = 100;'],
       correctIndex: 2,
+    },
+    {
+      id: 'w3-cp-code-1',
+      type: 'code',
+      concept: 'es6-classes',
+      difficulty: 'easy',
+      prompt: 'Write `createHeroHp(hp)` that defines `class Hero { constructor(hp) { this.hp = hp; } }` and returns `new Hero(hp).hp`.',
+      starterCode: 'function createHeroHp(hp) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'createHeroHp', args: [100], expected: 100 },
+        { type: 'call', fn: 'createHeroHp', args: [25], expected: 25 },
+      ],
+    },
+    {
+      id: 'w3-cp-code-2',
+      type: 'code',
+      concept: 'inheritance',
+      difficulty: 'medium',
+      prompt: 'Write `getWarriorRole()` using `class Unit` and `class Warrior extends Unit` with `role() { return "warrior"; }` and return `new Warrior().role()`.',
+      starterCode: 'function getWarriorRole() {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'getWarriorRole', args: [], expected: 'warrior' },
+      ],
     },
   ],
   modules: [
@@ -253,6 +346,30 @@ export const WORLD3_QUEST_QUESTIONS = {
       choices: ['Sloppy mode', 'Strict mode', 'Quirks mode', 'Debug mode'],
       correctIndex: 1,
     },
+    {
+      id: 'w3-mod-code-1',
+      type: 'code',
+      concept: 'es-modules',
+      difficulty: 'easy',
+      prompt: 'Write `clamp(val, min, max)` that returns `val` clamped between `min` and `max`.',
+      starterCode: 'function clamp(val, min, max) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'clamp', args: [15, 0, 10], expected: 10 },
+        { type: 'call', fn: 'clamp', args: [-3, 0, 10], expected: 0 },
+        { type: 'call', fn: 'clamp', args: [5, 0, 10], expected: 5 },
+      ],
+    },
+    {
+      id: 'w3-mod-code-2',
+      type: 'code',
+      concept: 'named-default-exports',
+      difficulty: 'easy',
+      prompt: 'Write `buildModuleBox(name, version)` returning `{ name, version }`.',
+      starterCode: 'function buildModuleBox(name, version) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'buildModuleBox', args: ['math', 1], expected: { name: 'math', version: 1 } },
+      ],
+    },
   ],
   'error-handling': [
     {
@@ -304,6 +421,30 @@ export const WORLD3_QUEST_QUESTIONS = {
         'It returns null',
       ],
       correctIndex: 1,
+    },
+    {
+      id: 'w3-err-code-1',
+      type: 'code',
+      concept: 'try-catch-finally',
+      difficulty: 'easy',
+      prompt: 'Write `safeJsonParse(str)` that parses `str` inside `try/catch` and returns `null` if invalid.',
+      starterCode: 'function safeJsonParse(str) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'safeJsonParse', args: ['{"a":1}'], expected: { a: 1 } },
+        { type: 'call', fn: 'safeJsonParse', args: ['{bad'], expected: null },
+      ],
+    },
+    {
+      id: 'w3-err-code-2',
+      type: 'code',
+      concept: 'throw-errors',
+      difficulty: 'medium',
+      prompt: 'Write `requirePositive(n)` that returns `n` if `n > 0`, or catches a thrown `Error("bad")` and returns `"bad"`.',
+      starterCode: 'function requirePositive(n) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'requirePositive', args: [5], expected: 5 },
+        { type: 'call', fn: 'requirePositive', args: [-1], expected: 'bad' },
+      ],
     },
   ],
 };

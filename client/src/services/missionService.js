@@ -38,10 +38,13 @@ export async function postBattleAttack(id, { passedCount, total }) {
   return response.data.data
 }
 
-export async function postBattleAnswer(id, { choice }) {
-  const response = await api.post(`/missions/${encodeURIComponent(id)}/battle/answer`, {
-    choice,
-  })
+export async function postBattleAnswer(id, payload) {
+  const body = Array.isArray(payload?.answers)
+    ? { answers: payload.answers }
+    : Number.isInteger(payload?.choice)
+      ? { choice: payload.choice }
+      : { passedCount: payload?.passedCount, total: payload?.total }
+  const response = await api.post(`/missions/${encodeURIComponent(id)}/battle/answer`, body)
   return response.data.data
 }
 

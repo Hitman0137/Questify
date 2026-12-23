@@ -100,6 +100,9 @@ export default function WaveBattleStage({
   ariaLabel = 'Battle stage',
   className = '',
   fillWidth = false,
+  fillContainer = false,
+  showStageHud = true,
+  showGroundProps = true,
   resetNonce = 0,
   onDirectorReady = null,
   onStateChange = null,
@@ -582,7 +585,7 @@ export default function WaveBattleStage({
         cameraX: st.cameraX,
         shakeX,
         shakeY,
-        props: propsRef.current,
+        props: showGroundProps ? propsRef.current : [],
       })
 
       const dimAlpha = computeSpecialDimAlpha({
@@ -639,7 +642,7 @@ export default function WaveBattleStage({
 
       const enemy = st.enemy
       const enemyPlayer = players[enemy.spriteKey]
-      if (enemy && enemy.state !== 'removed' && enemyPlayer) {
+      if (enemy && enemy.state !== 'removed') {
         const exScreen = worldToScreenX(enemy.worldX, st.cameraX)
         drawCombatEnemy(ctx, {
           bundle,
@@ -650,6 +653,7 @@ export default function WaveBattleStage({
           forceIdle0: st.motion.forceIdle0,
           shakeX,
           shakeY,
+          isBoss: Boolean(enemy.isBoss),
         })
 
         const hb = dir.getEnemyHurtbox()
@@ -892,33 +896,35 @@ export default function WaveBattleStage({
         }
       }
 
-      // Top HUD bar (y 0..24): Q x/N pips
-      const totalPips = st.includeBossAtEnd ? st.totalQuests + 1 : st.totalQuests
-      const hudWidth = Math.max(82, 62 + totalPips * 11)
-      ctx.fillStyle = W1_PALETTE.outline
-      ctx.fillRect(8, 5, hudWidth, 15)
-      ctx.fillStyle = W1_PALETTE.steel_dark
-      ctx.fillRect(9, 6, hudWidth - 2, 13)
-      ctx.fillStyle = W1_PALETTE.cream
-      ctx.font = '8px monospace'
-      const qLabel =
-        st.enemy?.isBoss || st.questIndex > st.totalQuests
-          ? 'BOSS'
-          : `Q ${Math.min(st.questIndex, st.totalQuests)}/${st.totalQuests}`
-      ctx.fillText(qLabel, 13, 15)
+      // Top HUD bar (y 0..24): Q x/N pips (demo/stage HUD only)
+      if (showStageHud) {
+        const totalPips = st.includeBossAtEnd ? st.totalQuests + 1 : st.totalQuests
+        const hudWidth = Math.max(82, 62 + totalPips * 11)
+        ctx.fillStyle = W1_PALETTE.outline
+        ctx.fillRect(8, 5, hudWidth, 15)
+        ctx.fillStyle = W1_PALETTE.steel_dark
+        ctx.fillRect(9, 6, hudWidth - 2, 13)
+        ctx.fillStyle = W1_PALETTE.cream
+        ctx.font = '8px monospace'
+        const qLabel =
+          st.enemy?.isBoss || st.questIndex > st.totalQuests
+            ? 'BOSS'
+            : `Q ${Math.min(st.questIndex, st.totalQuests)}/${st.totalQuests}`
+        ctx.fillText(qLabel, 13, 15)
 
-      for (let i = 1; i <= totalPips; i++) {
-        const px = 62 + (i - 1) * 11
-        const isBossPip = st.includeBossAtEnd && i === st.totalQuests + 1
-        ctx.fillStyle =
-          st.phase === 'CLEARED' || i < st.questIndex
-            ? W1_PALETTE.light_olive
-            : i === st.questIndex
-              ? isBossPip || st.enemy?.isBoss
-                ? W1_PALETTE.orange
-                : W1_PALETTE.visor_cyan
-              : W1_PALETTE.steel
-        ctx.fillRect(px, 9, 8, 7)
+        for (let i = 1; i <= totalPips; i++) {
+          const px = 62 + (i - 1) * 11
+          const isBossPip = st.includeBossAtEnd && i === st.totalQuests + 1
+          ctx.fillStyle =
+            st.phase === 'CLEARED' || i < st.questIndex
+              ? W1_PALETTE.light_olive
+              : i === st.questIndex
+                ? isBossPip || st.enemy?.isBoss
+                  ? W1_PALETTE.orange
+                  : W1_PALETTE.visor_cyan
+                : W1_PALETTE.steel
+          ctx.fillRect(px, 9, 8, 7)
+        }
       }
 
       if (st.specialBannerTimerMs > 0) {
@@ -975,7 +981,7 @@ export default function WaveBattleStage({
 
       renderOverlayRef.current?.(ctx, { dir, state: st, bundle, players })
     },
-    [art, theme]
+    [art, showGroundProps, showStageHud, theme]
   )
 
   return (
@@ -985,6 +991,7 @@ export default function WaveBattleStage({
       ariaLabel={ariaLabel}
       className={className}
       fillWidth={fillWidth}
+      fillContainer={fillContainer}
     />
   )
 }

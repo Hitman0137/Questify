@@ -60,6 +60,30 @@ export const WORLD2_QUEST_QUESTIONS = {
       ],
       correctIndex: 1,
     },
+    {
+      id: 'w2-fn-code-1',
+      type: 'code',
+      concept: 'function-declarations',
+      difficulty: 'easy',
+      prompt: 'Write a function `double(n)` that returns `n * 2`.',
+      starterCode: 'function double(n) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'double', args: [4], expected: 8 },
+        { type: 'call', fn: 'double', args: [-3], expected: -6 },
+      ],
+    },
+    {
+      id: 'w2-fn-code-2',
+      type: 'code',
+      concept: 'parameters-defaults',
+      difficulty: 'easy',
+      prompt: "Write a function `greet(name = 'Hero')` that returns `'Hello, ' + name`.",
+      starterCode: "function greet(name = 'Hero') {\n  \n}",
+      tests: [
+        { type: 'call', fn: 'greet', args: ['Ada'], expected: 'Hello, Ada' },
+        { type: 'call', fn: 'greet', args: [], expected: 'Hello, Hero' },
+      ],
+    },
   ],
   'scope-hoisting': [
     {
@@ -107,6 +131,30 @@ export const WORLD2_QUEST_QUESTIONS = {
       choices: ['const arrow function', 'let function expression', 'Function declaration', 'var expression'],
       correctIndex: 2,
     },
+    {
+      id: 'w2-sc-code-1',
+      type: 'code',
+      concept: 'lexical-scope',
+      difficulty: 'medium',
+      prompt: 'Write `outerAdd(a, b)` with an inner function `inner(x)` that returns `x + b`, then returns `inner(a)`.',
+      starterCode: 'function outerAdd(a, b) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'outerAdd', args: [3, 4], expected: 7 },
+        { type: 'call', fn: 'outerAdd', args: [10, -2], expected: 8 },
+      ],
+    },
+    {
+      id: 'w2-sc-code-2',
+      type: 'code',
+      concept: 'global-function-block-scope',
+      difficulty: 'easy',
+      prompt: 'Write `safeBonus(flag)` that starts `let total = 10`, adds `5` inside `if (flag)` using block-scoped `let`, and returns `total`.',
+      starterCode: 'function safeBonus(flag) {\n  let total = 10;\n  \n  return total;\n}',
+      tests: [
+        { type: 'call', fn: 'safeBonus', args: [true], expected: 15 },
+        { type: 'call', fn: 'safeBonus', args: [false], expected: 10 },
+      ],
+    },
   ],
   arrays: [
     {
@@ -148,6 +196,30 @@ export const WORLD2_QUEST_QUESTIONS = {
       prompt: 'Which property gives the number of elements in an array?',
       choices: ['size', 'count', 'length', 'items'],
       correctIndex: 2,
+    },
+    {
+      id: 'w2-arr-code-1',
+      type: 'code',
+      concept: 'array-indexing',
+      difficulty: 'easy',
+      prompt: 'Write `lastItem(arr)` that returns the last element of `arr`.',
+      starterCode: 'function lastItem(arr) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'lastItem', args: [[10, 20, 30]], expected: 30 },
+        { type: 'call', fn: 'lastItem', args: [['a']], expected: 'a' },
+      ],
+    },
+    {
+      id: 'w2-arr-code-2',
+      type: 'code',
+      concept: 'array-non-mutating',
+      difficulty: 'easy',
+      prompt: 'Write `firstTwo(arr)` that returns a new array of the first two elements using `slice`.',
+      starterCode: 'function firstTwo(arr) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'firstTwo', args: [[4, 5, 6, 7]], expected: [4, 5] },
+        { type: 'call', fn: 'firstTwo', args: [[9]], expected: [9] },
+      ],
     },
   ],
   'array-methods': [
@@ -191,6 +263,30 @@ export const WORLD2_QUEST_QUESTIONS = {
       choices: ['some()', 'every()', 'includes()', 'find()'],
       correctIndex: 1,
     },
+    {
+      id: 'w2-am-code-1',
+      type: 'code',
+      concept: 'array-filter',
+      difficulty: 'easy',
+      prompt: 'Write `getEvens(nums)` that returns a new array of only the even numbers using `filter`.',
+      starterCode: 'function getEvens(nums) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'getEvens', args: [[1, 2, 3, 4, 5, 6]], expected: [2, 4, 6] },
+        { type: 'call', fn: 'getEvens', args: [[1, 3]], expected: [] },
+      ],
+    },
+    {
+      id: 'w2-am-code-2',
+      type: 'code',
+      concept: 'array-reduce',
+      difficulty: 'medium',
+      prompt: 'Write `sumAll(nums)` that returns the sum of all numbers using `reduce` (0 if empty).',
+      starterCode: 'function sumAll(nums) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'sumAll', args: [[2, 5, 3]], expected: 10 },
+        { type: 'call', fn: 'sumAll', args: [[]], expected: 0 },
+      ],
+    },
   ],
   objects: [
     {
@@ -232,6 +328,30 @@ export const WORLD2_QUEST_QUESTIONS = {
       prompt: 'How do you remove property `temp` from object `cfg`?',
       choices: ['remove cfg.temp', 'delete cfg.temp', 'cfg.temp.clear()', 'unset cfg.temp'],
       correctIndex: 1,
+    },
+    {
+      id: 'w2-obj-code-1',
+      type: 'code',
+      concept: 'object-literals',
+      difficulty: 'easy',
+      prompt: 'Write `getHp(hero)` that returns `hero.hp` if defined, or `0` otherwise.',
+      starterCode: 'function getHp(hero) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'getHp', args: [{ name: 'Bit', hp: 3 }], expected: 3 },
+        { type: 'call', fn: 'getHp', args: [{}], expected: 0 },
+      ],
+    },
+    {
+      id: 'w2-obj-code-2',
+      type: 'code',
+      concept: 'object-accessors',
+      difficulty: 'easy',
+      prompt: 'Write `countKeys(obj)` that returns the number of own keys on `obj` using `Object.keys`.',
+      starterCode: 'function countKeys(obj) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'countKeys', args: [{ a: 1, b: 2, c: 3 }], expected: 3 },
+        { type: 'call', fn: 'countKeys', args: [{}], expected: 0 },
+      ],
     },
   ],
   'destructuring-spread': [
@@ -279,6 +399,29 @@ export const WORLD2_QUEST_QUESTIONS = {
       prompt: 'What kind of copy does `[...arr]` create?',
       choices: ['Deep copy of all nested objects', 'Shallow copy of top-level elements', 'Frozen immutable copy', 'Reference alias'],
       correctIndex: 1,
+    },
+    {
+      id: 'w2-ds-code-1',
+      type: 'code',
+      concept: 'spread-operator',
+      difficulty: 'easy',
+      prompt: 'Write `mergeStats(base, extra)` that returns a new object combining `base` and `extra` (extra overrides base).',
+      starterCode: 'function mergeStats(base, extra) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'mergeStats', args: [{ hp: 3, atk: 1 }, { atk: 5 }], expected: { hp: 3, atk: 5 } },
+      ],
+    },
+    {
+      id: 'w2-ds-code-2',
+      type: 'code',
+      concept: 'rest-parameters',
+      difficulty: 'medium',
+      prompt: 'Write `sumRest(first, ...rest)` that returns the sum of all arguments in `rest`.',
+      starterCode: 'function sumRest(first, ...rest) {\n  \n}',
+      tests: [
+        { type: 'call', fn: 'sumRest', args: [100, 2, 3, 5], expected: 10 },
+        { type: 'call', fn: 'sumRest', args: [10], expected: 0 },
+      ],
     },
   ],
 };

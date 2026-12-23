@@ -59,8 +59,29 @@ export const WORLD1_BOSS_QUESTIONS = {
 
 export function sanitizeBossQuestion(question) {
   if (!question || typeof question !== 'object') return null;
+  if (question.type === 'code') {
+    return {
+      id: question.id,
+      type: 'code',
+      concept: question.concept,
+      prompt: question.prompt,
+      starterCode: typeof question.starterCode === 'string' ? question.starterCode : '',
+      tests: Array.isArray(question.tests) ? question.tests : [],
+    };
+  }
+  if (question.type === 'blanks') {
+    return {
+      id: question.id,
+      type: 'blanks',
+      concept: question.concept,
+      prompt: question.prompt,
+      codeTemplate: typeof question.codeTemplate === 'string' ? question.codeTemplate : '',
+      blankCount: Array.isArray(question.answers) ? question.answers.length : 0,
+    };
+  }
   return {
     id: question.id,
+    type: 'mc',
     concept: question.concept,
     prompt: question.prompt,
     choices: Array.isArray(question.choices) ? [...question.choices] : [],

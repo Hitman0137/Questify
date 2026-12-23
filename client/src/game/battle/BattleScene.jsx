@@ -92,12 +92,33 @@ export default function BattleScene({
   onAnimatingChange = null,
   onAnimationFinished = null,
   onEnemyDead = null,
+  stageOverlay = null,
   overlay = null,
 }) {
   const wrapperRef = useRef(null)
   const directorRef = useRef(null)
   const eventQueueRef = useRef(createBattleEventQueue())
   const [stageWave, setStageWave] = useState({ forProp: waveIndex, value: waveIndex })
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(wrapperRef.current && document.fullscreenElement === wrapperRef.current))
+    }
+    document.addEventListener('fullscreenchange', onFsChange)
+    return () => document.removeEventListener('fullscreenchange', onFsChange)
+  }, [])
+
+  const handleToggleFullscreen = useCallback(() => {
+    const el = wrapperRef.current
+    if (!el || typeof document === 'undefined') return
+    if (document.fullscreenElement === el) {
+      document.exitFullscreen?.().catch(() => {})
+    } else {
+      el.requestFullscreen?.().catch(() => {})
+    }
+  }, [])
 
   const diagEnabled = isDiagEnabled()
   const diagStatsRef = useRef({ frames: 0, lastSampleMs: 0, fps: 0, mountCount: 0, lastEvents: [] })
@@ -283,6 +304,9 @@ export default function BattleScene({
 
   const handleAnimationFinished = useCallback(
     (info) => {
+      if (directorRef.current && Number.isInteger(latestPropsRef.current.lives)) {
+        directorRef.current.state.displayLives = latestPropsRef.current.lives
+      }
       flushEventQueue()
       latestPropsRef.current.onAnimationFinished?.(info)
     },
@@ -320,7 +344,7 @@ export default function BattleScene({
     flushEventQueue()
   }, [battleEvent, flushEventQueue])
 
-  const displayEnemyHp = isBoss && Number.isInteger(bossHp) ? (cleared ? 0 : bossHp) : enemyHp
+  const displayEnemyHp = isBoss && Number.isInteger(bossHp) ? (cleared ? 0 : Math.max(1, bossHp)) : enemyHp
   const displayEnemyMaxHp = isBoss && Number.isInteger(bossMaxHp) && bossMaxHp > 0 ? bossMaxHp : enemyMaxHp
   const enemyRatio = displayEnemyMaxHp > 0 ? Math.max(0, Math.min(1, displayEnemyHp / displayEnemyMaxHp)) : 0
   const safeTotalWaves = Number.isInteger(totalWaves) && totalWaves > 0 ? totalWaves : 1
@@ -330,7 +354,7 @@ export default function BattleScene({
   }`
 
   return (
-    <div className="w-full rounded-md border border-outline-variant/70 bg-[#070b14] overflow-hidden">
+    <div className="w-full h-full flex flex-col rounded-md border border-outline-variant/70 bg-[#070b14] overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2 bg-[#0b1020] border-b border-outline-variant/60">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="font-label text-[11px] uppercase tracking-wider text-neon-cyan truncate">
@@ -363,12 +387,24 @@ export default function BattleScene({
           <span className="font-label text-[11px] text-text-secondary tabular-nums shrink-0">
             {displayEnemyHp}/{displayEnemyMaxHp}
           </span>
+          <button
+            type="button"
+            onClick={handleToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            className="ml-1 px-2 py-0.5 rounded border border-outline-variant/80 font-label text-[10px] uppercase tracking-wider text-neon-cyan hover:border-neon-cyan hover:bg-neon-cyan/10 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
+          >
+            {isFullscreen ? 'Exit' : 'Full'}
+          </button>
         </div>
       </div>
 
       <div
         ref={wrapperRef}
-        className="relative w-full bg-[#070b14] overflow-hidden"
+        className={`relative w-full bg-[#070b14] overflow-hidden ${
+          isFullscreen
+            ? 'flex items-center justify-center min-h-screen'
+            : 'flex-1 min-h-[240px]'
+        }`}
       >
         <WaveBattleStage
           worldConfig={worldConfig}
@@ -391,8 +427,16 @@ export default function BattleScene({
           onEnemyDead={onEnemyDead}
           ariaLabel={ariaLabel}
           fillWidth
+          fillContainer={!isFullscreen}
+          showStageHud={false}
+          showGroundProps={false}
           className="!bg-[#070b14]"
         />
+        {stageOverlay && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/75 p-3 sm:p-4 overflow-y-auto">
+            <div className="w-full max-w-md">{stageOverlay}</div>
+          </div>
+        )}
         {diagEnabled && (
           <div className="pointer-events-none absolute top-2 left-2 rounded bg-black/80 border border-neon-cyan/50 px-2.5 py-1.5 font-code text-[10px] text-neon-cyan space-y-0.5">
             <div>

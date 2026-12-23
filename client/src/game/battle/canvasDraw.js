@@ -143,6 +143,52 @@ export function drawCombatHero(
 }
 
 /**
+ * Draw a clear fallback boss or enemy silhouette when the sprite sheet is missing or placeholder.
+ */
+export function drawFallbackCombatEnemy(
+  ctx,
+  { enemyScreenX, yOff = 0, shakeX = 0, shakeY = 0, isBoss = false }
+) {
+  const cx = roundPos(enemyScreenX) + shakeX
+  const gy = WALKING_LINE_Y + roundPos(yOff) + shakeY
+
+  if (isBoss) {
+    const w = 54
+    const h = 64
+    const x = cx - Math.floor(w / 2)
+    const y = gy - h
+    ctx.fillStyle = W1_PALETTE.outline
+    ctx.fillRect(x - 2, y - 2, w + 4, h + 4)
+    ctx.fillStyle = '#4c1d95'
+    ctx.fillRect(x, y, w, h)
+    // Crown / horns
+    ctx.fillStyle = W1_PALETTE.orange
+    ctx.fillRect(x + 4, y - 8, 8, 8)
+    ctx.fillRect(x + w - 12, y - 8, 8, 8)
+    ctx.fillRect(x + Math.floor(w / 2) - 4, y - 10, 8, 10)
+    // Glowing visor
+    ctx.fillStyle = W1_PALETTE.visor_cyan
+    ctx.fillRect(x + 10, y + 16, w - 20, 8)
+    // Armor trim
+    ctx.fillStyle = W1_PALETTE.light_orange
+    ctx.fillRect(x + 8, y + 34, w - 16, 4)
+    return
+  }
+
+  const w = 28
+  const h = 28
+  const x = cx - Math.floor(w / 2)
+  const y = gy - h
+  ctx.fillStyle = W1_PALETTE.outline
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2)
+  ctx.fillStyle = W1_PALETTE.orange
+  ctx.fillRect(x, y, w, h)
+  ctx.fillStyle = W1_PALETTE.cream
+  ctx.fillRect(x + 6, y + 8, 5, 5)
+  ctx.fillRect(x + 16, y + 8, 5, 5)
+}
+
+/**
  * Draw the enemy or boss sprite grounded on the walking line.
  */
 export function drawCombatEnemy(
@@ -156,11 +202,18 @@ export function drawCombatEnemy(
     forceIdle0 = false,
     shakeX = 0,
     shakeY = 0,
+    isBoss = false,
   }
 ) {
-  if (!bundle || !enemyPlayer) return
+  if (!bundle || !enemyPlayer) {
+    drawFallbackCombatEnemy(ctx, { enemyScreenX, yOff, shakeX, shakeY, isBoss })
+    return
+  }
   const enemySp = bundle.getSprite(enemySpriteKey)
-  if (!enemySp?.image) return
+  if (!enemySp?.image || enemySp.isPlaceholder) {
+    drawFallbackCombatEnemy(ctx, { enemyScreenX, yOff, shakeX, shakeY, isBoss })
+    return
+  }
 
   const fIdx = forceIdle0 ? 0 : enemyPlayer.frameIndex
   const dx = roundPos(enemyScreenX - enemySp.pivot.x) + shakeX

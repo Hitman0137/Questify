@@ -78,6 +78,10 @@ const UserProgressSchema = new mongoose.Schema({
       min: 0,
       default: 0,
     },
+    mcOrder: {
+      type: [String],
+      default: undefined,
+    },
     hintsUsed: {
       type: Number,
       min: 0,
