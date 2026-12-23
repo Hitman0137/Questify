@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { createAnimPlayer, loadWorldManifest, W1_PALETTE } from '../assets/manifestLoader'
 import { createCombatAnimPlayer } from '../combat/combatAnim'
 import {
@@ -109,8 +109,16 @@ export default function WaveBattleStage({
   serverOutcomes = null,
   renderOverlay = null,
 }) {
-  const art = getWorldArtConfig(worldConfig)
-  const theme = getWorldTheme(worldConfig)
+  const worldNumber = worldConfig?.worldNumber
+  const themeId = worldConfig?.themeId
+  const art = useMemo(
+    () => getWorldArtConfig(worldNumber ? { worldNumber } : null),
+    [worldNumber]
+  )
+  const theme = useMemo(
+    () => getWorldTheme(themeId || (worldNumber ? { worldNumber } : null)),
+    [themeId, worldNumber]
+  )
 
   const bundleRef = useRef(null)
   const directorRef = useRef(null)
@@ -138,42 +146,28 @@ export default function WaveBattleStage({
 
   useEffect(() => {
     timeScaleRef.current = Number.isFinite(timeScale) && timeScale > 0 ? timeScale : 1
-  }, [timeScale])
-
-  useEffect(() => {
     reducedMotionRef.current = Boolean(reducedMotion)
     if (directorRef.current) {
       directorRef.current.state.reducedMotion = Boolean(reducedMotion)
     }
-  }, [reducedMotion])
-
-  useEffect(() => {
     onDirectorReadyRef.current = onDirectorReady
-  }, [onDirectorReady])
-
-  useEffect(() => {
     onStateChangeRef.current = onStateChange
-  }, [onStateChange])
-
-  useEffect(() => {
     onFrameTickRef.current = onFrameTick
-  }, [onFrameTick])
-
-  useEffect(() => {
     onAnimationFinishedRef.current = onAnimationFinished
-  }, [onAnimationFinished])
-
-  useEffect(() => {
     onEnemyDeadRef.current = onEnemyDead
-  }, [onEnemyDead])
-
-  useEffect(() => {
     serverOutcomesRef.current = serverOutcomes
-  }, [serverOutcomes])
-
-  useEffect(() => {
     renderOverlayRef.current = renderOverlay
-  }, [renderOverlay])
+  }, [
+    onAnimationFinished,
+    onDirectorReady,
+    onEnemyDead,
+    onFrameTick,
+    onStateChange,
+    reducedMotion,
+    renderOverlay,
+    serverOutcomes,
+    timeScale,
+  ])
 
   const initOptsRef = useRef({
     totalQuests,

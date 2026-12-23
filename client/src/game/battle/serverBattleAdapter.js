@@ -240,3 +240,74 @@ export function createServerOutcomeProvider({
     },
   }
 }
+
+/**
+ * Pure event-queue helpers for BattleScene so rapid responses never overwrite or drop animations.
+ */
+export function createBattleEventQueue() {
+  return {
+    items: [],
+    lastId: null,
+  }
+}
+
+export function enqueueBattleEvent(queueState, battleEvent) {
+  const state = queueState || createBattleEventQueue()
+  if (!battleEvent || typeof battleEvent !== 'object') return state
+  const events = Array.isArray(battleEvent.events) ? battleEvent.events : []
+  if (events.length === 0) return state
+  if (battleEvent.id !== undefined && battleEvent.id === state.lastId) {
+    return state
+  }
+  const hasResetOrSync = events.some((e) => e?.type === 'SYNC' || e?.type === 'RESET')
+  const nextItems = hasResetOrSync
+    ? [{ id: battleEvent.id ?? null, events }]
+    : [...state.items, { id: battleEvent.id ?? null, events }]
+  return {
+    items: nextItems,
+    lastId: battleEvent.id ?? state.lastId,
+  }
+}
+
+export function shiftBattleEvent(queueState) {
+  const state = queueState || createBattleEventQueue()
+  if (state.items.length === 0) {
+    return { next: null, queue: state }
+  }
+  const [next, ...rest] = state.items
+  return {
+    next,
+    queue: {
+      ...state,
+      items: rest,
+    },
+  }
+}
+
+export function shouldEmitSyncOnMount(syncedQuestId, currentQuestId) {
+  if (!currentQuestId) return false
+  return syncedQuestId !== currentQuestId
+}
+
+export function getQuestionDisplayState({
+  currentQuestion = null,
+  pendingQuestion = null,
+  animatingAdvance = false,
+} = {}) {
+  if (animatingAdvance) {
+    return currentQuestion
+  }
+  return pendingQuestion !== undefined && pendingQuestion !== null ? pendingQuestion : currentQuestion
+}
+
+export function areStageWorldConfigsEqual(a, b) {
+  if (a === b) return true
+  if (!a && !b) return true
+  if (!a || !b) return false
+  return (
+    a.worldNumber === b.worldNumber &&
+    a.themeId === b.themeId &&
+    a.heroName === b.heroName &&
+    a.bossName === b.bossName
+  )
+}

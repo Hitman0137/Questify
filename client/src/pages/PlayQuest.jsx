@@ -6,7 +6,9 @@ import {
   computeEnemyHpFromBattle,
   computeWaveProgress,
   createServerOutcomeProvider,
+  getQuestionDisplayState,
   mapServerResponseToSceneEvents,
+  shouldEmitSyncOnMount,
 } from '../game/battle/serverBattleAdapter'
 import { useWarpNavigate } from '../game/transition/useWarpNavigate'
 import { runCode } from '../game/sandbox/sandboxRunner'
@@ -100,9 +102,13 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const [bossChoice, setBossChoice] = useState(null)
   const [bossSubmitting, setBossSubmitting] = useState(false)
   const [battleAnimating, setBattleAnimating] = useState(false)
+  const [animatingAdvance, setAnimatingAdvance] = useState(false)
+  const [pendingMcQuestion, setPendingMcQuestion] = useState(null)
+  const [pendingBossQuestion, setPendingBossQuestion] = useState(null)
   const [streak, setStreak] = useState(0)
   const [battleEvent, setBattleEvent] = useState(null)
   const battleEventSeqRef = useRef(0)
+  const syncedQuestRef = useRef(null)
 
   const [recapState, setRecapState] = useState({
     open: false,
@@ -132,8 +138,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
     battleState: activeBattle,
     isBoss: isBossMission,
   })
-  const mcControlsLocked = battleFinished || battleAnimating || mcSubmitting
-  const bossControlsLocked = battleFinished || battleAnimating || bossSubmitting
+  const mcControlsLocked = battleFinished || battleAnimating || animatingAdvance || mcSubmitting
+  const bossControlsLocked = battleFinished || battleAnimating || animatingAdvance || bossSubmitting
   const codeControlsLocked = battleFinished || battleAnimating || sandboxRunning
 
   const serverOutcomes = useMemo(
@@ -192,8 +198,12 @@ export default function PlayQuest({ onAttackResult } = {}) {
       setBossChoice(null)
       setBossSubmitting(false)
       setBattleAnimating(false)
+      setAnimatingAdvance(false)
+      setPendingMcQuestion(null)
+      setPendingBossQuestion(null)
       setStreak(0)
       setBattleEvent(null)
+      syncedQuestRef.current = null
       setRecapState({ open: false, loading: false, error: '', cards: [] })
       setNextQuestState({ loading: false, navigating: false, choice: null })
 
@@ -330,6 +340,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
 
   useEffect(() => {
     if (status !== 'ready' || step !== 'code') return
+    if (!shouldEmitSyncOnMount(syncedQuestRef.current, id)) return
+    syncedQuestRef.current = id
     let cancelled = false
     const isBossMission = shouldUseBossMode(playData?.mission)
     const mcMode = isMcPlayMode(playData)
@@ -412,6 +424,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
     }
   }, [id, status, step, playData])
 
+  const refreshProgress = auth?.refreshProgress
+
   useEffect(() => {
     if (status !== 'ready' || !battleCleared) return undefined
     let cancelled = false
@@ -419,8 +433,8 @@ export default function PlayQuest({ onAttackResult } = {}) {
     async function loadNextQuestChoice() {
       setNextQuestState((prev) => ({ ...prev, loading: true }))
       try {
-        if (typeof auth?.refreshProgress === 'function') {
-          await auth.refreshProgress()
+        if (typeof refreshProgress === 'function') {
+          await refreshProgress()
         }
         const worldsData = await getWorlds()
         if (cancelled) return
@@ -436,7 +450,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
     return () => {
       cancelled = true
     }
-  }, [auth, battleCleared, id, status])
+  }, [battleCleared, id, refreshProgress, status])
 
   const handleNextQuest = async () => {
     if (nextQuestState.navigating) return
@@ -485,6 +499,9 @@ export default function PlayQuest({ onAttackResult } = {}) {
       setSandboxResult(null)
       setStreak(0)
       setBattleAnimating(false)
+      setAnimatingAdvance(false)
+      setPendingMcQuestion(null)
+      setPendingBossQuestion(null)
       setNextQuestState({ loading: false, navigating: false, choice: null })
       battleEventSeqRef.current += 1
       setBattleEvent({
@@ -513,13 +530,37 @@ export default function PlayQuest({ onAttackResult } = {}) {
     setMcChoice(idx)
   }
 
+  const handleBattleAnimationFinished = useCallback(() => {
+    setAnimatingAdvance(false)
+    setPendingMcQuestion((pending) => {
+      if (pending !== null) {
+        setMcState((prev) => ({ ...prev, question: pending }))
+      }
+      return null
+    })
+    setPendingBossQuestion((pending) => {
+      if (pending !== null) {
+        setBossState((prev) => ({ ...prev, question: pending }))
+      }
+      return null
+    })
+  }, [])
+
   const handleSubmitMcAnswer = async () => {
     if (mcControlsLocked || !canSubmitMcAnswer(mcState, mcChoice)) return
     setMcSubmitting(true)
     try {
       const data = await postBattleAnswer(id, { choice: mcChoice })
       const nextMc = applyMcBattleResponse(mcState, data)
-      setMcState(nextMc)
+      const isAdvancing =
+        data?.correct === true && nextMc.status !== 'cleared' && !data?.alreadyFinal
+      if (isAdvancing) {
+        setAnimatingAdvance(true)
+        setPendingMcQuestion(nextMc.question)
+        setMcState({ ...nextMc, question: mcState.question })
+      } else {
+        setMcState(nextMc)
+      }
       setMcChoice(null)
       const useSpecial = data?.correct === true && !data?.alreadyFinal && streak >= 5
       if (!data?.alreadyFinal) {
@@ -565,7 +606,15 @@ export default function PlayQuest({ onAttackResult } = {}) {
         choice: bossChoice,
       })
       const nextBoss = applyBossSessionResponse(bossState, data)
-      setBossState(nextBoss)
+      const isAdvancing =
+        data?.correct === true && nextBoss.status !== 'cleared' && !data?.alreadyFinal
+      if (isAdvancing) {
+        setAnimatingAdvance(true)
+        setPendingBossQuestion(nextBoss.question)
+        setBossState({ ...nextBoss, question: bossState.question })
+      } else {
+        setBossState(nextBoss)
+      }
       setBossChoice(null)
       const useSpecial = data?.correct === true && !data?.alreadyFinal && streak >= 5
       if (!data?.alreadyFinal) {
@@ -705,9 +754,10 @@ export default function PlayQuest({ onAttackResult } = {}) {
     }
   }
 
+  const keyDownHandlerRef = useRef(null)
+
   useEffect(() => {
-    if (status !== 'ready' || step !== 'code') return undefined
-    const onKeyDown = (e) => {
+    keyDownHandlerRef.current = (e) => {
       const tag = e.target?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
       if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -751,9 +801,16 @@ export default function PlayQuest({ onAttackResult } = {}) {
         }
       }
     }
+  })
+
+  useEffect(() => {
+    if (status !== 'ready' || step !== 'code') return undefined
+    const onKeyDown = (e) => {
+      keyDownHandlerRef.current?.(e)
+    }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  })
+  }, [status, step])
 
   if (status === 'loading') {
     return (
@@ -833,6 +890,16 @@ export default function PlayQuest({ onAttackResult } = {}) {
     )
   }
 
+  const displayedMcQuestion = getQuestionDisplayState({
+    currentQuestion: mcState.question,
+    pendingQuestion: pendingMcQuestion,
+    animatingAdvance,
+  })
+  const displayedBossQuestion = getQuestionDisplayState({
+    currentQuestion: bossState.question,
+    pendingQuestion: pendingBossQuestion,
+    animatingAdvance,
+  })
   const activeCard = guideCards[guideState.activeIndex] || null
   const rewardPanel = formatRewardPanel(activeBattle.reward)
 
@@ -1114,6 +1181,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
                 worldConfig={playData?.worldConfig || null}
                 serverOutcomes={serverOutcomes}
                 onAnimatingChange={setBattleAnimating}
+                onAnimationFinished={handleBattleAnimationFinished}
                 overlay={
                   <div className="space-y-3 min-w-0">
                     {activeBattle.serverNote && (
@@ -1151,7 +1219,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
                       </div>
                     )}
 
-                    {battleCleared && (
+                    {battleCleared && !battleAnimating && (
                       <div
                         role="status"
                         aria-live="polite"
@@ -1235,11 +1303,11 @@ export default function PlayQuest({ onAttackResult } = {}) {
                           </span>
                         </div>
                         <p className="font-body text-sm sm:text-base text-text-primary break-words">
-                          {mcState.question?.prompt || 'Loading question...'}
+                          {displayedMcQuestion?.prompt || 'Loading question...'}
                         </p>
-                        {Array.isArray(mcState.question?.choices) && (
+                        {Array.isArray(displayedMcQuestion?.choices) && (
                           <div className="grid grid-cols-1 gap-2">
-                            {mcState.question.choices.map((choiceText, idx) => {
+                            {displayedMcQuestion.choices.map((choiceText, idx) => {
                               const selected = mcChoice === idx
                               return (
                                 <button
@@ -1289,11 +1357,11 @@ export default function PlayQuest({ onAttackResult } = {}) {
                           </span>
                         </div>
                         <p className="font-body text-sm sm:text-base text-text-primary break-words">
-                          {bossState.question?.prompt || 'Loading boss phase...'}
+                          {displayedBossQuestion?.prompt || 'Loading boss phase...'}
                         </p>
-                        {Array.isArray(bossState.question?.choices) && (
+                        {Array.isArray(displayedBossQuestion?.choices) && (
                           <div className="grid grid-cols-1 gap-2">
-                            {bossState.question.choices.map((choiceText, idx) => {
+                            {displayedBossQuestion.choices.map((choiceText, idx) => {
                               const selected = bossChoice === idx
                               return (
                                 <button

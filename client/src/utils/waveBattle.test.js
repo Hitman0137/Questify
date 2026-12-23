@@ -4,9 +4,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  areStageWorldConfigsEqual,
   computeEnemyHpFromBattle,
   computeWaveProgress,
+  createBattleEventQueue,
+  enqueueBattleEvent,
+  getQuestionDisplayState,
   mapServerResponseToSceneEvents,
+  shiftBattleEvent,
+  shouldEmitSyncOnMount,
 } from '../game/battle/serverBattleAdapter.js'
 import { isBattleFinished } from './battleSessionUtils.js'
 import { canSubmitMcAnswer, createInitialMcState } from './mcBattleUtils.js'
@@ -192,5 +198,67 @@ describe('wave battle adapter & progress', () => {
         assert.equal(src.includes(ref), false, `Found demo ref "${ref}" in ${filePath}`)
       }
     }
+  })
+})
+
+describe('battle queue, mount-only SYNC, post-ADVANCE question, and stage stability (pure)', () => {
+  it('emits SYNC only on first mount for a quest and not on subsequent progress updates', () => {
+    assert.equal(shouldEmitSyncOnMount(null, 'm1'), true)
+    assert.equal(shouldEmitSyncOnMount('m1', 'm1'), false)
+    assert.equal(shouldEmitSyncOnMount('m1', 'm2'), true)
+  })
+
+  it('queues HERO_ATTACK, ENEMY_DIES, ADVANCE_ENEMY in order and exposes next question only after ADVANCE completes', () => {
+    const res = mapServerResponseToSceneEvents({
+      mode: 'mc',
+      isBoss: false,
+      prevState: { status: 'active', lives: 3, currentIndex: 0, totalQuestions: 4 },
+      nextState: { status: 'active', lives: 3, currentIndex: 1, totalQuestions: 4 },
+      response: { correct: true, lives: 3, status: 'active', currentIndex: 1, totalQuestions: 4 },
+    })
+    assert.deepEqual(
+      res.events.map((e) => e.type),
+      ['HERO_ATTACK', 'ENEMY_DIES', 'ADVANCE_ENEMY']
+    )
+
+    let queue = createBattleEventQueue()
+    queue = enqueueBattleEvent(queue, { id: 1, events: res.events })
+    assert.equal(queue.items.length, 1)
+    assert.deepEqual(
+      queue.items[0].events.map((e) => e.type),
+      ['HERO_ATTACK', 'ENEMY_DIES', 'ADVANCE_ENEMY']
+    )
+
+    const q1 = { id: 'q1', prompt: 'Question 1' }
+    const q2 = { id: 'q2', prompt: 'Question 2' }
+    assert.equal(
+      getQuestionDisplayState({ currentQuestion: q1, pendingQuestion: q2, animatingAdvance: true }),
+      q1
+    )
+    assert.equal(
+      getQuestionDisplayState({ currentQuestion: q1, pendingQuestion: q2, animatingAdvance: false }),
+      q2
+    )
+
+    const shifted = shiftBattleEvent(queue)
+    assert.equal(shifted.next.id, 1)
+    assert.equal(shifted.queue.items.length, 0)
+  })
+
+  it('treats repeated re-renders with equal worldConfig data as stable for stage setup', () => {
+    assert.equal(
+      areStageWorldConfigsEqual(
+        { worldNumber: 1, themeId: 'neon-foundations', heroName: 'Sergeant Bit', bossName: 'Syntax Golem' },
+        { worldNumber: 1, themeId: 'neon-foundations', heroName: 'Sergeant Bit', bossName: 'Syntax Golem' }
+      ),
+      true
+    )
+    assert.equal(
+      areStageWorldConfigsEqual(
+        { worldNumber: 1, themeId: 'neon-foundations' },
+        { worldNumber: 2, themeId: 'emerald-functions' }
+      ),
+      false
+    )
   })
 })

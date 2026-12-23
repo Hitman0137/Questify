@@ -2,6 +2,12 @@ import { Component, useCallback, useEffect, useRef, useState, useSyncExternalSto
 import Hearts from '../ui/Hearts'
 import SpecialMeter from '../ui/SpecialMeter'
 import WaveBattleStage from './WaveBattleStage'
+import { isWavePhaseBusy } from './canvasDraw'
+import {
+  createBattleEventQueue,
+  enqueueBattleEvent,
+  shiftBattleEvent,
+} from './serverBattleAdapter'
 import { getWorldArtConfig, getWorldEnemySpec } from './worldThemes'
 
 function readReducedMotionPreference() {
@@ -33,6 +39,15 @@ function subscribeReducedMotion(onStoreChange) {
 
 function getReducedMotionServerSnapshot() {
   return false
+}
+
+function isDiagEnabled() {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return false
+  try {
+    return new URLSearchParams(window.location.search).get('diag') === '1'
+  } catch {
+    return false
+  }
 }
 
 export class BattleSceneErrorBoundary extends Component {
@@ -81,10 +96,59 @@ export default function BattleScene({
 }) {
   const wrapperRef = useRef(null)
   const directorRef = useRef(null)
-  const pendingSyncRef = useRef(null)
-  const pendingResetRef = useRef(null)
-  const lastEventIdRef = useRef(null)
+  const eventQueueRef = useRef(createBattleEventQueue())
   const [stageWave, setStageWave] = useState({ forProp: waveIndex, value: waveIndex })
+
+  const diagEnabled = isDiagEnabled()
+  const diagStatsRef = useRef({ frames: 0, lastSampleMs: 0, fps: 0, mountCount: 0, lastEvents: [] })
+  const [diagSnapshot, setDiagSnapshot] = useState(() => ({
+    fps: 0,
+    mountCount: 0,
+    queueLength: 0,
+    lastEvents: [],
+  }))
+
+  const latestPropsRef = useRef({
+    lives,
+    maxLives,
+    waveIndex,
+    bossHp,
+    bossMaxHp,
+    isBoss,
+    cleared,
+    defeated,
+    streak,
+    onAnimatingChange,
+    onAnimationFinished,
+  })
+
+  useEffect(() => {
+    latestPropsRef.current = {
+      lives,
+      maxLives,
+      waveIndex,
+      bossHp,
+      bossMaxHp,
+      isBoss,
+      cleared,
+      defeated,
+      streak,
+      onAnimatingChange,
+      onAnimationFinished,
+    }
+  }, [
+    bossHp,
+    bossMaxHp,
+    cleared,
+    defeated,
+    isBoss,
+    lives,
+    maxLives,
+    onAnimatingChange,
+    onAnimationFinished,
+    streak,
+    waveIndex,
+  ])
 
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -93,90 +157,17 @@ export default function BattleScene({
   )
 
   const activeWave = stageWave.forProp === waveIndex ? stageWave.value : waveIndex
-
   const art = getWorldArtConfig(worldConfig)
   const enemySpec = getWorldEnemySpec(worldConfig, activeWave, isBoss)
   const heroLabel = worldConfig?.heroName || art.heroName || 'Hero'
   const resolvedEnemyName = enemyName || enemySpec.name
 
-  const handleDirectorReady = useCallback(
-    ({ director }) => {
-      directorRef.current = director
-      const pending = pendingSyncRef.current
-      if (pending) {
-        pendingSyncRef.current = null
-        if (Number.isInteger(pending.totalWaves) && pending.totalWaves > 0) {
-          director.state.totalQuests = pending.totalWaves
-        }
-        if (pending.defeated) {
-          director.forceDefeated()
-        } else if (pending.cleared) {
-          director.forceCleared()
-        } else {
-          director.resetDirector({
-            lives: pending.lives ?? lives,
-            questIndex: pending.waveIndex ?? waveIndex,
-            enemyHp: isBoss ? (pending.enemyHp ?? bossMaxHp) : 1,
-          })
-        }
-        return
-      }
-      const pendingReset = pendingResetRef.current
-      if (pendingReset) {
-        pendingResetRef.current = null
-        director.resetDirector({
-          lives: pendingReset.lives ?? lives,
-          questIndex: pendingReset.waveIndex ?? waveIndex,
-          enemyHp: isBoss ? (pendingReset.enemyHp ?? bossMaxHp) : 1,
-        })
-        return
-      }
-      if (defeated) {
-        director.forceDefeated()
-      } else if (cleared) {
-        director.forceCleared()
-      }
-    },
-    [bossMaxHp, cleared, defeated, isBoss, lives, waveIndex]
-  )
+  const applyEventsToDirector = useCallback((dir, events) => {
+    const props = latestPropsRef.current
 
-  const handleStageStateChange = useCallback(
-    (st) => {
-      setStageWave({ forProp: waveIndex, value: st.questIndex })
-      const isBusy = st.busy || st.phase === 'APPROACH'
-      onAnimatingChange?.(isBusy)
-    },
-    [onAnimatingChange, waveIndex]
-  )
-
-  useEffect(() => {
-    const dir = directorRef.current
-    if (!dir) return
-    if (defeated && dir.state.phase === 'ENGAGED') {
-      dir.forceDefeated()
-    } else if (cleared && dir.state.phase === 'ENGAGED') {
-      dir.forceCleared()
-    }
-  }, [cleared, defeated])
-
-  useEffect(() => {
-    if (!battleEvent || typeof battleEvent !== 'object') return
-    if (battleEvent.id !== undefined && battleEvent.id === lastEventIdRef.current) return
-    lastEventIdRef.current = battleEvent.id ?? null
-
-    const dir = directorRef.current
-    const events = Array.isArray(battleEvent.events) ? battleEvent.events : []
-
-    if (!dir) {
-      const pendingSync = events.find((e) => e?.type === 'SYNC')
-      if (pendingSync) {
-        pendingSyncRef.current = pendingSync
-      }
-      const pendingReset = events.find((e) => e?.type === 'RESET')
-      if (pendingReset) {
-        pendingResetRef.current = pendingReset
-      }
-      return
+    if (diagEnabled) {
+      const types = events.map((e) => e?.type).filter(Boolean)
+      diagStatsRef.current.lastEvents = [...diagStatsRef.current.lastEvents, ...types].slice(-8)
     }
 
     const syncEv = events.find((e) => e?.type === 'SYNC')
@@ -190,9 +181,9 @@ export default function BattleScene({
         dir.forceCleared()
       } else {
         dir.resetDirector({
-          lives: syncEv.lives ?? lives,
-          questIndex: syncEv.waveIndex ?? waveIndex,
-          enemyHp: isBoss ? (syncEv.enemyHp ?? bossMaxHp) : 1,
+          lives: syncEv.lives ?? props.lives,
+          questIndex: syncEv.waveIndex ?? props.waveIndex,
+          enemyHp: props.isBoss ? (syncEv.enemyHp ?? props.bossMaxHp) : 1,
         })
       }
       return
@@ -201,9 +192,9 @@ export default function BattleScene({
     const resetEv = events.find((e) => e?.type === 'RESET')
     if (resetEv) {
       dir.resetDirector({
-        lives: resetEv.lives ?? lives,
-        questIndex: resetEv.waveIndex ?? waveIndex,
-        enemyHp: isBoss ? (resetEv.enemyHp ?? bossMaxHp) : 1,
+        lives: resetEv.lives ?? props.lives,
+        questIndex: resetEv.waveIndex ?? props.waveIndex,
+        enemyHp: props.isBoss ? (resetEv.enemyHp ?? props.bossMaxHp) : 1,
       })
       return
     }
@@ -218,9 +209,9 @@ export default function BattleScene({
       dir.submitOutcome({
         correct: true,
         kind: useSpecial ? 'special' : 'normal',
-        specialMeter: useSpecial ? 0 : Math.min(5, Math.max(0, streak)),
+        specialMeter: useSpecial ? 0 : Math.min(5, Math.max(0, props.streak)),
         cleared: Boolean(heroAtk.cleared),
-        enemyHp: bossDmg ? bossDmg.bossHp : isBoss ? bossHp : null,
+        enemyHp: bossDmg ? bossDmg.bossHp : props.isBoss ? props.bossHp : null,
       })
       return
     }
@@ -234,7 +225,7 @@ export default function BattleScene({
       dir.submitOutcome({
         correct: false,
         defeated: Boolean(enemyAtk.defeated),
-        lives: heartEv ? heartEv.lives : lives,
+        lives: heartEv ? heartEv.lives : props.lives,
       })
       return
     }
@@ -244,7 +235,90 @@ export default function BattleScene({
     } else if (events.some((e) => e?.type === 'HERO_DOWN')) {
       dir.forceDefeated()
     }
-  }, [battleEvent, bossHp, bossMaxHp, isBoss, lives, streak, waveIndex])
+  }, [diagEnabled])
+
+  const flushEventQueue = useCallback(() => {
+    const dir = directorRef.current
+    if (!dir) return
+
+    while (eventQueueRef.current.items.length > 0) {
+      const head = eventQueueRef.current.items[0]
+      const isSyncOrReset = head.events.some((e) => e?.type === 'SYNC' || e?.type === 'RESET')
+      if (!isSyncOrReset && isWavePhaseBusy(dir.state.phase)) {
+        break
+      }
+      const { next, queue } = shiftBattleEvent(eventQueueRef.current)
+      eventQueueRef.current = queue
+      if (!next) break
+      applyEventsToDirector(dir, next.events)
+    }
+  }, [applyEventsToDirector])
+
+  const handleDirectorReady = useCallback(
+    ({ director }) => {
+      directorRef.current = director
+      if (diagEnabled) {
+        diagStatsRef.current.mountCount += 1
+      }
+      const props = latestPropsRef.current
+      if (eventQueueRef.current.items.length > 0) {
+        flushEventQueue()
+        return
+      }
+      if (props.defeated) {
+        director.forceDefeated()
+      } else if (props.cleared) {
+        director.forceCleared()
+      }
+    },
+    [diagEnabled, flushEventQueue]
+  )
+
+  const handleStageStateChange = useCallback((st) => {
+    const props = latestPropsRef.current
+    setStageWave({ forProp: props.waveIndex, value: st.questIndex })
+    const isBusy = st.busy || st.phase === 'APPROACH'
+    props.onAnimatingChange?.(isBusy)
+  }, [])
+
+  const handleAnimationFinished = useCallback(
+    (info) => {
+      flushEventQueue()
+      latestPropsRef.current.onAnimationFinished?.(info)
+    },
+    [flushEventQueue]
+  )
+
+  const handleFrameTick = useCallback(() => {
+    if (!diagEnabled) return
+    diagStatsRef.current.frames += 1
+  }, [diagEnabled])
+
+  useEffect(() => {
+    if (!diagEnabled) return undefined
+    diagStatsRef.current.lastSampleMs = performance.now()
+    const timer = setInterval(() => {
+      const now = performance.now()
+      const elapsedSec = Math.max(0.1, (now - diagStatsRef.current.lastSampleMs) / 1000)
+      const fps = Math.round(diagStatsRef.current.frames / elapsedSec)
+      diagStatsRef.current.frames = 0
+      diagStatsRef.current.lastSampleMs = now
+      diagStatsRef.current.fps = fps
+      setDiagSnapshot({
+        fps,
+        mountCount: diagStatsRef.current.mountCount,
+        queueLength: eventQueueRef.current.items.length,
+        lastEvents: [...diagStatsRef.current.lastEvents],
+      })
+    }, 500)
+    return () => clearInterval(timer)
+  }, [diagEnabled])
+
+  useEffect(() => {
+    if (!battleEvent || typeof battleEvent !== 'object') return
+    eventQueueRef.current = enqueueBattleEvent(eventQueueRef.current, battleEvent)
+    flushEventQueue()
+  }, [battleEvent, flushEventQueue])
 
   const displayEnemyHp = isBoss && Number.isInteger(bossHp) ? (cleared ? 0 : bossHp) : enemyHp
   const displayEnemyMaxHp = isBoss && Number.isInteger(bossMaxHp) && bossMaxHp > 0 ? bossMaxHp : enemyMaxHp
@@ -312,12 +386,23 @@ export default function BattleScene({
           reducedMotion={reducedMotion}
           onDirectorReady={handleDirectorReady}
           onStateChange={handleStageStateChange}
-          onAnimationFinished={onAnimationFinished}
+          onAnimationFinished={handleAnimationFinished}
+          onFrameTick={diagEnabled ? handleFrameTick : null}
           onEnemyDead={onEnemyDead}
           ariaLabel={ariaLabel}
           fillWidth
           className="!bg-[#070b14]"
         />
+        {diagEnabled && (
+          <div className="pointer-events-none absolute top-2 left-2 rounded bg-black/80 border border-neon-cyan/50 px-2.5 py-1.5 font-code text-[10px] text-neon-cyan space-y-0.5">
+            <div>
+              FPS: {diagSnapshot.fps} | Wave: {activeWave}/{safeTotalWaves} | Mounts: {diagSnapshot.mountCount} | Queue: {diagSnapshot.queueLength}
+            </div>
+            <div className="text-text-secondary">
+              Events: {diagSnapshot.lastEvents.length > 0 ? diagSnapshot.lastEvents.join(' -> ') : 'none'}
+            </div>
+          </div>
+        )}
       </div>
       {overlay && (
         <div className="border-t border-outline-variant/60 bg-[#070b14]/95 p-3 sm:p-4 min-w-0">
