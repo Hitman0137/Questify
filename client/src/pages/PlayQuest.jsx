@@ -51,12 +51,14 @@ import {
 import { formatRewardPanel } from '../utils/rewardPanelUtils'
 import { classifyMissionError, resolveNextQuestChoice } from '../utils/missionUtils'
 import {
+  canSubmitTypedAnswers,
   createGuideProgressPoster,
   createGuideState,
   formatTestCaseSummary,
   goToGuideCard,
   markGuideSkipped,
   parseBlankTemplate,
+  shouldSubmitTypedOnKey,
 } from '../utils/questPlayUtils'
 import { insertSpacesAtSelection } from '../utils/questPlayUtils'
 
@@ -297,6 +299,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
   }
 
   const handleCheckBlanks = async () => {
+    if (!canSubmitTypedAnswers(blankAnswers) || checkingBlanks) return
     setCheckingBlanks(true)
     setBlanksError('')
     try {
@@ -687,7 +690,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
     }
   }
 
-  const handleSimulateDefeat = async () => {
+  const handleOpenRecap = async () => {
     setRecapState({ open: true, loading: true, error: '', cards: [] })
     try {
       const data = await getGuideRecap(id)
@@ -706,6 +709,56 @@ export default function PlayQuest({ onAttackResult } = {}) {
       })
     }
   }
+
+  useEffect(() => {
+    if (status !== 'ready' || step !== 'code') return undefined
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+
+      const digit = Number(e.key)
+      if (Number.isInteger(digit) && digit >= 1 && digit <= 4) {
+        const idx = digit - 1
+        if (isBossMission && (bossState.phase < 3 || isMcMode) && !bossControlsLocked) {
+          const choices = bossState.question?.choices
+          if (Array.isArray(choices) && idx < choices.length) {
+            e.preventDefault()
+            setBossChoice(idx)
+          }
+        } else if (isMcMode && !isBossMission && !mcControlsLocked) {
+          const choices = mcState.question?.choices
+          if (Array.isArray(choices) && idx < choices.length) {
+            e.preventDefault()
+            setMcChoice(idx)
+          }
+        }
+        return
+      }
+
+      if (e.key === 'Enter') {
+        if (
+          isBossMission &&
+          (bossState.phase < 3 || isMcMode) &&
+          !bossControlsLocked &&
+          canSubmitBossAnswer(bossState, bossChoice, isMcMode)
+        ) {
+          e.preventDefault()
+          handleSubmitBossAnswer()
+        } else if (
+          isMcMode &&
+          !isBossMission &&
+          !mcControlsLocked &&
+          canSubmitMcAnswer(mcState, mcChoice)
+        ) {
+          e.preventDefault()
+          handleSubmitMcAnswer()
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
 
   if (status === 'loading') {
     return (
@@ -789,7 +842,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const rewardPanel = formatRewardPanel(activeBattle.reward)
 
   return (
-    <article className="w-full max-w-[min(1280px,90vw)] mx-auto space-y-gutter-lg overflow-x-hidden min-w-0">
+    <article className="w-full max-w-[1400px] mx-auto space-y-gutter-lg overflow-x-hidden min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/missions/${encodeURIComponent(id)}`}
@@ -797,16 +850,6 @@ export default function PlayQuest({ onAttackResult } = {}) {
         >
           <span aria-hidden="true">&larr;</span> Back to Quest Arena
         </Link>
-
-        {import.meta.env.DEV && (
-          <button
-            type="button"
-            onClick={handleSimulateDefeat}
-            className="font-label text-[11px] uppercase tracking-wider px-3 py-1.5 rounded border border-neon-crimson/70 text-neon-crimson hover:bg-neon-crimson/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-          >
-            Simulate defeat
-          </button>
-        )}
       </div>
 
       <header className="arcade-card p-gutter-lg space-y-3 min-w-0">
@@ -1000,6 +1043,12 @@ export default function PlayQuest({ onAttackResult } = {}) {
                         onChange={(e) =>
                           handleBlankChange(gIdx, seg.blankIndex, e.target.value)
                         }
+                        onKeyDown={(e) => {
+                          if (shouldSubmitTypedOnKey(e.key, blankAnswers)) {
+                            e.preventDefault()
+                            handleCheckBlanks()
+                          }
+                        }}
                         className={`inline-block w-28 mx-1 px-2 py-0.5 rounded bg-surface border font-code text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan ${statusClass}`}
                       />
                     )
@@ -1031,7 +1080,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
             <button
               type="button"
               onClick={handleCheckBlanks}
-              disabled={checkingBlanks}
+              disabled={checkingBlanks || !canSubmitTypedAnswers(blankAnswers)}
               className="font-label text-xs uppercase tracking-wider px-4 py-2.5 rounded-md border border-neon-cyan text-neon-cyan hover:bg-neon-cyan/10 disabled:opacity-50 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
             >
               {checkingBlanks ? 'Checking...' : 'Check'}
@@ -1091,7 +1140,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
                         <div className="flex flex-wrap items-center gap-3">
                           <button
                             type="button"
-                            onClick={handleSimulateDefeat}
+                            onClick={handleOpenRecap}
                             className="font-label text-xs uppercase tracking-wider px-4 py-2 rounded-md border border-neon-gold text-neon-gold hover:bg-neon-gold/10 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
                           >
                             Review these cards

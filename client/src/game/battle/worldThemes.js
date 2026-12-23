@@ -64,6 +64,19 @@ export const WORLD_THEMES = {
     bossAccent: '#fb7185',
     labelColor: '#fb7185',
   },
+  'capstone-nexus': {
+    themeId: 'capstone-nexus',
+    skyColor: '#07131a',
+    groundColor: '#102430',
+    groundLineColor: '#38bdf8',
+    heroPrimary: '#0284c7',
+    heroAccent: '#7dd3fc',
+    enemyPrimary: '#0369a1',
+    enemyAccent: '#38bdf8',
+    bossPrimary: '#0c4a6e',
+    bossAccent: '#facc15',
+    labelColor: '#38bdf8',
+  },
 }
 
 export function getWorldTheme(worldConfigOrThemeId) {
@@ -72,7 +85,18 @@ export function getWorldTheme(worldConfigOrThemeId) {
     typeof worldConfigOrThemeId === 'string'
       ? worldConfigOrThemeId
       : worldConfigOrThemeId.themeId
-  return WORLD_THEMES[key] || WORLD_THEMES['neon-foundations']
+  if (key && WORLD_THEMES[key]) return WORLD_THEMES[key]
+  const num = Number(
+    typeof worldConfigOrThemeId === 'object' ? worldConfigOrThemeId.worldNumber : worldConfigOrThemeId
+  )
+  if (Number.isInteger(num) && WORLD_ART_CONFIGS[num]?.themeId) {
+    return WORLD_THEMES[WORLD_ART_CONFIGS[num].themeId] || WORLD_THEMES['neon-foundations']
+  }
+  return WORLD_THEMES['neon-foundations']
+}
+
+export function getTheme(worldConfigOrThemeId) {
+  return getWorldTheme(worldConfigOrThemeId)
 }
 
 const W1_ART_CONFIG = {
@@ -96,30 +120,41 @@ const W1_ART_CONFIG = {
 }
 
 export const WORLD_ART_CONFIGS = {
-  1: W1_ART_CONFIG,
+  1: { ...W1_ART_CONFIG, themeId: 'neon-foundations' },
   2: {
     ...W1_ART_CONFIG,
+    themeId: 'emerald-functions',
     heroName: 'Ranger Func',
     enemyNames: ['Scope Wisp', 'Closure Mite'],
     bossName: 'Recursion Hydra',
   },
   3: {
     ...W1_ART_CONFIG,
+    themeId: 'violet-modern',
     heroName: 'Vanguard ES',
     enemyNames: ['Spread Phantom', 'Destruct Drone'],
     bossName: 'Module Titan',
   },
   4: {
     ...W1_ART_CONFIG,
+    themeId: 'amber-async',
     heroName: 'Chrono Runner',
     enemyNames: ['Race Gremlin', 'Callback Shade'],
     bossName: 'Promise Leviathan',
   },
   5: {
     ...W1_ART_CONFIG,
+    themeId: 'crimson-browser',
     heroName: 'DOM Warden',
     enemyNames: ['Bubble Imp', 'Layout Glitch'],
     bossName: 'Shadow DOM Sovereign',
+  },
+  6: {
+    ...W1_ART_CONFIG,
+    themeId: 'capstone-nexus',
+    heroName: 'Apex Coder',
+    enemyNames: ['Stack Sentinel', 'Runtime Drake'],
+    bossName: 'Nexus Overlord',
   },
 }
 

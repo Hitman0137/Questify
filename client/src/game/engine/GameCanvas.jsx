@@ -8,7 +8,13 @@ const MAX_FRAME_DT = 0.1
  * React-friendly 480x270 pixel canvas with integer scaling,
  * fixed-timestep rAF loop, visibility pause, and clean unmount.
  */
-export default function GameCanvas({ onUpdate, onRender, className = '', ariaLabel = 'Game canvas' }) {
+export default function GameCanvas({
+  onUpdate,
+  onRender,
+  className = '',
+  ariaLabel = 'Game canvas',
+  fillWidth = false,
+}) {
   const containerRef = useRef(null)
   const canvasRef = useRef(null)
   const onUpdateRef = useRef(onUpdate)
@@ -118,11 +124,21 @@ export default function GameCanvas({ onUpdate, onRender, className = '', ariaLab
         width={STAGE_WIDTH}
         height={STAGE_HEIGHT}
         aria-label={ariaLabel}
-        style={{
-          width: `${layout.width}px`,
-          height: `${layout.height}px`,
-          imageRendering: 'pixelated',
-        }}
+        style={
+          fillWidth
+            ? {
+                width: '100%',
+                height: 'auto',
+                aspectRatio: `${STAGE_WIDTH} / ${STAGE_HEIGHT}`,
+                imageRendering: 'pixelated',
+                display: 'block',
+              }
+            : {
+                width: `${layout.width}px`,
+                height: `${layout.height}px`,
+                imageRendering: 'pixelated',
+              }
+        }
       />
     </div>
   )

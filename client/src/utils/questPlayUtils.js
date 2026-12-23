@@ -1,3 +1,17 @@
+export function canSubmitTypedAnswers(blankAnswers) {
+  if (!Array.isArray(blankAnswers) || blankAnswers.length === 0) return false
+  return blankAnswers.every(
+    (group) =>
+      Array.isArray(group) &&
+      group.length > 0 &&
+      group.every((val) => typeof val === 'string' && val.trim().length > 0)
+  )
+}
+
+export function shouldSubmitTypedOnKey(key, blankAnswers) {
+  return key === 'Enter' && canSubmitTypedAnswers(blankAnswers)
+}
+
 export function parseBlankTemplate(template) {
   if (typeof template !== 'string' || template.length === 0) {
     return []

@@ -141,6 +141,7 @@ export default function WaveBattleStage({
   timeScale = 1,
   ariaLabel = 'Battle stage',
   className = '',
+  fillWidth = false,
   resetNonce = 0,
   onDirectorReady = null,
   onStateChange = null,
@@ -1025,5 +1026,13 @@ export default function WaveBattleStage({
     [art, theme]
   )
 
-  return <CombatStageCanvas onUpdate={onUpdate} onRender={onRender} ariaLabel={ariaLabel} className={className} />
+  return (
+    <CombatStageCanvas
+      onUpdate={onUpdate}
+      onRender={onRender}
+      ariaLabel={ariaLabel}
+      className={className}
+      fillWidth={fillWidth}
+    />
+  )
 }

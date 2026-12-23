@@ -180,6 +180,7 @@ export function createEncounterDirector({
     motion: initial.motion,
     pendingOutcome: null,
     bulletSpawnedForShot: false,
+    flightElapsedMs: 0,
     hitStopFrames: 0,
     shakeFrames: 0,
     shakePx: HIT_SHAKE_PX,
@@ -647,6 +648,7 @@ export function createEncounterDirector({
 
       if (!state.bulletSpawnedForShot && state.heroAttackFrameCount >= fireFrame) {
         state.bulletSpawnedForShot = true
+        state.flightElapsedMs = 0
         if (isSpecial) {
           spawnBarrageBullet(0)
           state.specialBarrageFired = 1
@@ -673,6 +675,7 @@ export function createEncounterDirector({
     }
 
     if (state.phase === 'FLIGHT') {
+      state.flightElapsedMs += dt * 1000
       const isSpecial = state.pendingOutcome?.kind === 'special'
       if (isSpecial && state.specialBarrageFired < SPECIAL_BARRAGE_COUNT) {
         state.specialBarrageTimerMs -= dt * 1000
@@ -769,7 +772,29 @@ export function createEncounterDirector({
         }
       }
 
-      if (active.length === 0) {
+      if (active.length === 0 || (state.pendingOutcome?.correct && state.flightElapsedMs >= 2500)) {
+        if (state.pendingOutcome?.correct) {
+          console.warn('Combat safety timeout: bullet collision did not occur; resolving hit once.')
+          for (const rem of getActiveBullets(state.pool)) {
+            if (rem.owner === 'hero') despawnBullet(rem)
+          }
+          const fps = state.sidecars[state.enemy.spriteKey]?.fps || 10
+          applyHitToEnemy(state.enemy, isSpecial ? SPECIAL_DAMAGE_MULTIPLIER : 1, fps)
+          if (state.pendingOutcome?.cleared === true) {
+            state.enemy.hp = 0
+          } else if (Number.isInteger(state.pendingOutcome?.enemyHp)) {
+            state.enemy.hp = Math.max(state.pendingOutcome?.cleared === false ? 1 : 0, state.pendingOutcome.enemyHp)
+          } else if (state.pendingOutcome?.cleared === false && state.enemy.hp <= 0) {
+            state.enemy.hp = 1
+          }
+          state.enemyAnim = 'hurt'
+          state.heroAnim = 'idle'
+          state.hitStopFrames = state.reducedMotion ? 0 : HIT_STOP_FRAMES
+          state.shakePx = HIT_SHAKE_PX
+          state.shakeFrames = state.reducedMotion ? 0 : HIT_SHAKE_FRAMES
+          state.phase = 'IMPACT'
+          return state
+        }
         state.heroAnim = 'idle'
         state.phase = 'ENGAGED'
       }
@@ -809,6 +834,9 @@ export function createEncounterDirector({
         if (state.retaliateReactionFired) return
         state.retaliateReactionFired = true
         state.retaliateFallbackUsed = Boolean(isFallback)
+        if (isFallback) {
+          console.warn('Combat safety timeout: enemy attack collision did not occur; resolving hurt once.')
+        }
         state.retaliateContactMs = isFallback ? null : Math.round(state.retaliateElapsedMs)
 
         const hurtResolved = resolveHeroHurtAnim(state.sidecars[state.heroSpriteKey])

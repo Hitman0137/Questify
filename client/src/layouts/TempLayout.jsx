@@ -10,7 +10,7 @@ export default function TempLayout() {
       <Navbar />
 
       {/* Content sits directly on the black grid canvas with top clearance below nav */}
-      <main className="relative z-20 flex-1 max-w-7xl w-full mx-auto px-gutter-lg pt-gutter-xl pb-gutter-xl">
+      <main className="relative z-20 flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 pt-gutter-lg pb-gutter-xl">
         <Outlet />
       </main>
     </div>

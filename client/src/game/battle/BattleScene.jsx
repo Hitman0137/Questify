@@ -1,5 +1,4 @@
 import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { STAGE_HEIGHT, STAGE_WIDTH } from '../engine/scaling'
 import Hearts from '../ui/Hearts'
 import SpecialMeter from '../ui/SpecialMeter'
 import WaveBattleStage from './WaveBattleStage'
@@ -84,8 +83,6 @@ export default function BattleScene({
   const directorRef = useRef(null)
   const pendingSyncRef = useRef(null)
   const lastEventIdRef = useRef(null)
-  const [containerWidth, setContainerWidth] = useState(0)
-  const [expanded, setExpanded] = useState(true)
   const [activeWave, setActiveWave] = useState(waveIndex)
   const [resetNonce, setResetNonce] = useState(0)
 
@@ -240,27 +237,6 @@ export default function BattleScene({
     }
   }, [battleEvent, bossHp, bossMaxHp, isBoss, lives, streak, waveIndex])
 
-  useEffect(() => {
-    const el = wrapperRef.current
-    if (!el) return undefined
-
-    const measure = () => {
-      const rect = el.getBoundingClientRect()
-      if (Number.isFinite(rect.width) && rect.width > 0) {
-        setContainerWidth(Math.floor(rect.width))
-      }
-    }
-    measure()
-
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(measure)
-      ro.observe(el)
-      return () => ro.disconnect()
-    }
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [])
-
   const displayEnemyHp = isBoss && Number.isInteger(bossHp) ? (cleared ? 0 : bossHp) : enemyHp
   const displayEnemyMaxHp = isBoss && Number.isInteger(bossMaxHp) && bossMaxHp > 0 ? bossMaxHp : enemyMaxHp
   const enemyRatio = displayEnemyMaxHp > 0 ? Math.max(0, Math.min(1, displayEnemyHp / displayEnemyMaxHp)) : 0
@@ -269,13 +245,6 @@ export default function BattleScene({
   const ariaLabel = `Battle scene: ${heroLabel} ${lives} of ${maxLives} hearts, ${resolvedEnemyName} ${displayEnemyHp} of ${displayEnemyMaxHp} HP${
     defeated ? ', Hero defeated' : cleared ? ', Victory! Enemy defeated' : ''
   }`
-
-  const isMobileFit = containerWidth > 0 && containerWidth < STAGE_WIDTH
-  const maxScale = expanded
-    ? Math.min(4, Math.max(1, Math.floor((containerWidth || STAGE_WIDTH) / STAGE_WIDTH)))
-    : 1
-  const wrapperHeightStyle =
-    !isMobileFit && expanded ? { height: `${STAGE_HEIGHT * maxScale}px` } : undefined
 
   return (
     <div className="w-full rounded-md border border-outline-variant/70 bg-[#070b14] overflow-hidden">
@@ -288,7 +257,7 @@ export default function BattleScene({
           <span className="font-label text-[11px] text-text-secondary tabular-nums">
             {lives}/{maxLives}
           </span>
-          <SpecialMeter value={Math.min(5, Math.max(0, streak))} max={5} className="hidden sm:inline-flex" />
+          <SpecialMeter value={Math.min(5, Math.max(0, streak))} max={5} className="inline-flex" />
         </div>
 
         <div className="flex items-center gap-2 min-w-0 ml-auto">
@@ -316,10 +285,7 @@ export default function BattleScene({
 
       <div
         ref={wrapperRef}
-        style={wrapperHeightStyle}
-        className={`relative w-full bg-[#070b14] overflow-hidden ${
-          isMobileFit ? 'aspect-video' : expanded ? '' : 'aspect-video max-h-[270px]'
-        }`}
+        className="relative w-full bg-[#070b14] overflow-hidden"
       >
         <WaveBattleStage
           worldConfig={worldConfig}
@@ -341,16 +307,9 @@ export default function BattleScene({
           onAnimationFinished={onAnimationFinished}
           onEnemyDead={onEnemyDead}
           ariaLabel={ariaLabel}
-          className={`!bg-[#070b14] ${isMobileFit ? '[&_canvas]:!w-full [&_canvas]:!h-auto' : ''}`}
+          fillWidth
+          className="!bg-[#070b14]"
         />
-        <button
-          type="button"
-          aria-pressed={expanded}
-          onClick={() => setExpanded((prev) => !prev)}
-          className="absolute bottom-2 right-2 z-10 px-2.5 py-1 rounded border border-neon-cyan/60 bg-[#070b14]/90 font-label text-[10px] uppercase tracking-wider text-neon-cyan hover:bg-neon-cyan/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan"
-        >
-          {expanded ? 'Shrink' : 'Expand'}
-        </button>
       </div>
       {overlay && (
         <div className="border-t border-outline-variant/60 bg-[#070b14]/95 p-3 sm:p-4 min-w-0">

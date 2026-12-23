@@ -222,6 +222,7 @@ export default function CombatStageCanvas({
   onRender,
   ariaLabel = 'Battle stage',
   className = '',
+  fillWidth = false,
 }) {
   return (
     <GameCanvas
@@ -229,6 +230,7 @@ export default function CombatStageCanvas({
       onRender={onRender}
       ariaLabel={ariaLabel}
       className={className}
+      fillWidth={fillWidth}
     />
   )
 }

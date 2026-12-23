@@ -26,6 +26,8 @@ import {
   createInitialBossState,
 } from './bossSessionUtils.js'
 import { resolveNextQuestChoice } from './missionUtils.js'
+import { canSubmitTypedAnswers, shouldSubmitTypedOnKey } from './questPlayUtils.js'
+import { getTheme, getWorldArtConfig, WORLD_ART_CONFIGS } from '../game/battle/worldThemes.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -327,5 +329,51 @@ describe('shared engine isolation, single Play button, and leak-free checks', ()
     assert.equal(detailSrc.includes('Play (new flow)'), false)
     assert.equal(detailSrc.includes('Start quiz'), false)
     assert.equal(detailSrc.includes('/play'), true)
+  })
+
+  it('collision-driven hit/hurt rules, no Simulate defeat button, and wide fill-width layout', () => {
+    const directorSrc = fs.readFileSync(path.resolve(__dirname, '../game/combat/encounterDirector.js'), 'utf-8')
+    const playSrc = fs.readFileSync(path.resolve(__dirname, '../pages/PlayQuest.jsx'), 'utf-8')
+    const layoutSrc = fs.readFileSync(path.resolve(__dirname, '../layouts/TempLayout.jsx'), 'utf-8')
+    const canvasSrc = fs.readFileSync(path.resolve(__dirname, '../game/engine/GameCanvas.jsx'), 'utf-8')
+
+    assert.equal(directorSrc.includes('sweptRectOverlap(prevRect, nextRect, hb)'), true)
+    assert.equal(directorSrc.includes('sweptRectOverlap(prevRect, nextRect, heroHb)'), true)
+    assert.equal(directorSrc.includes('Combat safety timeout: bullet collision did not occur'), true)
+    assert.equal(directorSrc.includes('Combat safety timeout: enemy attack collision did not occur'), true)
+    assert.equal(/simulate defeat/i.test(playSrc), false)
+    assert.equal(layoutSrc.includes('max-w-[1440px]'), true)
+    assert.equal(canvasSrc.includes('fillWidth'), true)
+    assert.equal(canvasSrc.includes("imageRendering: 'pixelated'"), true)
+  })
+})
+
+describe('6-world theme config and typed-answer helpers', () => {
+  it('returns a valid theme and art config for worlds 1-6 and unknown ids', () => {
+    for (let w = 1; w <= 6; w++) {
+      const art = getWorldArtConfig({ worldNumber: w })
+      assert.ok(art && typeof art.heroName === 'string' && art.heroName.length > 0)
+      assert.ok(Array.isArray(art.enemyNames) && art.enemyNames.length > 0)
+      assert.ok(typeof art.bossName === 'string' && art.bossName.length > 0)
+      assert.ok(WORLD_ART_CONFIGS[w], `Missing WORLD_ART_CONFIGS[${w}]`)
+      const theme = getTheme({ worldNumber: w })
+      assert.ok(theme && typeof theme.skyColor === 'string' && typeof theme.groundColor === 'string')
+    }
+
+    const fallbackArt = getWorldArtConfig({ worldNumber: 99 })
+    assert.equal(fallbackArt.heroName, WORLD_ART_CONFIGS[1].heroName)
+    assert.equal(getTheme('unknown-world').themeId, 'neon-foundations')
+    assert.equal(getTheme(null).themeId, 'neon-foundations')
+  })
+
+  it('typed-answer submit ignores empty input and submits on Enter when filled', () => {
+    assert.equal(canSubmitTypedAnswers([]), false)
+    assert.equal(canSubmitTypedAnswers([['']]), false)
+    assert.equal(canSubmitTypedAnswers([['  ']]), false)
+    assert.equal(canSubmitTypedAnswers([['let', '']]), false)
+    assert.equal(canSubmitTypedAnswers([['let', 'const']]), true)
+    assert.equal(shouldSubmitTypedOnKey('Enter', [['']]), false)
+    assert.equal(shouldSubmitTypedOnKey('a', [['let']]), false)
+    assert.equal(shouldSubmitTypedOnKey('Enter', [['let']]), true)
   })
 })
