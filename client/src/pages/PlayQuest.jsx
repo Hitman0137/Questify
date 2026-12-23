@@ -136,17 +136,12 @@ export default function PlayQuest({ onAttackResult } = {}) {
   const bossControlsLocked = battleFinished || battleAnimating || bossSubmitting
   const codeControlsLocked = battleFinished || battleAnimating || sandboxRunning
 
-  const activeBattleRef = useRef(activeBattle)
-  useEffect(() => {
-    activeBattleRef.current = activeBattle
-  }, [activeBattle])
-
-  const serverOutcomeProvider = useMemo(
+  const serverOutcomes = useMemo(
     () =>
       createServerOutcomeProvider({
         mode: isMcMode ? 'mc' : 'code',
         isBoss: isBossMission,
-        getState: () => activeBattleRef.current,
+        getState: () => activeBattle,
         requestOutcome: async (payload) => {
           if (isBossMission) {
             return postBossAnswer(id, payload)
@@ -157,7 +152,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
           return postBattleAttack(id, payload)
         },
       }),
-    [id, isBossMission, isMcMode]
+    [activeBattle, id, isBossMission, isMcMode]
   )
 
   const poster = useMemo(
@@ -1117,7 +1112,7 @@ export default function PlayQuest({ onAttackResult } = {}) {
                 bossMaxHp={bossState.maxBossHp}
                 streak={streak}
                 worldConfig={playData?.worldConfig || null}
-                outcomeProvider={serverOutcomeProvider}
+                serverOutcomes={serverOutcomes}
                 onAnimatingChange={setBattleAnimating}
                 overlay={
                   <div className="space-y-3 min-w-0">

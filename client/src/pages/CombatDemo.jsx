@@ -43,7 +43,7 @@ export default function CombatDemo() {
   const [resetNonce, setResetNonce] = useState(0)
 
   const directorRef = useRef(null)
-  const outcomeProviderRef = useRef(createDemoOutcomeProvider())
+  const [demoOutcomes] = useState(() => createDemoOutcomeProvider())
   const specialQuestionRef = useRef(null)
   const stageBoxRef = useRef(null)
   const showHitboxesRef = useRef(showHitboxes)
@@ -64,43 +64,42 @@ export default function CombatDemo() {
   }, [autoPlay])
 
   useEffect(() => {
-    const provider = outcomeProviderRef.current
     return () => {
-      provider.clear()
+      demoOutcomes.clear()
     }
-  }, [])
+  }, [demoOutcomes])
 
   const triggerOutcome = useCallback((correct) => {
     const dir = directorRef.current
     if (!dir || dir.state.phase !== 'ENGAGED') return
-    outcomeProviderRef.current.resolveDemoOutcome(dir.state.questIndex, correct)
-  }, [])
+    demoOutcomes.resolveDemoOutcome(dir.state.questIndex, correct)
+  }, [demoOutcomes])
 
   const triggerSpecial = useCallback(() => {
     const dir = directorRef.current
     if (!dir || dir.state.phase !== 'ENGAGED' || dir.state.specialMeter < 5) return
     if (dir.enterSpecialQuestion()) {
-      specialQuestionRef.current = outcomeProviderRef.current.getSpecialQuestion(dir.state.questIndex)
+      specialQuestionRef.current = demoOutcomes.getSpecialQuestion(dir.state.questIndex)
       setPhase('SPECIAL_QUESTION')
     }
-  }, [])
+  }, [demoOutcomes])
 
   const answerSpecialQuestion = useCallback((choiceIndex) => {
     const dir = directorRef.current
     if (!dir || dir.state.phase !== 'SPECIAL_QUESTION') return
-    outcomeProviderRef.current.requestSpecialOutcome(dir.state.questIndex, choiceIndex).then((res) => {
+    demoOutcomes.requestSpecialOutcome(dir.state.questIndex, choiceIndex).then((res) => {
       specialQuestionRef.current = null
       dir.submitSpecialOutcome(res)
       setSpecialMeter(res.specialMeter)
     })
-  }, [])
+  }, [demoOutcomes])
 
   const handleDebugFillMeter = useCallback(() => {
     const dir = directorRef.current
-    const val = outcomeProviderRef.current.debugFillMeter()
+    const val = demoOutcomes.debugFillMeter()
     setSpecialMeter(val)
     if (dir) dir.setSpecialMeter(val)
-  }, [])
+  }, [demoOutcomes])
 
   const handleToggleSpecialStyle = useCallback(() => {
     setSpecialStyle((prev) => {
@@ -111,7 +110,7 @@ export default function CombatDemo() {
   }, [])
 
   const handleReset = useCallback(() => {
-    outcomeProviderRef.current.clear()
+    demoOutcomes.clear()
     specialQuestionRef.current = null
     outcomeArmedQuestRef.current = null
     setQuestIndex(1)
@@ -119,7 +118,7 @@ export default function CombatDemo() {
     setDisplayLives(MAX_DISPLAY_LIVES)
     setSpecialMeter(0)
     setResetNonce((n) => n + 1)
-  }, [])
+  }, [demoOutcomes])
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -139,10 +138,10 @@ export default function CombatDemo() {
 
   const handleDirectorReady = useCallback(({ director }) => {
     directorRef.current = director
-    outcomeProviderRef.current.clear()
+    demoOutcomes.clear()
     specialQuestionRef.current = null
     outcomeArmedQuestRef.current = null
-  }, [])
+  }, [demoOutcomes])
 
   const handleFrameTick = useCallback(
     ({ dir }) => {
@@ -151,7 +150,7 @@ export default function CombatDemo() {
       if (st.phase === 'ENGAGED' && outcomeArmedQuestRef.current !== st.questIndex) {
         const armedQuest = st.questIndex
         outcomeArmedQuestRef.current = armedQuest
-        outcomeProviderRef.current.requestAttackOutcome(armedQuest).then((res) => {
+        demoOutcomes.requestAttackOutcome(armedQuest).then((res) => {
           outcomeArmedQuestRef.current = null
           dir.submitOutcome(res)
           setSpecialMeter(res.specialMeter)
@@ -163,7 +162,7 @@ export default function CombatDemo() {
         triggerOutcome(true)
       }
     },
-    [triggerOutcome]
+    [demoOutcomes, triggerOutcome]
   )
 
   const handleStateChange = useCallback((st) => {
@@ -358,7 +357,7 @@ export default function CombatDemo() {
           includeBossAtEnd
           autoRestartOnFail
           pauseOnBossIncoming
-          outcomeProvider={outcomeProviderRef.current}
+          serverOutcomes={demoOutcomes}
           reducedMotion={reducedMotion}
           timeScale={slowMotion ? 0.25 : 1}
           resetNonce={resetNonce}

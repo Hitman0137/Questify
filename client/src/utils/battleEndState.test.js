@@ -262,7 +262,10 @@ describe('serverBattleAdapter (pure)', () => {
       nextState: nextWrong,
       response: { correct: false, status: 'active', lives: 2 },
     })
-    assert.deepEqual(resWrong.events, [{ type: 'ENEMY_ATTACK', defeated: false }])
+    assert.deepEqual(resWrong.events, [
+      { type: 'ENEMY_ATTACK', defeated: false, isBoss: false },
+      { type: 'HEART_LOST', lives: 2, maxLives: 3 },
+    ])
     assert.equal(resWrong.enemyHp, 2)
 
     // Cleared (LAST correct answer)
@@ -308,7 +311,11 @@ describe('serverBattleAdapter (pure)', () => {
       nextState: nextDefeated,
       response: { passedCount: 1, total: 4, status: 'defeated', defeated: true, lives: 0 },
     })
-    assert.deepEqual(resDefeated.events, [{ type: 'ENEMY_ATTACK', defeated: true }])
+    assert.deepEqual(resDefeated.events, [
+      { type: 'ENEMY_ATTACK', defeated: true, isBoss: false },
+      { type: 'HEART_LOST', lives: 0, maxLives: 3 },
+      { type: 'HERO_DOWN' },
+    ])
     assert.equal(resDefeated.defeated, true)
 
     // alreadyFinal produces no attack/hit events
