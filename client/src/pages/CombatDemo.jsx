@@ -8,7 +8,8 @@ import {
 import { createDemoOutcomeProvider } from '../game/combat/outcomeProvider'
 import { getActiveBullets } from '../game/combat/projectiles'
 import { worldToScreenX } from '../game/combat/worldScroll'
-import WaveBattleStage, { drawNineSlicePanel } from '../game/battle/WaveBattleStage'
+import WaveBattleStage from '../game/battle/WaveBattleStage'
+import { drawNineSlicePanel } from '../game/battle/canvasDraw'
 import {
   computeIntegerScale,
   roundPos,

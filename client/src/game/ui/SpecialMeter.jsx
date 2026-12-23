@@ -1,21 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { getSpecialMeterState } from './visualHelpers'
+
+function readReducedMotion() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
+function subscribeReducedMotion(onChange) {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {}
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+  mq.addEventListener?.('change', onChange)
+  return () => mq.removeEventListener?.('change', onChange)
+}
 
 /**
  * Purely presentational SpecialMeter (no network, no storage, no game logic).
  */
 export default function SpecialMeter({ value = 0, max = 5, className = '' }) {
   const [tick, setTick] = useState(0)
-  const [reducedMotion, setReducedMotion] = useState(false)
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return undefined
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setReducedMotion(Boolean(mq.matches))
-    sync()
-    mq.addEventListener?.('change', sync)
-    return () => mq.removeEventListener?.('change', sync)
-  }, [])
+  const reducedMotion = useSyncExternalStore(subscribeReducedMotion, readReducedMotion, () => false)
 
   const initial = getSpecialMeterState(value, max, 0, reducedMotion)
 

@@ -237,7 +237,7 @@ describe('serverBattleAdapter (pure)', () => {
   it('maps correct, wrong, cleared, defeated, alreadyFinal, and reset responses to scene events', () => {
     const prevActive = { status: 'active', lives: 3, maxLives: 3, defeated: false, currentIndex: 0, totalQuestions: 2 }
 
-    // Correct MC answer
+    // Correct MC answer (not last)
     const nextCorrect = { ...prevActive, currentIndex: 1 }
     const resCorrect = mapServerResponseToSceneEvents({
       mode: 'mc',
@@ -246,7 +246,11 @@ describe('serverBattleAdapter (pure)', () => {
       nextState: nextCorrect,
       response: { correct: true, status: 'active', lives: 3 },
     })
-    assert.deepEqual(resCorrect.events, [{ type: 'HERO_ATTACK', cleared: false }])
+    assert.deepEqual(resCorrect.events, [
+      { type: 'HERO_ATTACK', cleared: false, isBoss: false, special: false },
+      { type: 'ENEMY_DIES' },
+      { type: 'ADVANCE_ENEMY', nextEnemyIndex: 2, totalEnemies: 2 },
+    ])
     assert.equal(resCorrect.enemyHp, 1)
 
     // Wrong answer
@@ -261,7 +265,7 @@ describe('serverBattleAdapter (pure)', () => {
     assert.deepEqual(resWrong.events, [{ type: 'ENEMY_ATTACK', defeated: false }])
     assert.equal(resWrong.enemyHp, 2)
 
-    // Cleared
+    // Cleared (LAST correct answer)
     const nextCleared = { ...prevActive, status: 'cleared', currentIndex: 2 }
     const resCleared = mapServerResponseToSceneEvents({
       mode: 'mc',
@@ -270,8 +274,30 @@ describe('serverBattleAdapter (pure)', () => {
       nextState: nextCleared,
       response: { correct: true, status: 'cleared', lives: 3 },
     })
-    assert.deepEqual(resCleared.events, [{ type: 'HERO_ATTACK', cleared: true }])
+    assert.deepEqual(resCleared.events, [
+      { type: 'HERO_ATTACK', cleared: true, isBoss: false, special: false },
+      { type: 'ENEMY_DIES' },
+      { type: 'CLEARED' },
+    ])
     assert.equal(resCleared.enemyHp, 0)
+
+    // Explicit LAST correct answer in a 3-question wave
+    const prevLast = { status: 'active', lives: 3, maxLives: 3, defeated: false, currentIndex: 2, totalQuestions: 3 }
+    const nextLast = { ...prevLast, status: 'cleared', currentIndex: 3 }
+    const resLastCorrect = mapServerResponseToSceneEvents({
+      mode: 'mc',
+      isBoss: false,
+      prevState: prevLast,
+      nextState: nextLast,
+      response: { correct: true, status: 'cleared', lives: 3 },
+    })
+    assert.deepEqual(
+      resLastCorrect.events.map((e) => e.type),
+      ['HERO_ATTACK', 'ENEMY_DIES', 'CLEARED']
+    )
+    assert.equal(resLastCorrect.events[0].cleared, true)
+    assert.equal(resLastCorrect.cleared, true)
+    assert.equal(resLastCorrect.enemyHp, 0)
 
     // Defeated
     const nextDefeated = { ...prevActive, status: 'defeated', defeated: true, lives: 0 }

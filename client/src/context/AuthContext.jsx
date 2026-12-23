@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import api from '../services/api'
-import { getMyProgress } from '../services/missionService'
+import { getMyProgress, invalidateProgressCache } from '../services/missionService'
+import { invalidateWorldsCache } from '../services/worldService'
 import { AuthContext, TOKEN_KEY } from './authContextValue'
 
 export function AuthProvider({ children }) {
@@ -11,6 +12,8 @@ export function AuthProvider({ children }) {
 
   const clearSession = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY)
+    invalidateProgressCache()
+    invalidateWorldsCache()
     setUser(null)
     setStatus('unauthenticated')
   }, [])
@@ -91,7 +94,7 @@ export function AuthProvider({ children }) {
 
   const refreshProgress = useCallback(async () => {
     try {
-      const progress = await getMyProgress()
+      const progress = await getMyProgress({ force: true })
       setUser((prev) =>
         prev
           ? {

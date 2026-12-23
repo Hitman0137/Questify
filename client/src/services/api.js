@@ -2,6 +2,7 @@ import axios from 'axios'
 
 const TOKEN_KEY = 'questify_token'
 export const SESSION_ENDED_KEY = 'questify_session_ended'
+const COLD_START_DELAY_MS = 4000
 
 const rawBaseURL =
   import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5000/api' : '')
@@ -9,19 +10,87 @@ const baseURL = String(rawBaseURL).trim().replace(/\/+$/, '')
 
 const api = axios.create({
   baseURL,
+  timeout: 65000,
 })
 
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY)
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+let pendingCount = 0
+let wakeTimer = null
+let wakeState = { wakingUp: false, timedOut: false }
+const wakeListeners = new Set()
+
+function emitWakeState(nextState) {
+  wakeState = nextState
+  for (const listener of wakeListeners) {
+    listener(wakeState)
   }
-  return config
-})
+}
+
+function startPendingRequest() {
+  pendingCount += 1
+  if (pendingCount === 1 && !wakeTimer) {
+    wakeTimer = setTimeout(() => {
+      wakeTimer = null
+      if (pendingCount > 0) {
+        emitWakeState({ wakingUp: true, timedOut: false })
+      }
+    }, COLD_START_DELAY_MS)
+  }
+}
+
+function finishPendingRequest({ timedOut = false } = {}) {
+  pendingCount = Math.max(0, pendingCount - 1)
+  if (pendingCount === 0) {
+    if (wakeTimer) {
+      clearTimeout(wakeTimer)
+      wakeTimer = null
+    }
+    if (timedOut) {
+      emitWakeState({ wakingUp: false, timedOut: true })
+    } else if (wakeState.wakingUp || wakeState.timedOut) {
+      emitWakeState({ wakingUp: false, timedOut: false })
+    }
+  }
+}
+
+export function subscribeServerWake(listener) {
+  wakeListeners.add(listener)
+  listener(wakeState)
+  return () => {
+    wakeListeners.delete(listener)
+  }
+}
+
+export function pingHealth() {
+  return api.get('/health').catch(() => null)
+}
+
+api.interceptors.request.use(
+  (config) => {
+    startPendingRequest()
+    const token = localStorage.getItem(TOKEN_KEY)
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => {
+    finishPendingRequest()
+    return Promise.reject(error)
+  }
+)
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    finishPendingRequest()
+    return response
+  },
   (error) => {
+    const isTimeout =
+      error?.code === 'ECONNABORTED' ||
+      error?.code === 'ERR_NETWORK' ||
+      !error?.response
+    finishPendingRequest({ timedOut: isTimeout })
+
     const requestPath = (error.config?.url || '').split('?')[0]
     const isPublicAuthRequest =
       requestPath.endsWith('/auth/login') || requestPath.endsWith('/auth/register')

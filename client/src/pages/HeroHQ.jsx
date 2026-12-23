@@ -86,7 +86,7 @@ export default function HeroHQ() {
     )
   }
 
-  const heroName = user?.username || 'Hero'
+  const heroName = user?.displayName || user?.username || 'Hero'
   const level = progress?.level ?? 1
   const totalXp = progress?.totalXp ?? 0
   const xpIntoLevel = progress?.xpIntoLevel ?? 0

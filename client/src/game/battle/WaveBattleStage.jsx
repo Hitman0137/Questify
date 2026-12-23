@@ -46,7 +46,14 @@ import {
 import { createWorldProps, worldToScreenX } from '../combat/worldScroll'
 import { roundPos, STAGE_WIDTH, WALKING_LINE_Y } from '../engine/scaling'
 import { drawHealthBar } from '../ui/visualHelpers'
-import CombatStageCanvas, { drawCombatEnemy, drawCombatHero, drawCombatStageBackground } from './CombatStageCanvas'
+import CombatStageCanvas from './CombatStageCanvas'
+import {
+  drawCombatEnemy,
+  drawCombatHero,
+  drawCombatStageBackground,
+  drawNineSlicePanel,
+  isWavePhaseBusy,
+} from './canvasDraw'
 import { getWorldArtConfig, getWorldTheme } from './worldThemes'
 
 function extractIdleFrameBounds(sprite) {
@@ -76,55 +83,6 @@ function extractIdleFrameBounds(sprite) {
   }
 }
 
-export function drawNineSlicePanel(ctx, sprite, x, y, w, h, border = 8) {
-  if (!sprite?.image) {
-    ctx.fillStyle = W1_PALETTE.outline
-    ctx.fillRect(x, y, w, h)
-    ctx.fillStyle = W1_PALETTE.steel_dark
-    ctx.fillRect(x + 2, y + 2, w - 4, h - 4)
-    return
-  }
-  const img = sprite.image
-  const sw = sprite.frameWidth || 48
-  const sh = sprite.frameHeight || 48
-  const b = Math.min(border, Math.floor(sw / 3), Math.floor(sh / 3))
-  const midSrcW = sw - b * 2
-  const midSrcH = sh - b * 2
-  const midDstW = Math.max(1, w - b * 2)
-  const midDstH = Math.max(1, h - b * 2)
-
-  ctx.drawImage(img, 0, 0, b, b, x, y, b, b)
-  ctx.drawImage(img, b, 0, midSrcW, b, x + b, y, midDstW, b)
-  ctx.drawImage(img, sw - b, 0, b, b, x + w - b, y, b, b)
-
-  ctx.drawImage(img, 0, b, b, midSrcH, x, y + b, b, midDstH)
-  ctx.drawImage(img, b, b, midSrcW, midSrcH, x + b, y + b, midDstW, midDstH)
-  ctx.drawImage(img, sw - b, b, b, midSrcH, x + w - b, y + b, b, midDstH)
-
-  ctx.drawImage(img, 0, sh - b, b, b, x, y + h - b, b, b)
-  ctx.drawImage(img, b, sh - b, midSrcW, b, x + b, y + h - b, midDstW, b)
-  ctx.drawImage(img, sw - b, sh - b, b, b, x + w - b, y + h - b, b, b)
-}
-
-const BUSY_PHASES = new Set([
-  'FIRE',
-  'FLIGHT',
-  'IMPACT',
-  'RETALIATE',
-  'HOLD',
-  'ADVANCE',
-  'HERO_DYING',
-  'SPECIAL_CHARGE',
-  'BEAM_CHARGE',
-  'BEAM_EXTEND',
-  'BEAM_SUSTAIN',
-  'BEAM_FADE',
-])
-
-export function isWavePhaseBusy(phase) {
-  return BUSY_PHASES.has(phase)
-}
-
 export default function WaveBattleStage({
   worldConfig = null,
   totalQuests = TOTAL_QUEST_COUNT,
@@ -148,7 +106,7 @@ export default function WaveBattleStage({
   onFrameTick = null,
   onAnimationFinished = null,
   onEnemyDead = null,
-  outcomeProvider = null,
+  serverOutcomes = null,
   renderOverlay = null,
 }) {
   const art = getWorldArtConfig(worldConfig)
@@ -172,7 +130,7 @@ export default function WaveBattleStage({
   const onFrameTickRef = useRef(onFrameTick)
   const onAnimationFinishedRef = useRef(onAnimationFinished)
   const onEnemyDeadRef = useRef(onEnemyDead)
-  const outcomeProviderRef = useRef(outcomeProvider)
+  const serverOutcomesRef = useRef(serverOutcomes)
   const renderOverlayRef = useRef(renderOverlay)
   const lastReportedRef = useRef('')
   const prevPhaseRef = useRef(null)
@@ -210,8 +168,8 @@ export default function WaveBattleStage({
   }, [onEnemyDead])
 
   useEffect(() => {
-    outcomeProviderRef.current = outcomeProvider
-  }, [outcomeProvider])
+    serverOutcomesRef.current = serverOutcomes
+  }, [serverOutcomes])
 
   useEffect(() => {
     renderOverlayRef.current = renderOverlay
@@ -324,7 +282,7 @@ export default function WaveBattleStage({
       prevPhaseRef.current = dir.state.phase
       prevDeadQuestRef.current = null
 
-      onDirectorReadyRef.current?.({ director: dir, bundle, outcomeProvider: outcomeProviderRef.current })
+      onDirectorReadyRef.current?.({ director: dir, bundle, serverOutcomes: serverOutcomesRef.current })
     },
     [
       art.bossSprite,

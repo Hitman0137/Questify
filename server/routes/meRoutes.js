@@ -1,4 +1,9 @@
 import { Router } from 'express';
+import {
+  createDeleteAccountHandler,
+  createUpdateProfileHandler,
+} from '../controllers/meController.js';
+import QuizAttempt from '../models/QuizAttempt.js';
 import User from '../models/User.js';
 import UserProgress from '../models/UserProgress.js';
 import { createUserRateLimiter } from '../middleware/rateLimitMiddleware.js';
@@ -100,14 +105,26 @@ export function createMeProgressHandler({
 export function createMeRoutes({
   UserModel = User,
   UserProgressModel = UserProgress,
+  QuizAttemptModel = QuizAttempt,
   loadUnlockState = loadUserUnlockState,
 } = {}) {
   const router = Router();
   const meLimiter = createUserRateLimiter({ windowMs: 60_000, maxRequests: 60 });
+  const accountMutationLimiter = createUserRateLimiter({ windowMs: 60_000, maxRequests: 10 });
   router.get(
     '/progress',
     meLimiter,
     createMeProgressHandler({ UserModel, UserProgressModel, loadUnlockState })
+  );
+  router.patch(
+    '/profile',
+    accountMutationLimiter,
+    createUpdateProfileHandler({ UserModel })
+  );
+  router.delete(
+    '/',
+    accountMutationLimiter,
+    createDeleteAccountHandler({ UserModel, UserProgressModel, QuizAttemptModel })
   );
   return router;
 }

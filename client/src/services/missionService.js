@@ -45,9 +45,42 @@ export async function postBattleAnswer(id, { choice }) {
   return response.data.data
 }
 
-export async function getMyProgress() {
-  const response = await api.get('/me/progress')
-  return response.data.data
+const CACHE_TTL_MS = 30_000
+let progressCache = null
+let progressCacheAt = 0
+let progressInFlight = null
+
+export function invalidateProgressCache() {
+  progressCache = null
+  progressCacheAt = 0
+  progressInFlight = null
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('questify:auth-cleared', invalidateProgressCache)
+}
+
+export async function getMyProgress({ force = false } = {}) {
+  const now = Date.now()
+  if (!force && progressCache && now - progressCacheAt < CACHE_TTL_MS) {
+    return progressCache
+  }
+  if (!force && progressInFlight) {
+    return progressInFlight
+  }
+
+  progressInFlight = api
+    .get('/me/progress')
+    .then((response) => {
+      progressCache = response.data.data
+      progressCacheAt = Date.now()
+      return progressCache
+    })
+    .finally(() => {
+      progressInFlight = null
+    })
+
+  return progressInFlight
 }
 
 export async function startBossSession(id) {

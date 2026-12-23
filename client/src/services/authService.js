@@ -16,3 +16,15 @@ export async function register(username, email, password) {
   })
   return response.data.data
 }
+
+export async function updateMyProfile(payload) {
+  const response = await api.patch('/me/profile', payload)
+  return response.data.data
+}
+
+export async function deleteMyAccount({ currentPassword, confirmation }) {
+  const response = await api.delete('/me', {
+    data: { currentPassword, confirmation },
+  })
+  return response.data.data
+}

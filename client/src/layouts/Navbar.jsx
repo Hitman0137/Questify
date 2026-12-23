@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getXpDisplayProgress, XP_PER_LEVEL } from '../utils/xpDisplay'
 
@@ -22,7 +22,7 @@ export default function Navbar() {
     navigate('/login', { replace: true })
   }
 
-  const heroName = user?.username || 'Hero'
+  const heroName = user?.displayName || user?.username || 'Hero'
   const level = user?.level ?? 1
   const { totalXp, xpInLevel, xpPercent } = getXpDisplayProgress(user?.xp)
   const streak = Math.max(0, Number(user?.streak) || 0)
@@ -116,9 +116,12 @@ export default function Navbar() {
       <nav aria-label="Main Navigation" className="font-label text-xs">
         <div className="flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex flex-wrap items-center gap-gutter-md">
-            <span className="text-neon-cyan font-bold mr-gutter-sm drop-shadow-[0_0_8px_rgba(34,211,238,0.65)]">
+            <Link
+              to={status === 'authenticated' ? '/dashboard' : '/'}
+              className="font-headline text-base min-[400px]:text-lg sm:text-2xl font-bold tracking-wider text-neon-cyan mr-gutter-sm drop-shadow-[0_0_12px_rgba(34,211,238,0.85)] hover:brightness-110 transition-[filter] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-cyan rounded-sm"
+            >
               QUESTIFY
-            </span>
+            </Link>
 
             <div className="hidden md:flex flex-wrap items-center gap-gutter-md">
               {renderLinks()}

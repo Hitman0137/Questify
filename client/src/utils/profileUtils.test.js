@@ -5,6 +5,9 @@ import {
   buildWorldProgressItems,
   computeXpBarPercent,
   resolveContinueQuestTarget,
+  validateDeleteAccountForm,
+  validateDisplayName,
+  validateProfileEditForm,
 } from './profileUtils.js'
 
 describe('profileUtils (pure)', () => {
@@ -44,5 +47,60 @@ describe('profileUtils (pure)', () => {
   it('resolveContinueQuestTarget returns /missions/:id/play or /learning-path fallback', () => {
     assert.equal(resolveContinueQuestTarget({ _id: 'm1' }), '/missions/m1/play')
     assert.equal(resolveContinueQuestTarget(null), '/learning-path')
+  })
+
+  it('validateDisplayName enforces trimmed 2-30 character bounds', () => {
+    assert.equal(validateDisplayName('  A  '), 'Display name must be between 2 and 30 characters.')
+    assert.equal(validateDisplayName('x'.repeat(31)), 'Display name must be between 2 and 30 characters.')
+    assert.equal(validateDisplayName('  Nova Blade  '), null)
+  })
+
+  it('validateProfileEditForm enforces currentPassword on email/password change and registration password rules', () => {
+    const missingPw = validateProfileEditForm({
+      displayName: 'Nova',
+      email: 'new@example.com',
+      originalEmail: 'old@example.com',
+      currentPassword: '',
+    })
+    assert.ok(missingPw.currentPassword)
+
+    const shortNewPw = validateProfileEditForm({
+      displayName: 'Nova',
+      email: 'old@example.com',
+      originalEmail: 'old@example.com',
+      currentPassword: 'Password123!',
+      newPassword: 'short',
+      confirmNewPassword: 'short',
+    })
+    assert.ok(shortNewPw.newPassword)
+
+    const mismatch = validateProfileEditForm({
+      displayName: 'Nova',
+      email: 'old@example.com',
+      originalEmail: 'old@example.com',
+      currentPassword: 'Password123!',
+      newPassword: 'Password456!',
+      confirmNewPassword: 'Password789!',
+    })
+    assert.ok(mismatch.confirmNewPassword)
+
+    const valid = validateProfileEditForm({
+      displayName: 'Nova Blade',
+      email: 'new@example.com',
+      originalEmail: 'old@example.com',
+      currentPassword: 'Password123!',
+      newPassword: 'Password456!',
+      confirmNewPassword: 'Password456!',
+    })
+    assert.deepEqual(valid, {})
+  })
+
+  it('validateDeleteAccountForm requires currentPassword and exact DELETE word', () => {
+    const invalid = validateDeleteAccountForm({ currentPassword: '', confirmation: 'delete' })
+    assert.ok(invalid.currentPassword)
+    assert.ok(invalid.confirmation)
+
+    const valid = validateDeleteAccountForm({ currentPassword: 'Password123!', confirmation: 'DELETE' })
+    assert.deepEqual(valid, {})
   })
 })

@@ -73,7 +73,7 @@ export default function BattleScene({
   bossMaxHp = 3,
   streak = 0,
   worldConfig = null,
-  outcomeProvider = null,
+  serverOutcomes = null,
   onAnimatingChange = null,
   onAnimationFinished = null,
   onEnemyDead = null,
@@ -82,9 +82,9 @@ export default function BattleScene({
   const wrapperRef = useRef(null)
   const directorRef = useRef(null)
   const pendingSyncRef = useRef(null)
+  const pendingResetRef = useRef(null)
   const lastEventIdRef = useRef(null)
-  const [activeWave, setActiveWave] = useState(waveIndex)
-  const [resetNonce, setResetNonce] = useState(0)
+  const [stageWave, setStageWave] = useState({ forProp: waveIndex, value: waveIndex })
 
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -92,9 +92,7 @@ export default function BattleScene({
     getReducedMotionServerSnapshot
   )
 
-  useEffect(() => {
-    setActiveWave(waveIndex)
-  }, [waveIndex])
+  const activeWave = stageWave.forProp === waveIndex ? stageWave.value : waveIndex
 
   const art = getWorldArtConfig(worldConfig)
   const enemySpec = getWorldEnemySpec(worldConfig, activeWave, isBoss)
@@ -123,6 +121,16 @@ export default function BattleScene({
         }
         return
       }
+      const pendingReset = pendingResetRef.current
+      if (pendingReset) {
+        pendingResetRef.current = null
+        director.resetDirector({
+          lives: pendingReset.lives ?? lives,
+          questIndex: pendingReset.waveIndex ?? waveIndex,
+          enemyHp: isBoss ? (pendingReset.enemyHp ?? bossMaxHp) : 1,
+        })
+        return
+      }
       if (defeated) {
         director.forceDefeated()
       } else if (cleared) {
@@ -134,11 +142,11 @@ export default function BattleScene({
 
   const handleStageStateChange = useCallback(
     (st) => {
-      setActiveWave(st.questIndex)
+      setStageWave({ forProp: waveIndex, value: st.questIndex })
       const isBusy = st.busy || st.phase === 'APPROACH'
       onAnimatingChange?.(isBusy)
     },
-    [onAnimatingChange]
+    [onAnimatingChange, waveIndex]
   )
 
   useEffect(() => {
@@ -164,8 +172,9 @@ export default function BattleScene({
       if (pendingSync) {
         pendingSyncRef.current = pendingSync
       }
-      if (events.some((e) => e?.type === 'RESET')) {
-        setResetNonce((n) => n + 1)
+      const pendingReset = events.find((e) => e?.type === 'RESET')
+      if (pendingReset) {
+        pendingResetRef.current = pendingReset
       }
       return
     }
@@ -299,9 +308,8 @@ export default function BattleScene({
           includeBossAtEnd={false}
           autoRestartOnFail={false}
           pauseOnBossIncoming={false}
-          outcomeProvider={outcomeProvider}
+          serverOutcomes={serverOutcomes}
           reducedMotion={reducedMotion}
-          resetNonce={resetNonce}
           onDirectorReady={handleDirectorReady}
           onStateChange={handleStageStateChange}
           onAnimationFinished={onAnimationFinished}

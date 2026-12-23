@@ -11,6 +11,12 @@ const userSchema = new mongoose.Schema(
       maxlength: [30, 'Username must be at most 30 characters'],
       match: [/^[A-Za-z0-9_]+$/, 'Username may only contain letters, numbers, and underscores'],
     },
+    displayName: {
+      type: String,
+      trim: true,
+      maxlength: [30, 'Display name must be at most 30 characters'],
+      default: '',
+    },
     email: {
       type: String,
       required: [true, 'Email is required'],
@@ -81,6 +87,7 @@ userSchema.methods.toSafeObject = function toSafeObject() {
   return {
     id: this._id,
     username: this.username,
+    displayName: this.displayName || '',
     email: this.email,
     role: this.role,
     xp: this.xp,

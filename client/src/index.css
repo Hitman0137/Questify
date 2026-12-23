@@ -79,8 +79,15 @@
     background-size: 32px 32px;
   }
 
-  h1, h2, h3, h4 {
+  h1, h2, h3, h4, .font-headline, .font-display {
     font-family: var(--font-headline);
+    word-spacing: 0.16em;
+    letter-spacing: 0.02em;
+    font-kerning: none;
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "clig" 0;
+    text-rendering: optimizeSpeed;
+    overflow-wrap: break-word;
   }
 
   code, pre {

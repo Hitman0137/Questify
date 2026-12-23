@@ -5,7 +5,7 @@ import User from '../models/User.js';
 
 const UNAUTHORIZED_MESSAGE = 'Invalid or expired authentication token';
 const SAFE_USER_FIELDS =
-  '_id username email role xp level streak lastActiveDate trophies isActive createdAt';
+  '_id username displayName email role xp level streak lastActiveDate trophies isActive createdAt';
 
 function sendAuthError(res, statusCode, code, message) {
   return res.status(statusCode).json({

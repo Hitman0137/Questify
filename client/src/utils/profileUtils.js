@@ -79,3 +79,78 @@ export function resolveContinueQuestTarget(nextQuest) {
   }
   return '/learning-path'
 }
+
+const PROFILE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const utf8Encoder = new TextEncoder()
+
+export function validateDisplayName(displayName) {
+  if (typeof displayName !== 'string') {
+    return 'Display name must be between 2 and 30 characters.'
+  }
+  const trimmed = displayName.trim()
+  if (trimmed.length < 2 || trimmed.length > 30) {
+    return 'Display name must be between 2 and 30 characters.'
+  }
+  return null
+}
+
+export function validateProfileEditForm({
+  displayName = '',
+  email = '',
+  currentPassword = '',
+  newPassword = '',
+  confirmNewPassword = '',
+  originalEmail = '',
+}) {
+  const errors = {}
+  const trimmedName = typeof displayName === 'string' ? displayName.trim() : ''
+  const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+  const normalizedOriginalEmail =
+    typeof originalEmail === 'string' ? originalEmail.trim().toLowerCase() : ''
+
+  if (trimmedName.length > 0) {
+    const nameError = validateDisplayName(trimmedName)
+    if (nameError) errors.displayName = nameError
+  }
+
+  if (!normalizedEmail || !PROFILE_EMAIL_REGEX.test(normalizedEmail)) {
+    errors.email = 'Please provide a valid email address.'
+  }
+
+  const emailChanged = Boolean(normalizedOriginalEmail && normalizedEmail !== normalizedOriginalEmail)
+  const wantsPasswordChange = Boolean(newPassword || confirmNewPassword)
+
+  if (wantsPasswordChange) {
+    if (!newPassword || newPassword.trim().length === 0) {
+      errors.newPassword = 'Password cannot be empty or whitespace only.'
+    } else {
+      const byteLength = utf8Encoder.encode(newPassword).length
+      if (byteLength < 8 || byteLength > 72) {
+        errors.newPassword = 'Password must be between 8 and 72 bytes.'
+      }
+    }
+
+    if (!confirmNewPassword) {
+      errors.confirmNewPassword = 'Please confirm your new password.'
+    } else if (confirmNewPassword !== newPassword) {
+      errors.confirmNewPassword = 'Passwords do not match.'
+    }
+  }
+
+  if ((emailChanged || wantsPasswordChange) && !currentPassword) {
+    errors.currentPassword = 'Current password is required to change email or password.'
+  }
+
+  return errors
+}
+
+export function validateDeleteAccountForm({ currentPassword = '', confirmation = '' }) {
+  const errors = {}
+  if (!currentPassword) {
+    errors.currentPassword = 'Current password is required.'
+  }
+  if (confirmation !== 'DELETE') {
+    errors.confirmation = 'Type DELETE to confirm account deletion.'
+  }
+  return errors
+}
